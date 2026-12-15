@@ -19257,7 +19257,7 @@ const FLM = { aud: null, want: false };
   st.textContent =
     '#flMain{position:fixed;inset:0;z-index:60;overflow:hidden;background:#07080a;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;user-select:none}'
   + '#flMain[hidden]{display:none}'
-  + '#flMain .bg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;animation:flKen 18s ease-in-out infinite alternate}'
+  + '#flMain .bg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover}'
   + '#flMain .rays{position:absolute;left:50%;top:36%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,rgba(255,214,150,.075) 0deg 5deg,rgba(255,214,150,0) 5deg 17deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 62%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 62%);animation:flRot 90s linear infinite;mix-blend-mode:screen;pointer-events:none}'
   + '@keyframes flRot{to{transform:rotate(360deg)}}'
   + '@keyframes flKen{from{transform:scale(1) translateX(0)}to{transform:scale(1.12) translateX(-1.5%)}}'
@@ -19291,7 +19291,7 @@ function flMusic(on) {
         .then(b => use(null, new Blob([b], { type: 'audio/mpeg' }))).catch(() => { }); };
     // 메인 전용 웅장한 테마(3분, 반복): GitHub는 art/main_bgm.mp3, 아티팩트는 저장소 자산, 둘 다 없으면 예전 성채 음악
     const tryUrl = (u, next) => fetch(u, { method: 'HEAD' }).then(r => r.ok ? use(u) : next()).catch(next);
-    tryUrl('art/main_bgm.mp3', () => tryUrl('/_blob/f4deae69f7a7636bd6c8e16b02c42e99', old));
+    void tryUrl; old();   // 새 테마가 기계음처럼 들려 예전 성채 음악으로 되돌림
   } else flFade(0);
 }
 function flFade(to) { const a = FLM.aud; if (!a) return; clearInterval(FLM.ft); FLM.ft = setInterval(() => { const v = a.volume + (to > a.volume ? .02 : -.03);
@@ -19358,8 +19358,8 @@ function flCanvasBg(m, vb) {
     requestAnimationFrame(draw);
     if (m.hidden || !img.complete || !img.naturalWidth) return;
     const t = (now - t0) / 1000;
-    // cover-fit with a slow push-in
-    const z = 1.07 + .06 * Math.sin(t * .07), s = Math.max(W / IW, H / IH) * z, dw = IW * s, dh = IH * s, ox = (W - dw) / 2, oy = (H - dh) / 2 - dh * .01 * Math.sin(t * .04);
+    // cover-fit, fixed camera
+    const z = 1, s = Math.max(W / IW, H / IH) * z, dw = IW * s, dh = IH * s, ox = (W - dw) / 2, oy = (H - dh) / 2;   // 카메라는 고정, 장면만 움직임
     ctx2.clearRect(0, 0, W, H);
     // the seven: the upper part sways in thin strips, like something not quite of this world
     const split = 700, strip = 6;
