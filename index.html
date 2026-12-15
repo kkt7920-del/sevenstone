@@ -19457,25 +19457,33 @@ let SWAY_K = 0, SWAY_F = 1.6;
   const lz1 = loadZone; loadZone = function (id) { const r = lz1.apply(this, arguments); const ch = chOf(id);
     if (ch && ART_MAN['gate3_c' + ch]) for (const p of statics.filter(o => o.k === 'portal')) {
       const edgeWE = p.x < 7 || p.x > N - 7, edgeNS = p.y < 7 || p.y > N - 7, side = edgeWE !== edgeNS;
-      statics.push({ k: 'prop', spr: 'gate3_c' + ch + (side ? '_b' : ''), x: p.x - 1, y: p.y - 1, w: 1, d: 1, dz: 1, flip: side && edgeWE, gate: p });
+      statics.push({ k: 'prop', spr: 'gate3_c' + ch + (side ? '_b' : ''), x: p.x - 1, y: p.y - 1, w: 1, d: 1, dz: 1, flip: side && edgeWE, gate: p }); { const A = ART_MAN['gate3_c' + ch + (side ? '_b' : '')]; p.hw = Math.max(p.hw || 0, A[0] / 2 * .42); p.hh = Math.max(p.hh || 0, A[1] / 2 * .9); }
       for (let k = statics.length - 1; k >= 0; k--) { const o = statics[k]; if (o.gate) continue; const d = dxy(o.x + .5, o.y + .5, p.x, p.y); if (((o.deco || o.k === 'tree') && d < 4.2) || (o.k === 'prop' && o.spr && o.spr.startsWith('prop3_') && d < 3.2)) statics.splice(k, 1); } }
     return r; };
+  const HOT = '90,170,255';
+  const hotOf = (p, S) => { const x = isoX(p.x, p.y), y = isoY(p.x, p.y);
+    const over = pointer.over && pointer.mouse !== false && S && Math.abs(pointer.x - x) < S.w * .42 && pointer.y < y + 16 && pointer.y > y - S.h * .92;
+    const want = over || P.interact === p ? 1 : 0; p.hot = (p.hot || 0) + (want - (p.hot || 0)) * .2;
+    if (over && pointer.mouse) cv.style.cursor = 'pointer'; return p.hot; };
   // 바닥: 아치가 있는 곳은 은은한 빛 웅덩이만 (마법진·빛기둥 없음)
   const dpo = drawPortal; drawPortal = function (c, o) { const ch = chOf(zoneId); if (!ch || !SPR['gate3_c' + ch]) return dpo.apply(this, arguments);
     const x = isoX(o.x, o.y), y = isoY(o.x, o.y); if (x < -120 || x > VW + 120 || y < -200 || y > VH + 90) return;
-    const locked = o.id === 'gate' && Q.stage < 5, col = locked ? '150,140,140' : o.hue || '120,220,255', pulse = .8 + Math.sin(time * 1.6) * .2 * (locked ? .3 : 1);
+    const h = o.hot || 0, locked = o.id === 'gate' && Q.stage < 5, col = h > .5 ? HOT : locked ? '150,140,140' : o.hue || '120,220,255', pulse = (.8 + Math.sin(time * 1.6) * .2 * (locked ? .3 : 1)) * (1 + h * .9);
     c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, .5);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, `rgba(${col},${.42 * pulse})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 46, 0, TAU); c.fill(); c.restore(); };
   // 아치: 먼저 안쪽 빛의 막(기둥 뒤에 가려지게), 그 위에 돌 아치
   const dpr = drawProp; drawProp = function (c, o) { if (!o.gate || !SPR[o.spr]) return dpr.apply(this, arguments);
-    const p = o.gate, S = SPR[o.spr], [ax, ay] = P2(o.x + 1, o.y + 1, 0), locked = p.id === 'gate' && Q.stage < 5, col = locked ? '150,140,140' : p.hue || '120,220,255';
-    const t = time, pulse = .78 + Math.sin(t * 1.4) * .14 + Math.sin(t * 3.7) * .05, side = o.spr.endsWith('_b'), vw = S.w * (side ? .2 : .26), vh = S.h * .3, cy = ay + 6 - S.h * .36;
+    const p = o.gate, S = SPR[o.spr], [ax, ay] = P2(o.x + 1, o.y + 1, 0), h = hotOf(p, S), locked = p.id === 'gate' && Q.stage < 5 && h < .5, col = h > .5 ? HOT : locked ? '150,140,140' : p.hue || '120,220,255';
+    const t = time, pulse = (.78 + Math.sin(t * 1.4) * .14 + Math.sin(t * 3.7) * .05) * (1 + h * .8), side = o.spr.endsWith('_b'), vw = S.w * (side ? .2 : .26), vh = S.h * .3, cy = ay + 6 - S.h * .36;
     c.save(); c.globalCompositeOperation = 'lighter';
     c.save(); c.translate(ax, cy); c.scale(vw / vh, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, vh); g.addColorStop(0, `rgba(${col},${(locked ? .12 : .5) * pulse})`); g.addColorStop(.55, `rgba(${col},${(locked ? .05 : .22) * pulse})`); g.addColorStop(1, `rgba(${col},0)`);
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, vh, 0, TAU); c.fill(); c.restore();
     if (!locked) for (let k = 0; k < 7; k++) { const ph = (t * .32 + k / 7) % 1, sx = ax + Math.sin(k * 2.4 + t * .7) * vw * .55, sy = ay + 4 - ph * S.h * .62;
       c.fillStyle = `rgba(${col},${Math.sin(ph * Math.PI) * .55})`; c.beginPath(); c.arc(sx, sy, 1.6 + (1 - ph), 0, TAU); c.fill(); }
-    c.restore(); return dpr.apply(this, arguments); };
+    c.restore();
+    if (h > .02) { c.save(); c.shadowColor = `rgba(${HOT},${.95 * h})`; c.shadowBlur = 14 + 6 * Math.sin(t * 3); const r = dpr.apply(this, arguments); c.restore();
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .16 * h; dpr.apply(this, arguments); c.restore(); return r; }
+    return dpr.apply(this, arguments); };
 }
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
