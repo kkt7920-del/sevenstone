@@ -19218,23 +19218,26 @@ const FLM = { aud: null, want: false };
   st.textContent =
     '#flMain{position:fixed;inset:0;z-index:60;overflow:hidden;background:#07080a;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;user-select:none}'
   + '#flMain[hidden]{display:none}'
-  + '#flMain video.in{z-index:1}#flMain .bg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:contain;animation:flKen 26s ease-in-out infinite alternate}'
+  + '#flMain .bg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;animation:flKen 30s ease-in-out infinite alternate}'
   + '#flMain .rays{position:absolute;left:50%;top:36%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,rgba(255,214,150,.075) 0deg 5deg,rgba(255,214,150,0) 5deg 17deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 62%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.55) 28%,transparent 62%);animation:flRot 90s linear infinite;mix-blend-mode:screen;pointer-events:none}'
   + '@keyframes flRot{to{transform:rotate(360deg)}}'
   + '@keyframes flKen{from{transform:scale(1)}to{transform:scale(1.07)}}'
-  + '#flMain .vg{position:absolute;inset:0;background:radial-gradient(ellipse 75% 65% at 50% 38%,rgba(0,0,0,0) 0%,rgba(0,0,0,.2) 60%,rgba(0,0,0,.7) 100%);pointer-events:none}'
+  + '#flMain .vg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(0,0,0,0) 0%,rgba(0,0,0,.18) 60%,rgba(0,0,0,.66) 100%),linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 25%,rgba(0,0,0,0) 72%,rgba(0,0,0,.55) 100%);pointer-events:none}'
   + '#flMain .mote{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffe3a6;box-shadow:0 0 8px 2px rgba(255,210,130,.55);opacity:0;animation:flMote linear infinite;pointer-events:none}'
   + '@keyframes flMote{0%{transform:translate(0,0);opacity:0}12%{opacity:.85}85%{opacity:.6}100%{transform:translate(var(--dx),-105vh);opacity:0}}'
-  + '@media (orientation:portrait){#flMain .bg{object-fit:cover}}'
-  + '#flMain .hd{position:relative;margin-top:63vh;display:flex;flex-direction:column;align-items:center;text-align:center;animation:flIn 2.2s ease both}'
+  + '#flMain .fog{position:absolute;left:-50%;right:-50%;bottom:8%;height:42%;background:radial-gradient(ellipse 30% 60% at 30% 60%,rgba(200,200,205,.16),transparent 70%),radial-gradient(ellipse 35% 55% at 75% 50%,rgba(210,210,215,.13),transparent 70%);animation:flFog 38s ease-in-out infinite alternate;pointer-events:none}'
+  + '@keyframes flFog{from{transform:translateX(-6%)}to{transform:translateX(6%)}}'
+  + '@media (orientation:portrait){#flMain .bg{object-position:50% 50%}}'
+  + '#flMain .hd{position:relative;margin-top:44vh;display:flex;flex-direction:column;align-items:center;text-align:center;animation:flIn 2.2s ease both}'
   + '@keyframes flIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'
-  +   + '#flMain .hd h1{margin:6px 0 0;font-size:clamp(36px,min(7vw,9vh),96px)!important;line-height:1;letter-spacing:.09em!important;background:linear-gradient(180deg,#fff4d2 0%,#ecd08f 48%,#a9772f 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 3px 10px rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,200,120,.28))}'
+  +   + '#flMain .hd h1{margin:6px 0 0;font-size:clamp(36px,min(7vw,9vh),96px)!important;line-height:1;letter-spacing:.09em!important;background:linear-gradient(180deg,#fff4d2 0%,#ecd08f 48%,#a9772f 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 3px 12px rgba(0,0,0,.95)) drop-shadow(0 0 34px rgba(0,0,0,.7)) drop-shadow(0 0 22px rgba(255,200,120,.22))}'
   + '#flMain .hd .tag{margin-top:12px;font:500 clamp(13px,1.6vw,17px)/1.4 var(--display);letter-spacing:.32em;color:#d9c8a0;text-shadow:0 1px 6px #000}'
-  + '#flMain .mn{position:relative;margin-top:auto;margin-bottom:max(7vh,44px);display:flex;flex-direction:column;gap:12px;width:min(300px,78vw);animation:flIn 2.6s .5s ease both}'
+  + '#flMain .mn{position:absolute;left:max(5vw,24px);bottom:max(9vh,48px);display:flex;flex-direction:column;gap:12px;width:min(300px,78vw);animation:flIn 2.6s .5s ease both}'
   + '#flMain .mn .flBtn{background:linear-gradient(180deg,rgba(40,30,16,.78),rgba(14,10,6,.86));backdrop-filter:blur(3px)}'
   + '#flMain .ft{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.18em;color:rgba(220,205,170,.55)}'
   + '#flMain .snd{position:absolute;top:14px;right:16px;font-size:18px;background:rgba(10,8,5,.5);border:1px solid rgba(200,170,110,.4);border-radius:6px;color:#e8d6a8;width:40px;height:36px;cursor:pointer}'
-  + '#flMain .mn{flex-direction:column}@media (max-height:620px){#flMain .ft{display:none}#flMain .hd{margin-top:62vh}#flMain .hd .tag{display:none}#flMain .mn{flex-direction:row;width:min(640px,92vw);margin-bottom:16px;gap:8px}#flMain .mn .flBtn{flex:1;padding:10px 8px;font-size:15px}}';
+  + '@media (max-height:620px){#flMain .ft{display:none}#flMain .hd{margin-top:38vh}#flMain .hd .tag{display:none}#flMain .mn{bottom:16px;width:min(240px,32vw);gap:8px}#flMain .mn .flBtn{padding:10px 8px;font-size:15px}}'
+  + '@media (orientation:portrait){#flMain .hd{margin-top:36vh}#flMain .mn{left:0;right:0;margin:0 auto;bottom:max(5vh,28px);width:min(280px,76vw);gap:9px}#flMain .ft{display:none}}';
   document.head.appendChild(st);
 }
 function flMusic(on) {
@@ -19255,17 +19258,14 @@ function flMainInit() {
   const anySave = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
   const m = document.createElement('div'); m.id = 'flMain';
   let motes = ''; for (let i = 0; i < 26; i++) motes += `<i class="mote" style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${((Math.random() - .5) * 120).toFixed(0)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s;transform:scale(${(.5 + Math.random()).toFixed(2)})"></i>`;
-  m.innerHTML = '<video class="bg lp" src="art/main_loop.mp4" poster="art/main_bg2.jpg" muted loop playsinline preload="auto"></video><video class="bg in" src="art/main_in.mp4" poster="art/main_bg2.jpg" autoplay muted playsinline preload="auto"></video><div class="rays"></div><div class="vg"></div>' + motes
+  m.innerHTML = '<video class="bg" src="art/main_bg.mp4" poster="art/main_bg.jpg" autoplay muted loop playsinline preload="auto"></video><div class="fog"></div><div class="vg"></div>' + motes
     + '<div class="hd"><h1 class="lgT">LAST GUARDIAN</h1><div class="tag">일곱 보석과 마지막 가디언</div></div>'
     + '<div class="mn"><button class="flBtn" id="flmNew">새 게임</button>' + (anySave ? '<button class="flBtn" id="flmCont">이어하기</button>' : '')
     + '<button class="flBtn sub" id="flmIntro">인트로 영상</button></div>'
     + '<button class="snd" id="flmSnd" title="소리">🔊</button><div class="ft">쿼터뷰 액션 RPG · 프로토타입</div>';
   document.body.appendChild(m);
-  // the gems fly into the seal once (main_in), then the lit seal breathes there and back forever (main_loop, under it)
-  const vi = m.querySelector('video.in'), vl = m.querySelector('video.lp');
-  const toLoop = () => { vl.play().catch(() => { }); vi.style.transition = 'opacity .25s'; vi.style.opacity = 0; setTimeout(() => vi.remove(), 400); };
-  vi.addEventListener('ended', toLoop); vi.addEventListener('error', toLoop);
-  vl.addEventListener('error', () => { vl.replaceWith(Object.assign(document.createElement('img'), { className: 'bg', src: 'art/main_bg2.jpg' })); });
+  // the last guardian before the seven: a 10 s there-and-back loop of the intro shot (fog drifting, cape in the wind)
+  const vb = m.querySelector('video.bg'); vb.addEventListener('error', () => { vb.replaceWith(Object.assign(document.createElement('img'), { className: 'bg', src: 'art/main_bg.jpg' })); });
   // music starts with the first touch (browsers block sound before it)
   let muted = false; try { muted = localStorage.getItem('lg-main-mute') === '1'; } catch (_) { }
   const snd = m.querySelector('#flmSnd'); snd.textContent = muted ? '🔇' : '🔊';
