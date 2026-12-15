@@ -19265,7 +19265,7 @@ function flMainInit() {
     + '<button class="snd" id="flmSnd" title="소리">🔊</button><div class="ft">쿼터뷰 액션 RPG · 프로토타입</div>';
   document.body.appendChild(m);
   // the last guardian before the seven: a 10 s there-and-back loop of the intro shot (fog drifting, cape in the wind)
-  const vb = m.querySelector('video.bg'); vb.addEventListener('error', () => { vb.replaceWith(Object.assign(document.createElement('img'), { className: 'bg', src: 'art/main_bg.jpg' })); });
+  const vb = m.querySelector('video.bg'); vb.addEventListener('error', () => flCanvasBg(m, vb));
   // music starts with the first touch (browsers block sound before it)
   let muted = false; try { muted = localStorage.getItem('lg-main-mute') === '1'; } catch (_) { }
   const snd = m.querySelector('#flmSnd'); snd.textContent = muted ? '🔇' : '🔊';
@@ -19281,6 +19281,48 @@ function flMainInit() {
 // '◀ 처음으로' goes back to the main screen
 { const sm = flSetMode; flSetMode = function (mode) { const r = sm.apply(this, arguments); if (mode === 'main') flMainShow(true); return r; }; }
 setTimeout(() => { flInit(); if (!navigator.webdriver) flMainInit(); }, 0);
+
+/* 영상을 못 불러오는 곳(아티팩트: 용량 한도·바깥 파일 금지)에선 같은 정지 그림을 캔버스로 직접 움직인다:
+   천천히 다가가는 화면 · 거인들이 유령처럼 일렁임 · 후광이 숨 쉬듯 밝아짐 · 안개 세 겹이 서로 다른 속도로 흐름 */
+function flCanvasBg(m, vb) {
+  const cv = document.createElement('canvas'); cv.className = 'bg'; cv.style.animation = 'none'; vb.replaceWith(cv);
+  const img = new Image(); img.src = 'art/main_bg.jpg';
+  const IW = 1920, IH = 1080;
+  const HALO = [[174, 210], [420, 171], [684, 120], [978, 45], [1281, 120], [1533, 171], [1782, 216]];
+  // fog textures: soft value noise, made once
+  const fog = [0, 1, 2].map(k => { const w = 512, h = 256, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    for (let i = 0; i < 70; i++) { const x = Math.random() * w, y = h * (.38 + Math.random() * .24), r = 30 + Math.random() * 60, a = .05 + Math.random() * .08;
+      for (const ox of [-w, 0, w]) { const gr = g.createRadialGradient(x + ox, y, 0, x + ox, y, r); gr.addColorStop(0, `rgba(215,215,220,${a})`); gr.addColorStop(1, 'rgba(215,215,220,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y - r, r * 2, r * 2); } }
+    g.globalCompositeOperation = 'destination-in'; const vm = g.createLinearGradient(0, 0, 0, h); vm.addColorStop(0, 'rgba(0,0,0,0)'); vm.addColorStop(.3, 'rgba(0,0,0,1)'); vm.addColorStop(.7, 'rgba(0,0,0,1)'); vm.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vm; g.fillRect(0, 0, w, h);
+    return c; });
+  const ctx2 = cv.getContext('2d'); let W = 0, H = 0, t0 = performance.now();
+  const size = () => { const d = Math.min(2, window.devicePixelRatio || 1); W = cv.width = Math.round(cv.clientWidth * d); H = cv.height = Math.round(cv.clientHeight * d); };
+  size(); addEventListener('resize', size);
+  const draw = (now) => {
+    if (!document.body.contains(cv)) return;
+    requestAnimationFrame(draw);
+    if (m.hidden || !img.complete || !img.naturalWidth) return;
+    const t = (now - t0) / 1000;
+    // cover-fit with a slow push-in
+    const z = 1.04 + .035 * Math.sin(t * .05), s = Math.max(W / IW, H / IH) * z, dw = IW * s, dh = IH * s, ox = (W - dw) / 2, oy = (H - dh) / 2 - dh * .01 * Math.sin(t * .04);
+    ctx2.clearRect(0, 0, W, H);
+    // the seven: the upper part sways in thin strips, like something not quite of this world
+    const split = 700, strip = 6;
+    for (let y = 0; y < split; y += strip) { const k = 1 - y / split, dx = Math.sin(t * .9 + y * .021) * 2.2 * k + Math.sin(t * .37 + y * .007) * 1.6 * k;
+      ctx2.drawImage(img, 0, y, IW, strip + 2, ox + dx * s, oy + y * s, dw, (strip + 2) * s); }
+    ctx2.drawImage(img, 0, split, IW, IH - split, ox, oy + split * s, dw, (IH - split) * s);
+    // halos breathe
+    ctx2.globalCompositeOperation = 'lighter';
+    HALO.forEach(([hx, hy], i) => { const a = .1 + .09 * (.5 + .5 * Math.sin(t * 1.1 + i * 1.7)), r = (i === 3 ? 95 : 70) * s, x = ox + hx * s, y = oy + hy * s;
+      const gr = ctx2.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,236,200,${a})`); gr.addColorStop(1, 'rgba(255,236,200,0)'); ctx2.fillStyle = gr; ctx2.fillRect(x - r, y - r, r * 2, r * 2); });
+    ctx2.globalCompositeOperation = 'source-over';
+    // three layers of fog drifting at their own pace
+    [[.70, 10, .30, .9], [.56, -13, .2, 1.1], [.80, 20, .26, .8]].forEach(([yy, sp, al, sc], k) => { const f = fog[k], fw = f.width * sc * s * 2.4, fh = f.height * sc * s * 1.3, y = oy + dh * yy - fh / 2;
+      let x = ((t * sp * s) % fw + fw) % fw - fw; ctx2.globalAlpha = al; for (; x < W; x += fw) ctx2.drawImage(f, x, y, fw, fh); });
+    ctx2.globalAlpha = 1;
+  };
+  requestAnimationFrame(draw);
+}
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
