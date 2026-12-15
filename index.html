@@ -19302,7 +19302,7 @@ function flMainInit() {
   const anySave = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
   const m = document.createElement('div'); m.id = 'flMain';
   let motes = ''; for (let i = 0; i < 26; i++) motes += `<i class="mote" style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${((Math.random() - .5) * 120).toFixed(0)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s;transform:scale(${(.5 + Math.random()).toFixed(2)})"></i>`;
-  m.innerHTML = '<video class="bg" poster="art/main_bg.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="art/main_bg.mp4" type="video/mp4"><source src="/_blob/f997393bbbb13a4b3c1dd34ba0f96af2" type="video/mp4"></video><div class="fog"></div><div class="vg"></div>' + motes
+  m.innerHTML = '<video class="bg" poster="art/main_bg.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="art/main_bg.mp4" type="video/mp4"><source src="/_blob/1f3bbf4508711c69f2a8e6c407a96d8e" type="video/mp4"></video><div class="fog"></div><div class="vg"></div>' + motes
     + '<div class="hd"><h1 class="lgT">LAST GUARDIAN</h1><div class="tag">일곱 보석과 마지막 가디언</div></div>'
     + '<div class="mn"><button class="flBtn" id="flmNew">새 게임</button>' + (anySave ? '<button class="flBtn" id="flmCont">이어하기</button>' : '')
     + '<button class="flBtn sub" id="flmIntro">인트로 영상</button></div>'
