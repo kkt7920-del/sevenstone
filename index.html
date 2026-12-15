@@ -15074,7 +15074,7 @@ function dismantle(it) {
 }
 { const inv = rsxInv; rsxInv = function () {
     let h = inv.apply(this, arguments); const sel = RSX.sel, it = selItem(sel), M = MATS(), ng = M.gem.reduce((a, r) => a + r.reduce((x, y) => x + y, 0), 0);
-    h = h.replace('<span style="margin-left:auto;font-weight:400', `<button class="mini-btn" data-a="mats" style="margin-left:8px">강화석 ${M.enh} · 보석 ${ng}</button><span style="margin-left:auto;font-weight:400`);
+    void ng;
     const b = [];
     if (GEAR_OK(it) && (sel.from === 'bag' || sel.from === 'eq') && !RSX.marks) { b.push(`<button class="rsbtn alt" data-a="lock">${it.lock ? '잠금 풀기' : '🔒 잠금'}</button>`); if (sel.from === 'bag') b.push(`<button class="rsbtn alt" data-a="dis" ${it.lock ? 'disabled' : ''}>분해</button>`); }
     if (RSX.mode !== 'shop' && !RSX.marks) { const opt = [0, 1, 2].map(r => { const xs = P.bag.filter(x => GEAR_OK(x) && !x.lock && x.rar <= r); return `<option value="${r}" ${xs.length ? '' : 'disabled'}>${RAR[r].n} 이하 ${xs.length}개 분해</option>`; }).join(''); b.push(`<select class="slotsel" data-bulkdis aria-label="일괄 분해"><option value="">일괄 분해…</option>${opt}</select>`); }
@@ -18479,7 +18479,26 @@ function gmMatsHtml() {
   M.gem.forEach((r, t) => r.forEach((n, g) => { if (n > 0) c += gmGemCell(t, g, n); }));
   return `<div class="rsmats"><span class="bl">재료</span><div class="rsmg">${c}</div></div>`;
 }
-{ const inv = rsxInv; rsxInv = function () { const h = inv.apply(this, arguments); try { const k = h.indexOf('<div class="rsfoot">'); return k < 0 ? h : h.slice(0, k) + gmMatsHtml() + h.slice(k); } catch (e) { return h; } }; }
+// 재료는 따로 창을 두지 않고 가방 칸 안에 함께 놓는다: 장비·물약은 앞에서부터, 재료는 마지막 가방의 끝 빈칸부터 채운다
+function gmMatCells() {
+  const M = MATS(), L = [];
+  if (M.enh > 0) L.push(`<span class="rscell gmc" data-enh="1" title="강화석 × ${M.enh} · 대장장이 하나에게서 장비 강화에 써요"><span class="ic img" style="${gmCss(5)}"></span><span class="lv">${M.enh}</span></span>`);
+  M.gem.forEach((r, t) => r.forEach((n, g) => { if (n > 0) L.push(gmGemCell(t, g, n)); }));
+  return L;
+}
+function gmMergeMats(h) {
+  const L = gmMatCells(); if (!L.length) return h;
+  const bn = Math.max(1, P.bagN || 1), tot = bn * BAG_PER, tab = Math.min(RSX.btab || 0, 4), empt = [];
+  for (let i = tot - 1; i >= 0 && empt.length < L.length; i--) if (!P.bag[i]) empt.push(i);
+  empt.reverse(); const over = L.slice(empt.length);
+  empt.forEach((gi, k) => { if (Math.floor(gi / BAG_PER) !== tab) return; h = h.replace(new RegExp(`<button class="rscell(?: sel)?" data-bi="${gi}"></button>`), L[k]); });
+  if (over.length && tab === bn - 1) { const last = `data-bi="${tot - 1}"`, a = h.indexOf(last); if (a >= 0) { const e = h.indexOf('</button>', a) + 9; h = h.slice(0, e) + over.join('') + h.slice(e); } }
+  // 재료가 다른 가방에 있으면 그 탭에 작은 점
+  const tabs = new Set(empt.map(gi => Math.floor(gi / BAG_PER))); if (over.length) tabs.add(bn - 1);
+  tabs.forEach(k => { if (k !== tab) h = h.replace(`data-btab="${k}"`, `data-btab="${k}" data-mats="1"`); });
+  return h;
+}
+{ const inv = rsxInv; rsxInv = function () { const h = inv.apply(this, arguments); try { return gmMergeMats(h); } catch (e) { console.warn('mats', e); return h; } }; }
 // 끌어다 놓기 (가방 끌기와 따로 움직인다)
 const GMD = { d: null };
 function gmSocket(it, t, g) {
@@ -18519,7 +18538,7 @@ document.addEventListener('pointerup', e => {
   if (gmSocket(it, t, g)) { persist(); rsxRender(); }
 });
 document.addEventListener('pointercancel', () => { const D = GMD.d; if (D && D.g) D.g.remove(); GMD.d = null; document.body.classList.remove('invdragging'); });
-{ const st = document.createElement('style'); st.textContent = '.rsmats{display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-top:1px solid #3a2a14}.rsmats .bl{font-size:11px;color:#c9b48a;padding-top:8px;white-space:nowrap}.rsmg{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;flex:1}.gmc{touch-action:none;overflow:hidden}.gmc .ic{display:block}.gmc .gms{position:absolute;right:2px;top:0;font-size:9px;color:#fff;text-shadow:0 1px 1px #000;font-style:normal;line-height:11px}.invno{outline:2px solid #e05a4a !important;outline-offset:-2px}.gmc .gmp{position:absolute;left:2px;top:0;font-size:7px;letter-spacing:-1px;color:#ffe9a8;text-shadow:0 1px 1px #000;font-style:normal;line-height:10px}';
+{ const st = document.createElement('style'); st.textContent = '.rsmats{display:flex;align-items:flex-start;gap:6px;padding:4px 6px;border-top:1px solid #3a2a14}.rsmats .bl{font-size:11px;color:#c9b48a;padding-top:8px;white-space:nowrap}.rsmg{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;flex:1}.gmc{touch-action:none;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(150,190,230,.22)}.rsbag[data-mats]::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:#8fc2ff}.rsbag{position:relative}.gmc .ic{display:block}.gmc .gms{position:absolute;right:2px;top:0;font-size:9px;color:#fff;text-shadow:0 1px 1px #000;font-style:normal;line-height:11px}.invno{outline:2px solid #e05a4a !important;outline-offset:-2px}.gmc .gmp{position:absolute;left:2px;top:0;font-size:7px;letter-spacing:-1px;color:#ffe9a8;text-shadow:0 1px 1px #000;font-style:normal;line-height:10px}';
   document.head.appendChild(st); }
 
 // 예전에 아무 장비에나 박아 둔 보석은, 맞지 않는 소켓이면 한 번 가방(재료)으로 돌려준다
@@ -19133,6 +19152,26 @@ for (const [fn, R] of [['drawNpc', 24], ['drawOrna', 22], ['drawMiro', 25]]) {
   window[fn] = function (c, n) { try { if (!n.atl) npcShadow(c, n, R); } catch (_) { } return f0.apply(this, arguments); };
 }
 
+/* ===== 2026-12-15 미러 레기온: 분신이 나타나고 사라질 때 연기 대신 푸른 거울빛 =====
+   (몬스터 처치 연기를 없앤 것과 맞춤) 나타날 때 빛기둥·고리·거울 조각, 사라질 때 조각이 흩어지며 사라짐 */
+function lgShards(x, y, n, up) {
+  ring(x, y, .8, 'rgba(170,210,255,.95)', .28, 4);
+  fx('fx_hit', x, y, { z: 30, size: 120, dur: .22, silent: true, quiet: true });
+  for (let i = 0; i < n; i++) { const a = rnd() * TAU, sp = 1.2 + rnd() * 2.4;
+    particle({ x, y, z: 14 + rnd() * 40, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6, vz: up ? 80 + rnd() * 120 : 20 + rnd() * 60, grav: up ? 160 : 60,
+      life: .35 + rnd() * .35, size: 2 + rnd() * 2.5, color: rnd() < .5 ? '#dff0ff' : '#8fc2ff', glow: true }); }
+}
+{ const sl = skLegion; skLegion = function () {
+    const f0 = fx; fx = function (k, x, y) { if (k === 'fx_smoke') { lgShards(x, y, 14, true); return; } return f0.apply(this, arguments); };
+    try { return sl.apply(this, arguments); } finally { fx = f0; } }; }
+// the clones' own spawn callbacks run later (later()), so swap the smoke there too while a clone is being made or leaving
+{ const cu = LINE_FX.clone; LINE_FX.clone = function (e, dt) {
+    const f0 = fx; fx = function (k, x, y) { if (k === 'fx_smoke') { lgShards(x, y, 16, false); return; } return f0.apply(this, arguments); };
+    try { return cu.apply(this, arguments); } finally { fx = f0; } }; }
+{ const lt = later; later = function (t, fn) { if (typeof fn === 'function' && /fx_smoke[\s\S]*k: 'clone'/.test(String(fn))) {
+      const g = fn; fn = function () { const f0 = fx; fx = function (k, x, y) { if (k === 'fx_smoke') { lgShards(x, y, 14, true); return; } return f0.apply(this, arguments); }; try { return g.apply(this, arguments); } finally { fx = f0; } }; }
+    return lt.call(this, t, fn); }; }
+
 /* ===== 2026-12-15 시작 흐름: 메인 → 인트로 영상 → 직업 선택 → 이름 → 마을 =====
    첫 화면엔 제목과 '새 게임'·'이어하기'만. 새 게임은 영상(건너뛰기 가능) 뒤에 직업을 고르고 이름을 정하면 마을로 들어간다.
    이어하기는 저장된 캐릭터 카드만 고르면 바로 들어간다. 정한 이름은 Q.pname에 저장되어 아래 정보줄에 나온다.
@@ -19252,13 +19291,13 @@ function flMusic(on) {
 }
 function flFade(to) { const a = FLM.aud; if (!a) return; clearInterval(FLM.ft); FLM.ft = setInterval(() => { const v = a.volume + (to > a.volume ? .02 : -.03);
     if ((to > a.volume && v >= to) || (to <= a.volume && v <= to)) { a.volume = Math.max(0, Math.min(1, to)); clearInterval(FLM.ft); if (to === 0) a.pause(); } else a.volume = Math.max(0, Math.min(1, v)); }, 60); }
-function flMainShow(on) { const m = $('flMain'); if (m) m.hidden = !on; }
+function flMainShow(on) { const m = $('flMain'); if (m) { m.hidden = !on; if (on && FLM.vRetry) setTimeout(FLM.vRetry, 0); } }
 function flMainInit() {
   if ($('flMain') || !$('intro')) return;
   const anySave = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
   const m = document.createElement('div'); m.id = 'flMain';
   let motes = ''; for (let i = 0; i < 26; i++) motes += `<i class="mote" style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${((Math.random() - .5) * 120).toFixed(0)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s;transform:scale(${(.5 + Math.random()).toFixed(2)})"></i>`;
-  m.innerHTML = '<video class="bg" src="art/main_bg.mp4" poster="art/main_bg.jpg" autoplay muted loop playsinline preload="auto"></video><div class="fog"></div><div class="vg"></div>' + motes
+  m.innerHTML = '<video class="bg" poster="art/main_bg.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="art/main_bg.mp4" type="video/mp4"><source src="/_blob/f997393bbbb13a4b3c1dd34ba0f96af2" type="video/mp4"></video><div class="fog"></div><div class="vg"></div>' + motes
     + '<div class="hd"><h1 class="lgT">LAST GUARDIAN</h1><div class="tag">일곱 보석과 마지막 가디언</div></div>'
     + '<div class="mn"><button class="flBtn" id="flmNew">새 게임</button>' + (anySave ? '<button class="flBtn" id="flmCont">이어하기</button>' : '')
     + '<button class="flBtn sub" id="flmIntro">인트로 영상</button></div>'
@@ -19270,7 +19309,11 @@ function flMainInit() {
   const vb = m.querySelector('video.bg'); vb.style.opacity = 0; vb.style.transition = 'opacity 1.4s';
   const cbg = flCanvasBg(m, vb);
   vb.addEventListener('playing', () => { vb.style.opacity = 1; setTimeout(() => { if (cbg) cbg.stop = true; }, 1600); });
-  vb.play().catch(() => { });
+  vb.muted = true; vb.defaultMuted = true; vb.play().catch(() => { });
+  // 절전 모드 등으로 자동 재생이 막히면 첫 터치·클릭에 다시 재생하고, 메인으로 돌아올 때도 다시 튼다
+  const vRetry = () => { if (vb.paused && !m.hidden) vb.play().catch(() => { }); };
+  ['pointerdown', 'touchstart', 'keydown'].forEach(t => document.addEventListener(t, vRetry, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', vRetry); FLM.vRetry = vRetry;
   flFx(m);
   // music starts with the first touch (browsers block sound before it)
   let muted = false; try { muted = localStorage.getItem('lg-main-mute') === '1'; } catch (_) { }
@@ -19282,7 +19325,8 @@ function flMainInit() {
   const c = m.querySelector('#flmCont'); if (c) c.onclick = () => { flMainShow(false); flSetMode('cont'); };
   m.querySelector('#flmIntro').onclick = () => { flMusic(false); playIntro(() => { if (!muted) flMusic(true); }); };
   // leaving for the game: the title music fades out
-  const iv = setInterval(() => { if ($('intro').hidden) { flMusic(false); flMainShow(false); clearInterval(iv); } }, 300);
+  let wasIn = false; setInterval(() => { const inGame = $('intro').hidden; if (inGame && !wasIn) { flMusic(false); flMainShow(false); } wasIn = inGame; }, 300);
+  FLM.muted = () => muted;
 }
 // '◀ 처음으로' goes back to the main screen
 { const sm = flSetMode; flSetMode = function (mode) { const r = sm.apply(this, arguments); if (mode === 'main') flMainShow(true); return r; }; }
@@ -19365,6 +19409,60 @@ function flFx(m) {
   };
   requestAnimationFrame(draw);
 }
+
+/* 게임 안에서 돌아오기: '처음 화면으로'는 메인 화면으로, 메뉴의 '캐릭터 선택으로'는 새 직업 선택 화면(저장된 캐릭터)으로 */
+function flMainRefresh() {
+  const mn = document.querySelector('#flMain .mn'); if (!mn) return;
+  const any = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
+  if (any && !$('flmCont')) { const b = document.createElement('button'); b.className = 'flBtn'; b.id = 'flmCont'; b.textContent = '이어하기'; b.onclick = () => { flMainShow(false); flSetMode('cont'); }; mn.insertBefore(b, $('flmIntro')); }
+}
+function flToMain() { flMainRefresh(); flSetMode('main'); if (FLM.muted && !FLM.muted()) flMusic(true); }
+{ const qb = $('quitBack'); if (qb) qb.addEventListener('click', e => { e.stopImmediatePropagation(); $('quitScr').hidden = true; flToMain(); }, true); }
+{ const bs = backToSelect; backToSelect = function () { const r = bs.apply(this, arguments); try { flMainRefresh(); flMainShow(false); flSetMode('cont'); } catch (_) { } return r; }; }
+
+
+/* ===== 2026-12-15 머리 위 이름표: 캐릭터에 마우스를 대거나(PC) 꾹 누르면(모바일)
+   이름 · 레벨 · HP바가 머리 위에 뜬다. 다른 플레이어가 생기면 window.OTHER_PLAYERS
+   ([{x,y,z,name,lvl,hp,maxhp,cls}])에 넣기만 하면 같은 방식으로 보인다. ===== */
+const NP = { a: new Map(), press: null };
+function npList() {
+  const L = [];
+  if (P && P.alive) { const c = CLASSES[P.cls] || {}; L.push({ key: 'me', x: P.x, y: P.y, z: P.z || 0, name: (Q && Q.pname) || (P.form ? c.alt : c.name) || '가디언', lvl: P.lvl, hp: P.hp, maxhp: P.maxhp, job: P.form ? c.alt : c.name, me: true }); }
+  for (const o of (window.OTHER_PLAYERS || [])) if (o && o.hp > 0) L.push({ key: 'o:' + (o.id ?? o.name), x: o.x, y: o.y, z: o.z || 0, name: o.name, lvl: o.lvl, hp: o.hp, maxhp: o.maxhp, job: o.job || '' });
+  return L;
+}
+function npHit(e, px, py) { const sx = isoX(e.x, e.y), sy = isoY(e.x, e.y) - e.z; return Math.abs(px - sx) < 24 && py > sy - 84 && py < sy + 8; }
+cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') NP.press = { t: performance.now(), id: e.pointerId }; }, true);
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if (NP.press && NP.press.id === e.pointerId) { if (NP.press.on) NP.press.keep = performance.now() + 2500; NP.press.done = true; } }));
+function npWanted(e) {
+  if (!started || !pointer.over && !(NP.press && !NP.press.done)) { /* fall through for keep */ }
+  const over = npHit(e, pointer.x, pointer.y);
+  if (pointer.mouse) return pointer.over && over;
+  const pr = NP.press; if (!pr) return false;
+  if (!pr.done) { if (over && performance.now() - pr.t > 420) { pr.on = pr.on || e.key; } return pr.on === e.key; }
+  return pr.on === e.key && performance.now() < (pr.keep || 0);
+}
+function npDraw(c) {
+  const dt = 1 / 60;
+  for (const e of npList()) {
+    let a = NP.a.get(e.key) || 0; a = npWanted(e) ? Math.min(1, a + dt * 7) : Math.max(0, a - dt * 4); NP.a.set(e.key, a); if (a <= .01) continue;
+    // HP바 하나 안에 "닉네임 Lv N" (직업은 넣지 않음)
+    const sx = Math.round(isoX(e.x, e.y)), sy = Math.round(isoY(e.x, e.y) - e.z - 84 - (1 - a) * 6);
+    c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '700 12px "Noto Sans KR", sans-serif'; const txt = `${e.name || ''}  Lv ${e.lvl ?? 1}`;
+    const bw = Math.max(96, Math.ceil(c.measureText(txt).width) + 24), bh = 17, bx = sx - bw / 2, by = sy - bh / 2, k = Math.max(0, Math.min(1, e.hp / (e.maxhp || 1)));
+    c.fillStyle = 'rgba(8,6,5,.82)'; c.beginPath(); c.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 4); c.fill();
+    c.strokeStyle = 'rgba(214,180,110,.65)'; c.lineWidth = 1; c.stroke();
+    c.save(); c.beginPath(); c.roundRect(bx, by, bw, bh, 3); c.clip();
+    c.fillStyle = 'rgba(60,12,10,.9)'; c.fillRect(bx, by, bw, bh);
+    const g = c.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, e.me ? '#d8463a' : '#3f7fd6'); g.addColorStop(1, e.me ? '#7e1812' : '#1d3f7a'); c.fillStyle = g; c.fillRect(bx, by, bw * k, bh);
+    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(bx, by, bw * k, 4); c.restore();
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, sx, sy + .5);
+    c.fillStyle = e.me ? '#fff1cf' : '#e4eeff'; c.fillText(txt, sx, sy + .5);
+    c.restore();
+  }
+}
+{ const tf = drawTopFx; drawTopFx = function (c) { const r = tf.apply(this, arguments); try { npDraw(c); } catch (_) { } return r; }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
