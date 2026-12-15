@@ -19925,6 +19925,93 @@ function terraceDraw(c) {
     + '#questWin.qopen{width:min(300px,78vw)!important;max-width:none}}';
   document.head.appendChild(st); }
 
+/* ---------- 근접 기본 공격 임팩트를 모션에 맞추기 (2026-12-16) ----------
+   맞는 순간에 휘두른 동작의 모양 그대로 베인 자국이 남는다: 견습기사는 어깨 위에서 내려 긋는 사선, 대검은 내려찍기, 창은 찌르기, 쌍검은 X자, 주먹·망치는 충격파.
+   흔한 반원 부채꼴(fx_slash)을 대신하고, 아주 짧은 역경직(0.045초)과 짧은 흰 번쩍임으로 '그 동작에 맞았다'가 읽히게 한다. */
+const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'x', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'claw', mage_1: 'chop' };
+const IMPX_COL = { sword_0: '232,238,246', sword_1: '255,226,176', lance_0: '232,240,176', rogue_1: '255,233,192', mech_0: '191,232,255', mech_1: '255,224,138', tamer_0: '255,220,170', mage_1: '200,180,255' };
+let IMPX = null;
+function cutFx(t, cut, rgb) {
+  const fdx = P.fdx || 1, fdy = P.fdy || 0;
+  pfx({ x: t.x, y: t.y, dur: .32, cut, rgb, fdx, fdy, hh: (t.def && t.def.h || 40) * .5, seed: rnd() * 9, upd: e => e.t >= e.dur, draw: (c, e) => drawCut(c, e) });
+  stopFrame(.045); t.flash = Math.min(t.flash || 0, .05);
+}
+function drawCut(c, e) {
+  const X = isoX(e.x, e.y), Y = isoY(e.x, e.y) - e.hh, sx = (e.fdx - e.fdy) * HW, sy = (e.fdx + e.fdy) * HH, L = Math.hypot(sx, sy) || 1, f = [sx / L, sy / L], s = f[0] >= -.05 ? 1 : -1;
+  const R = 30, k = e.t / e.dur, sweep = Math.min(1, e.t / .05), fade = k < .3 ? 1 : 1 - (k - .3) / .7;
+  c.globalCompositeOperation = 'lighter';
+  // one cut: a thin tapered crescent from A to B, revealed along its length as the blade passes, a soft glow around a white core
+  const stroke = (A, B, bulge, W, col) => {
+    const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy) || 1, nx = -dy / dl * bulge, ny = dx / dl * bulge;
+    const Q = q => { const u = 1 - q; return [u * u * A[0] + 2 * u * q * (mx + nx) + q * q * B[0], u * u * A[1] + 2 * u * q * (my + ny) + q * q * B[1]]; };
+    const shape = w => { const n = 16, top = [], bot = [];
+      for (let i = 0; i <= n; i++) { const q = i / n * sweep, p = Q(q), p2 = Q(Math.min(1, q + .02)), tx = p2[0] - p[0], ty = p2[1] - p[1], tl = Math.hypot(tx, ty) || 1, ww = w * Math.pow(Math.sin(Math.PI * i / n), .8) + .3;
+        top.push([p[0] - ty / tl * ww, p[1] + tx / tl * ww]); bot.push([p[0] + ty / tl * ww, p[1] - tx / tl * ww]); }
+      c.beginPath(); top.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath(); };
+    const w = W * (1 + .5 * k);
+    shape(w * 2.4); c.fillStyle = `rgba(${col},${.32 * fade})`; c.fill();
+    shape(w); c.fillStyle = `rgba(${col},${.8 * fade})`; c.fill();
+    shape(w * .38); c.fillStyle = `rgba(255,255,255,${fade})`; c.fill();
+  };
+  const at = (a, b) => [X + a * R * s, Y + b * R];
+  const col = e.rgb || '235,240,250';
+  if (e.cut === 'diag') stroke(at(-.62, -.7), at(.7, .5), 7, 2.2, col);                         // over the shoulder, down across the body
+  else if (e.cut === 'chop') { stroke(at(.12, -.95), at(-.02, .62), 5, 2.8, col); if (k > .08) { const r = 16 + 34 * k; c.strokeStyle = `rgba(${col},${.45 * fade})`; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y + e.hh + 2, r, r * .45, 0, 0, Math.PI * 2); c.stroke(); } }
+  else if (e.cut === 'thrust') { const A = [X - f[0] * R * .8, Y - f[1] * R * .8], B = [X + f[0] * R * .55, Y + f[1] * R * .55]; stroke(A, B, 0, 2, col); const r = 5 + 14 * k; c.strokeStyle = `rgba(${col},${.8 * fade})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(B[0], B[1], r, r * .75, 0, 0, Math.PI * 2); c.stroke(); }
+  else if (e.cut === 'x') { stroke(at(-.6, -.62), at(.62, .5), 5, 1.8, col); if (e.t > .045) stroke(at(.6, -.62), at(-.62, .5), -5, 1.8, col); }
+  else if (e.cut === 'claw') for (let i = -1; i <= 1; i++) stroke(at(-.5 + i * .22, -.6), at(.45 + i * .22, .45), 4, 1.3, col);
+  else { const r = 8 + 34 * Math.min(1, k * 1.6); c.strokeStyle = `rgba(${col},${.9 * fade})`; c.lineWidth = 3.5 * fade + 1; c.beginPath(); c.ellipse(X, Y, r, r * .62, 0, 0, Math.PI * 2); c.stroke();   // blunt: a shock ring
+    c.fillStyle = `rgba(255,255,255,${.75 * Math.max(0, 1 - k * 3)})`; c.beginPath(); c.arc(X, Y, 8, 0, Math.PI * 2); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+}
+// the class reworks wrap fx once when the game starts (after this file has run), so the hook goes on at the first basic attack, outside all of them
+function impxHook() { if (fx.__impx) return; const FXI = fx;
+  fx = function (key, x, y, o) {
+    if (key === 'fx_slash' && IMPX && time <= IMPX.until && Math.hypot(x - IMPX.t.x, y - IMPX.t.y) < .35) { const I = IMPX; IMPX = null; try { cutFx(I.t, I.cut, I.rgb); } catch (e) { console.warn('cutFx', e); } return; }
+    return FXI.apply(this, arguments); };
+  fx.__impx = 1; }
+{ const BA = basicAttack; basicAttack = function (t) {
+    try { impxHook(); const k = P.cls + '_' + P.form, b = curForm().basic, cut = IMPX_CUT[k];
+      IMPX = cut && b && b.type === 'melee' && t && t.alive && mainSkillIdx() < 0 ? { t, cut, rgb: IMPX_COL[k], from: time, until: time + (b.delay ?? .15) + .12 } : null; } catch (_) { IMPX = null; }
+    return BA.apply(this, arguments); }; }
+
+/* ---------- 임무 방향 화살표: 발밑 반원 고리 (2026-12-16) ----------
+   발밑 노란 삼각형 대신, 캐릭터 발치를 감싸는 금빛 반원 고리가 갈 쪽을 향해 돌고, 고리 한가운데 밖으로 화살촉이 선다.
+   양 끝은 옅어지고, 빛줄기가 고리 양 끝에서 화살촉 쪽으로 흘러든다. 땅에 눕혀 그려 원근이 맞는다. */
+qaDraw = function (c) {
+  if (!P || !started) return;
+  if (time - QA.t > .25) { QA.t = time; try { QA.tgt = qaTarget(); } catch (_) { QA.tgt = null; } }
+  const T = QA.tgt, d = T ? dxy(P.x, P.y, T[0], T[1]) : 0, on = T && d > 2.6 && P.alive && !paused();
+  QA.a += ((on ? 1 : 0) - QA.a) * .12; if (QA.a < .02 || !T) return;
+  const want = Math.atan2(T[1] - P.y, T[0] - P.x); if (QA.ang == null) QA.ang = want;
+  let da = want - QA.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; QA.ang += da * .2;
+  const A0 = QA.ang, Wp = (a, r) => [isoX(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r), isoY(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r)];
+  const pulse = .5 + .5 * Math.sin(time * 3.2), SPAN = 1.32, RM = .87;
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  // the half ring lies on the ground: in a space squashed to the iso ground a world circle is a true circle (angle + 45°)
+  { const fx0 = isoX(P.x, P.y), fy0 = isoY(P.x, P.y), Rp = RM * HW * Math.SQRT2, th0 = A0 + Math.PI / 4, a0 = th0 - SPAN, a1 = th0 + SPAN;
+    const ring = (col, w, dy) => { c.save(); c.translate(fx0, fy0 + (dy || 0)); c.scale(1, HH / HW); c.beginPath(); c.arc(0, 0, Rp, a0, a1); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.restore(); };
+    const fade = (rgb, al) => { const g = c.createConicGradient(a0, 0, 0); const span = 2 * SPAN / TAU;
+      g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(span * .22, `rgba(${rgb},${al * .75})`); g.addColorStop(span * .5, `rgba(${rgb},${al})`); g.addColorStop(span * .78, `rgba(${rgb},${al * .75})`); g.addColorStop(span, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},0)`); return g; };
+    c.globalAlpha = QA.a;
+    ring(fade('20,12,4', .45), 7, 2);                    // soft shadow under it
+    ring(fade('214,160,62', .95), 5.5);                  // the gold band
+    ring(fade('255,236,178', .9), 2.2);                  // its bright core
+    // a glint that runs along the band from each end in to the head
+    const gq = (time * .75) % 1, gw = .16; for (const sd of [-1, 1]) { const ac = th0 + sd * SPAN * (1 - gq);
+      c.save(); c.translate(fx0, fy0); c.scale(1, HH / HW); c.globalCompositeOperation = 'lighter'; c.globalAlpha = QA.a * .8 * Math.sin(Math.PI * gq);
+      c.beginPath(); c.arc(0, 0, Rp, ac - gw * .5, ac + gw * .5); c.strokeStyle = '#fff6dc'; c.lineWidth = 3; c.stroke(); c.restore(); } }
+  // the arrow head standing out from the middle of the ring: a slim blade-like head with a notch, gold to pale, with a glow that breathes
+  const tip = Wp(A0, 1.62 + .04 * pulse), bl = Wp(A0 - .24, 1.04), br = Wp(A0 + .24, 1.04), nk = Wp(A0, 1.2), sh = [0, 3];
+  c.globalAlpha = QA.a * .55; c.fillStyle = 'rgba(20,12,4,1)'; c.beginPath(); c.moveTo(tip[0] + sh[0], tip[1] + sh[1]); c.lineTo(bl[0], bl[1] + sh[1]); c.lineTo(nk[0], nk[1] + sh[1]); c.lineTo(br[0], br[1] + sh[1]); c.closePath(); c.fill();
+  const gr = c.createLinearGradient(nk[0], nk[1], tip[0], tip[1]); gr.addColorStop(0, '#b97f22'); gr.addColorStop(.55, '#f2c862'); gr.addColorStop(1, '#fff3cc');
+  c.globalAlpha = QA.a; c.fillStyle = gr; c.strokeStyle = `rgba(255,248,226,${.7 + .3 * pulse})`; c.lineWidth = 1.3;
+  c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(bl[0], bl[1]); c.lineTo(nk[0], nk[1]); c.lineTo(br[0], br[1]); c.closePath(); c.fill(); c.stroke();
+  const ridge = Wp(A0, 1.12); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ridge[0], ridge[1]); c.lineTo(tip[0], tip[1]); c.stroke();
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = QA.a * (.16 + .16 * pulse); c.shadowColor = '#ffd98a'; c.shadowBlur = 12; c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(bl[0], bl[1]); c.lineTo(nk[0], nk[1]); c.lineTo(br[0], br[1]); c.closePath(); c.fill();
+  c.restore();
+};
+
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
    그래서 칸마다 다리가 크게 건너뛰고(뚝뚝 끊김) 다리가 세 배 빨리 움직였다. 16칸을 걸음의 같은 순간끼리
