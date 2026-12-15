@@ -18937,6 +18937,143 @@ function faceProps() {
 }
 { const lz = loadZone; loadZone = function () { const r = lz.apply(this, arguments); try { faceProps(); } catch (_) { } return r; }; }
 
+/* ===== 2026-12-15 보스 HP바: 화면 위쪽 가운데 =====
+   큰 보스(def.boss)뿐 아니라 이야기 보스(def.sb), 굴 주인(c1lord)도 싸움이 붙으면 위쪽 가운데에 이름과 HP바를 띄운다.
+   예전 규칙(아래쪽 bottom:76/112/168/190px)은 모두 덮어쓴다. */
+{ const st = document.createElement('style');
+  st.textContent =
+    '#hud #bossbar{top:max(10px,env(safe-area-inset-top,0px))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;'
+  + 'width:min(480px,calc(100% - 430px))!important;min-width:200px!important;z-index:41;text-align:center;pointer-events:none}'
+  + '#hud #bossbar .nm{font-size:15px;color:#f0dcb0;letter-spacing:.06em;margin-bottom:3px;text-shadow:0 1px 3px #000,0 0 6px #000}'
+  + '#hud #bossbar .bar{position:relative;height:14px;background:rgba(14,10,9,.78);border:1px solid #8c6c3e;border-radius:3px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.65)}'
+  + '#hud #bossbar .bar i{background:linear-gradient(#c0402e,#74190f)!important}'
+  + '#hud #bossbar .bar .hbTrail{position:absolute;left:0;top:0;bottom:0;width:100%;background:#e8c27a;opacity:.55;transform-origin:left;transition:transform .5s .25s;z-index:0}'
+  + '#hud #bossbar .bar #bossFill{position:relative;z-index:1}'
+  + '#hud #bossbar .bar em{position:absolute;inset:0;z-index:2;font:600 10px/14px sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000}'
+  + '#hud.hbOn #toast{top:max(74px,calc(env(safe-area-inset-top,0px) + 74px))!important}'
+  + '@media (max-width:1060px){#hud #bossbar{width:min(380px,calc(100% - 360px))!important;min-width:170px!important}}'
+  + '@media (max-height:520px) and (orientation:landscape){#hud #bossbar .nm{font-size:12px;margin-bottom:2px}#hud #bossbar .bar{height:11px}#hud #bossbar .bar em{font-size:9px;line-height:11px}}'
+  // 세로로 좁은 화면: 위쪽 양옆 창 사이가 좁아서 그 창들 바로 아래, 가운데에 넓게
+  + '@media (max-width:640px) and (orientation:portrait){#hud #bossbar{top:var(--hbTop,96px)!important;width:calc(100% - 24px)!important}#hud.hbOn #toast{top:calc(var(--hbTop,96px) + 52px)!important}body.hbOn #bossLine{top:calc(var(--hbTop,96px) + 50px)!important}}';
+  document.head.appendChild(st);
+}
+let hbKey = '', hbF = '', hbOn = null;
+function hbPick() {
+  let best = null, bs = -1;
+  for (const m of monsters) {
+    if (!m.alive || m.ally || m.tamed) continue;
+    const s = m.def.boss ? 3 : m.def.sb ? 2 : m.c1lord ? 1 : 0;
+    if (!s || !m.aggro) continue;
+    if (s > bs || (s === bs && dxy(m.x, m.y, P.x, P.y) < dxy(best.x, best.y, P.x, P.y))) { best = m; bs = s; }
+  }
+  return best;
+}
+{ const uh = updHud; updHud = function (dt) {
+    const r = uh.apply(this, arguments);
+    const bb = $('bossbar'), hud = $('hud'); if (!bb || !hud) return r;
+    const bar = bb.querySelector('.bar');
+    if (bar && !bar.querySelector('em')) { const tr = document.createElement('i'); tr.className = 'hbTrail'; bar.prepend(tr); bar.appendChild(document.createElement('em')); }
+    const m = (typeof P !== 'undefined' && P && monsters) ? hbPick() : null;
+    bb.hidden = !m; if (hbOn !== !!m) { hbOn = !!m; hud.classList.toggle('hbOn', hbOn); document.body.classList.toggle('hbOn', hbOn); }
+    if (!m) { hbKey = ''; return r; }
+    const f = Math.max(0, Math.min(1, m.hp / m.maxhp));
+    if (hbKey !== m.def.name) { hbKey = m.def.name; $('bossName').textContent = m.def.name; }
+    const fs = f.toFixed(4), fill = $('bossFill'); fill.style.transformOrigin = 'left'; fill.style.transform = `scaleX(${fs})`;
+    if (fs !== hbF) { hbF = fs; const tr = bar.querySelector('.hbTrail'); if (tr) tr.style.transform = `scaleX(${fs})`; bar.querySelector('em').textContent = Math.ceil(f * 100) + '%'; }
+    // 세로 화면: 왼쪽·오른쪽 위 창 중 더 긴 쪽 바로 아래
+    if (innerWidth <= 640 && innerHeight > innerWidth) {
+      const a = document.querySelector('.tl'), b = document.querySelector('.tr');
+      const h = Math.max(a ? a.getBoundingClientRect().bottom : 0, b ? b.getBoundingClientRect().bottom : 0);
+      if (h > 0) document.documentElement.style.setProperty('--hbTop', Math.round(h + 4) + 'px');
+    }
+    return r; }; }
+
+/* ===== 2026-12-15 몬스터 처치 임팩트 =====
+   예전엔 죽을 때 연기(fx_smoke)만 피어올라 맥이 빠졌다. 연기를 빼고, 때린 쪽에서 밀려 날아가는 시체 · 짧은 경직(히트스톱)
+   · 충격 섬광과 고리 · 맞은 방향으로 튀는 불티와 파편 · 작은 화면 흔들림으로 바꾼다.
+   큰 보스(def.boss)와 부서지는 물건(def.brk)은 원래 연출을 그대로 둔다. 정예·굴 주인·이야기 보스는 더 세게. */
+let dkGate = -9, dkN = 0;
+function dkImpact(m) {
+  const big = !!(m.def.elite || m.ep || m.c1lord || m.def.sb), r = m.def.r || 1, h = m.def.h || 60;
+  let dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy);
+  if (l < .01) { dx = P.fdx || 1; dy = P.fdy || 0; l = Math.hypot(dx, dy) || 1; }
+  dx /= l; dy /= l;
+  // the body is thrown back from the blow (heavier bodies fly less)
+  const v = (big ? 4.2 : 6.4) / Math.max(1, Math.sqrt(r));
+  m.dkx = dx * v; m.dky = dy * v;
+  // hit-stop and shake, gated so a sweep through a crowd doesn't stutter
+  if (time - dkGate > .14) { dkGate = time; dkN = 0; stopFrame(big ? .11 : .055); shake(big ? 5 : 2.2); }
+  else if (++dkN < 3) shake(2.6);
+  if (big) flash(.16, '255,236,210');
+  const z = h * .45;
+  // white-hot burst on the body, then a dark-red ring
+  // only the bright first half of the hit sheet: its tail turns into a white puff, which read as the old smoke
+  const n0 = effects.length; fx('fx_hit', m.x, m.y, { z, size: (big ? 190 : 130) * Math.min(1.6, .8 + r * .25), dur: big ? .4 : .32, silent: true, quiet: true });
+  const e = effects.length > n0 ? effects[effects.length - 1] : null; if (e) later(e.dur * .5, () => { e.t = e.dur + 1; });
+  ring(m.x, m.y, .55 + r * .25, 'rgba(255,240,215,.95)', .16, 5);
+  ring(m.x, m.y, .9 + r * .35, 'rgba(170,40,25,.75)', .32, 3);
+  // sparks streaking along the blow
+  const an0 = Math.atan2(dy, dx), nS = big ? 16 : 10;
+  for (let i = 0; i < nS; i++) {
+    const a = an0 + (rnd() - .5) * 1.5, s = 3 + rnd() * 5;
+    particle({ x: m.x, y: m.y, z: z + (rnd() - .5) * 14, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 30 + rnd() * 110, grav: 260,
+      life: .18 + rnd() * .22, size: 2 + rnd() * 2, color: rnd() < .5 ? '#fff2d0' : '#ffb35a', glow: true });
+  }
+  // heavy chunks that fall and bounce on the ground
+  const nC = big ? 10 : 6;
+  for (let i = 0; i < nC; i++) {
+    const a = an0 + (rnd() - .5) * 2.2, s = 1.2 + rnd() * 2.6;
+    particle({ x: m.x, y: m.y, z: z * .8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 60 + rnd() * 120, grav: 420,
+      life: .45 + rnd() * .35, size: 2.5 + rnd() * 2.5, color: ['#6e1c12', '#3b2a22', '#8a2a18', '#2a2018'][i % 4] });
+  }
+  // a low burst of grit at the feet (flat, not rising smoke)
+  for (let i = 0; i < 6; i++) {
+    const a = rnd() * TAU, s = 1.5 + rnd() * 1.5;
+    particle({ x: m.x, y: m.y, z: 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 10 + rnd() * 20, grav: 120,
+      life: .25 + rnd() * .15, size: 2 + rnd() * 1.5, color: 'rgba(95,78,60,.85)' });
+  }
+}
+{ const kl = kill; kill = function (m) {
+    if (!m || !m.def || !m.alive || m.def.boss || m.def.brk || m.ally || m.tamed) return kl.apply(this, arguments);
+    // the old death: one fx_smoke plus 14 pale-blue puffs that drift up (rgba(190,205,220,.7), grav<0). Drop both.
+    const f0 = fx, p0 = particle; let ate = false;
+    fx = function (k) { if (k === 'fx_smoke' && !ate) { ate = true; return; } return f0.apply(this, arguments); };
+    particle = function (o) { if (o && o.color === 'rgba(190,205,220,.7)' && o.grav < 0) return; return p0.apply(this, arguments); };
+    let r; try { r = kl.apply(this, arguments); } finally { fx = f0; particle = p0; }
+    try { if (P) dkImpact(m); } catch (_) { }
+    return r; }; }
+// the thrown body slides back (stops at walls) and drops back down
+{ const um = updMonsterInner; updMonsterInner = function (m, dt) {
+    if (!m.alive && m.dkx !== undefined) {
+      const k = Math.exp(-9 * dt), nx = m.x + m.dkx * dt, ny = m.y + m.dky * dt;
+      if (canStand(nx, ny, m)) { m.x = nx; m.y = ny; } else { m.dkx *= -.25; m.dky *= -.25; }
+      m.dkx *= k; m.dky *= k;
+      if (Math.abs(m.dkx) + Math.abs(m.dky) < .05) delete m.dkx;
+    }
+    return um.apply(this, arguments); }; }
+
+/* ===== 2026-12-15 한 마리를 치면 가까이 있는 녀석들도 달려온다 =====
+   맞은 몬스터 둘레 6칸 안(같은 무리면 10칸 안)의 몬스터가 함께 싸움에 붙는다. 큰 보스·굴 주인·이야기 보스·부서지는 물건은
+   자기 연출대로 깨어나야 하므로 끌려오지 않는다. 같은 몬스터가 계속 맞아도 0.5초에 한 번만 부른다. */
+function dkCall(m) {
+  if (!m || !m.def || m.def.brk || m.ally || m.tamed) return;
+  if ((m.dkCallT || 0) > time) return; m.dkCallT = time + .5;
+  for (const o of monsters) {
+    if (o === m || !o.alive || o.aggro || o.ally || o.tamed || o.def.boss || o.def.brk || o.c1lord || o.def.sb) continue;
+    const d = dxy(o.x, o.y, m.x, m.y);
+    if (d < 6 || (m.pack && o.pack === m.pack && d < 10)) { o.aggro = true; o.returning = false; o.sleep = false; o.dkPull = time + 4; }
+  }
+}
+{ const dm = dmgMonster; dmgMonster = function (m, base, o) {
+    const was = m && m.alive, r = dm.apply(this, arguments);
+    if (was && !(o && o.ally && !P.alive)) try { dkCall(m); } catch (_) { }
+    return r; }; }
+// a called monster keeps coming for a few seconds even if the player hits from farther than it would notice by itself
+{ const um = updMonsterInner; updMonsterInner = function (m, dt) {
+    const r = um.apply(this, arguments);
+    if (m.alive && !m.aggro && (m.dkPull || 0) > time && P && P.alive && dxy(m.x, m.y, m.hx ?? m.x, m.hy ?? m.y) < 20) { m.aggro = true; m.returning = false; }
+    return r; }; }
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
