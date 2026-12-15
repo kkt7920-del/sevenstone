@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>세븐스톤</title>
+<title>라스트 가디언</title>
 <script>window.MB_BUILD = window.MB_BUILD || (function(){var h=(location.hash||'').toLowerCase();if(h==='#pc')return 'pc';if(h==='#mobile')return 'mobile';try{if(matchMedia('(pointer: coarse)').matches&&!matchMedia('(pointer: fine)').matches)return 'mobile'}catch(e){}return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)?'mobile':'pc'})();</script>
 <script>/* 배포용: 캐릭터 시트를 동작별 묶음 파일(c/NNN.json, 8방향 한 묶음)로 합쳐 두고, 그림을 부를 때 묶음에서 꺼내 쓴다 (아티팩트 파일 수 제한 512개 대응).
    받기에 실패하면 다음 요청 때 다시 받고, 꺼낸 그림 데이터는 묶음에서 지워 메모리를 아낀다 */
@@ -793,7 +793,7 @@ body.skdragging,body.skdragging *{cursor:grabbing!important}
     </div>
     <div id="dockHunt" class="dpanel"></div>
     <div id="toast" aria-live="polite"></div>
-    <div id="ldov" hidden><div class="ldbox"><b>세븐스톤</b><span id="ldTxt">모험을 준비하는 중…</span><div class="ldbar"><i id="ldFill"></i></div></div></div>
+    <div id="ldov" hidden><div class="ldbox"><b>라스트 가디언</b><span id="ldTxt">모험을 준비하는 중…</span><div class="ldbar"><i id="ldFill"></i></div></div></div>
     <div id="chatTick" aria-hidden="true"></div>
     <div id="rsx" hidden><div class="rsw rsx-tip" id="rsxTip"></div><div id="rsxMain"></div></div>
   </div>
@@ -802,12 +802,12 @@ body.skdragging,body.skdragging *{cursor:grabbing!important}
 
   <div id="dead" class="modal" hidden><h2>쓰러졌습니다</h2><p>엘의 빛이 당신을 다시 일으켜 세웁니다…</p></div>
 
-  <div id="quitScr" class="screen quitscr" hidden><div class="qbox"><h2>세븐스톤</h2><p>진행 상황을 저장했어요.<br>이제 창을 닫아도 됩니다.</p><button class="btn" id="quitBack">처음 화면으로</button></div></div>
+  <div id="quitScr" class="screen quitscr" hidden><div class="qbox"><h2>라스트 가디언</h2><p>진행 상황을 저장했어요.<br>이제 창을 닫아도 됩니다.</p><button class="btn" id="quitBack">처음 화면으로</button></div></div>
   <div id="intro" class="screen">
     <div class="intro">
       <div>
         <div class="eyebrow">쿼터뷰 액션 RPG · 프로토타입</div>
-        <div class="titleRow"><i class="emb" data-g="emblem"></i><h1>세븐스톤</h1></div>
+        <div class="titleRow"><i class="emb" data-g="emblem"></i><h1>라스트 가디언</h1></div>
         <div class="gems" aria-label="7개의 보석"><i data-g="topaz"></i><i data-g="sapphire"></i><i data-g="amber"></i><i data-g="indigo"></i><i data-g="jade"></i><i data-g="ruby"></i><i data-g="amethyst"></i><span>7개의 보석</span></div>
       </div>
       <p class="lede">창조의 신 엘이 이레 동안 지은 세상. 가디언들이 금지된 열매를 먹던 날, 일곱 보석은 금이 간 채 흩어지고 세상은 죽음과 악함에 물들었습니다. 엘의 자녀 가디언이 되어 일곱 악함의 가디언을 넘어서고, 세븐스톤을 되찾아 세상을 회복하세요.</p>
@@ -12528,6 +12528,8 @@ function sgNuke(x, y) {
      (128 tiles as one canvas would be 8192x4096, past what a phone can hold)
    - monsters come in packs that wake when the player comes near; far packs that are not chasing sleep
    - the minimap of a big zone has a fog that clears where the player has been */
+window.BM_TEXSC = { 2: 1.8 };   // 2026-12-15: 돌바닥(2) 돌을 사람 크기에 맞게 약 0.55배로
+
 function setMapSize(n) {
   if (n === N && tile.length === n * n) return;
   N = n; const S = n * n;
@@ -12576,8 +12578,9 @@ function* bmChunkJob(cx, cy) {
   const kinds = BM_ORDER.filter(t => cnt[t] && SPR[BM.tex[t]]);
   let base = kinds[0]; for (const t of kinds) if (cnt[t] > cnt[base]) base = t;
   // a texture laid on the iso grid in world coordinates, so it runs on across chunk borders without a seam
-  const isoFill = (ctx, t) => { const S = SPR[BM.tex[t]]; if (!S) return; ctx.save(); ctx.setTransform(HW / ppt, HH / ppt, -HW / ppt, HH / ppt, -left, -top); ctx.fillStyle = ctx.createPattern(S.img, 'repeat');
-    ctx.fillRect((x0 - PAD) * ppt, (y0 - PAD) * ppt, MS * ppt, MS * ppt); ctx.restore();
+  // 2026-12-15: 바닥 무늬마다 크기를 따로 둘 수 있게 (돌바닥 돌이 사람 발보다 커 보여서 돌만 작게): BM_TEXSC[바닥 종류] = 한 칸에 담는 무늬 배수
+  const isoFill = (ctx, t) => { const S = SPR[BM.tex[t]]; if (!S) return; const pp = ppt * ((window.BM_TEXSC && BM_TEXSC[t]) || 1); ctx.save(); ctx.setTransform(HW / pp, HH / pp, -HW / pp, HH / pp, -left, -top); ctx.fillStyle = ctx.createPattern(S.img, 'repeat');
+    ctx.fillRect((x0 - PAD) * pp, (y0 - PAD) * pp, MS * pp, MS * pp); ctx.restore();
     if (ZONE.tint && ZONE.tint[t]) { ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = .8; ctx.fillStyle = ZONE.tint[t]; ctx.fillRect(0, 0, W, H); ctx.restore(); } };
   if (base !== undefined) isoFill(g, base); else { g.fillStyle = '#3f5a33'; g.fillRect(0, 0, W, H); }
   yield;
@@ -19111,9 +19114,24 @@ function playIntro(after) {
 // 설정 · 게임: 인트로 영상 다시 보기
 { const os1 = openSettings; openSettings = function () { const r = os1.apply(this, arguments);
     try { const box = document.querySelector('#dialog .set2'); if (box && !document.getElementById('stIntro')) { const c = document.createElement('div'); c.className = 'card';
-        c.innerHTML = '<div class="r"><div><b>인트로 영상</b><small>세븐스톤의 시작 이야기를 다시 봅니다</small></div><button class="btn" id="stIntro">보기</button></div>';
+        c.innerHTML = '<div class="r"><div><b>인트로 영상</b><small>라스트 가디언의 시작 이야기를 다시 봅니다</small></div><button class="btn" id="stIntro">보기</button></div>';
         box.appendChild(c); document.getElementById('stIntro').onclick = () => { closeDialog(); playIntro(); }; } } catch (e) { console.warn('intro set', e); }
     return r; }; }
+
+/* ===== 2026-12-15 NPC 그림자 =====
+   NPC 발밑 그림자가 반지름 12·옅은 농도라 어두운 돌바닥에서 거의 안 보여 사람이 떠 보였다.
+   발밑에 부드럽게 퍼지는 진한 그림자(가운데 진하고 가장자리로 사라짐)를 한 겹 더 깐다. 오르나·미로처럼 따로 그리는 NPC도. */
+function npcShadow(c, n, R) {
+  const x = isoX(n.x, n.y), y = isoY(n.x, n.y) + 1.5;
+  c.save(); c.translate(x, y); c.scale(1, .42);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, R);
+  g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.45, 'rgba(0,0,0,.36)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.restore();
+}
+for (const [fn, R] of [['drawNpc', 24], ['drawOrna', 22], ['drawMiro', 25]]) {
+  const f0 = window[fn]; if (typeof f0 !== 'function') continue;
+  window[fn] = function (c, n) { try { if (!n.atl) npcShadow(c, n, R); } catch (_) { } return f0.apply(this, arguments); };
+}
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
@@ -20963,7 +20981,7 @@ const PROLOGUE = [
   '빛은 우상이 되어 사람들을 유혹하고, 하늘은 덮여 절망을 내리며, 땅은 덤불과 가시로 기근을 부른다. 별과 달은 스스로 빛을 내지 못해 어둠이 되고, 자연은 죽음으로, 동물은 본능으로, 사람은 악함의 열매를 맺는다.',
   '이제 엘의 자녀인 가디언들이 일곱 보석을 되찾아 엘과 함께 세상을 정화해야 한다. 그러나 <b>일곱 악함의 가디언</b>이 길을 막아서며 세상을 되돌릴 수 없게 만들려 한다. 당신은 엘의 열매로 맞서 싸워 세상을 회복하는 여정에 오른다.'];
 function showPrologue() {
-  showDialog('세븐스톤', '프롤로그 · 엘의 이레', `<div class="stHead big"><span class="emb" style="${rectCss(GEM_RECTS.emblem)}"></span><div class="pro">${PROLOGUE.map(p => `<p>${p}</p>`).join('')}</div></div>
+  showDialog('라스트 가디언', '프롤로그 · 엘의 이레', `<div class="stHead big"><span class="emb" style="${rectCss(GEM_RECTS.emblem)}"></span><div class="pro">${PROLOGUE.map(p => `<p>${p}</p>`).join('')}</div></div>
     <div class="proGems">${STONES.map(st => `<span class="gem" title="${st.day}일째 · ${st.el}" style="${stoneCss(st.id)}"></span>`).join('')}</div>`,
     [{ label: '여정을 시작한다', fn: () => { closeDialog(); toast('광장 동쪽의 길잡이 오르나를 눌러 말을 걸어 보세요.'); } }]);
   document.querySelector('#dialog .sheet').classList.add('xwide');
