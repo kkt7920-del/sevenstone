@@ -18988,49 +18988,32 @@ function hbPick() {
     }
     return r; }; }
 
-/* ===== 2026-12-15 몬스터 처치 임팩트 =====
-   예전엔 죽을 때 연기(fx_smoke)만 피어올라 맥이 빠졌다. 연기를 빼고, 때린 쪽에서 밀려 날아가는 시체 · 짧은 경직(히트스톱)
-   · 충격 섬광과 고리 · 맞은 방향으로 튀는 불티와 파편 · 작은 화면 흔들림으로 바꾼다.
+/* ===== 2026-12-15 몬스터 처치 임팩트: 폭발하며 사라짐 =====
+   예전엔 죽을 때 연기(fx_smoke)와 피어오르는 푸른 연기 알갱이만 나와 맥이 빠졌다. 그걸 빼고 짧은 경직 · 흰 섬광 · 불꽃 폭발
+   · 쾅 소리 · 튀는 불티 · 작은 화면 흔들림으로 바꾼다. 피와 조각난 시체는 없다: 몸은 폭발 빛 속에서 빠르게 사라진다.
    큰 보스(def.boss)와 부서지는 물건(def.brk)은 원래 연출을 그대로 둔다. 정예·굴 주인·이야기 보스는 더 세게. */
 let dkGate = -9, dkN = 0;
 function dkImpact(m) {
-  const big = !!(m.def.elite || m.ep || m.c1lord || m.def.sb), r = m.def.r || 1, h = m.def.h || 60;
-  let dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy);
-  if (l < .01) { dx = P.fdx || 1; dy = P.fdy || 0; l = Math.hypot(dx, dy) || 1; }
-  dx /= l; dy /= l;
-  // the body is thrown back from the blow (heavier bodies fly less)
-  const v = (big ? 4.2 : 6.4) / Math.max(1, Math.sqrt(r));
-  m.dkx = dx * v; m.dky = dy * v;
-  // hit-stop and shake, gated so a sweep through a crowd doesn't stutter
-  if (time - dkGate > .14) { dkGate = time; dkN = 0; stopFrame(big ? .11 : .055); shake(big ? 5 : 2.2); }
-  else if (++dkN < 3) shake(2.6);
-  if (big) flash(.16, '255,236,210');
-  const z = h * .45;
-  // white-hot burst on the body, then a dark-red ring
-  // only the bright first half of the hit sheet: its tail turns into a white puff, which read as the old smoke
-  const n0 = effects.length; fx('fx_hit', m.x, m.y, { z, size: (big ? 190 : 130) * Math.min(1.6, .8 + r * .25), dur: big ? .4 : .32, silent: true, quiet: true });
-  const e = effects.length > n0 ? effects[effects.length - 1] : null; if (e) later(e.dur * .5, () => { e.t = e.dur + 1; });
-  ring(m.x, m.y, .55 + r * .25, 'rgba(255,240,215,.95)', .16, 5);
-  ring(m.x, m.y, .9 + r * .35, 'rgba(170,40,25,.75)', .32, 3);
-  // sparks streaking along the blow
-  const an0 = Math.atan2(dy, dx), nS = big ? 16 : 10;
+  // 폭발하며 죽는다: 피도, 조각난 시체도 없다. 몸은 흰빛으로 번쩍인 뒤 불꽃 속에서 빠르게 사라진다.
+  const big = !!(m.def.elite || m.ep || m.c1lord || m.def.sb), r = m.def.r || 1, h = m.def.h || 60, z = h * .45;
+  const sc = Math.min(1.7, .75 + r * .28) * (big ? 1.35 : 1);
+  m.dkPop = 1;   // the body burns away fast (see the update below)
+  // hit-stop, shake and the boom, gated so a sweep through a crowd doesn't stutter or roar
+  if (time - dkGate > .14) { dkGate = time; dkN = 0; stopFrame(big ? .11 : .06); shake(big ? 5 : 2.6); sfx('boom'); }
+  else if (++dkN < 3) shake(2.8);
+  if (big) flash(.18, '255,214,160');
+  // white core, then the fireball
+  const n0 = effects.length; fx('fx_hit', m.x, m.y, { z, size: 120 * sc, dur: .3, silent: true, quiet: true });
+  const e = effects.length > n0 ? effects[effects.length - 1] : null; if (e) later(.13, () => { e.t = e.dur + 1; });
+  fx('fx_explosion', m.x, m.y, { z: z * .7, size: 150 * sc, silent: true, quiet: true });
+  ring(m.x, m.y, .5 + r * .25, 'rgba(255,244,220,.95)', .15, 5);
+  ring(m.x, m.y, (1 + r * .3) * (big ? 1.4 : 1), 'rgba(255,150,60,.8)', .34, 3);
+  // embers flung out and falling (no dark chunks)
+  const nS = big ? 22 : 14;
   for (let i = 0; i < nS; i++) {
-    const a = an0 + (rnd() - .5) * 1.5, s = 3 + rnd() * 5;
-    particle({ x: m.x, y: m.y, z: z + (rnd() - .5) * 14, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 30 + rnd() * 110, grav: 260,
-      life: .18 + rnd() * .22, size: 2 + rnd() * 2, color: rnd() < .5 ? '#fff2d0' : '#ffb35a', glow: true });
-  }
-  // heavy chunks that fall and bounce on the ground
-  const nC = big ? 10 : 6;
-  for (let i = 0; i < nC; i++) {
-    const a = an0 + (rnd() - .5) * 2.2, s = 1.2 + rnd() * 2.6;
-    particle({ x: m.x, y: m.y, z: z * .8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 60 + rnd() * 120, grav: 420,
-      life: .45 + rnd() * .35, size: 2.5 + rnd() * 2.5, color: ['#6e1c12', '#3b2a22', '#8a2a18', '#2a2018'][i % 4] });
-  }
-  // a low burst of grit at the feet (flat, not rising smoke)
-  for (let i = 0; i < 6; i++) {
-    const a = rnd() * TAU, s = 1.5 + rnd() * 1.5;
-    particle({ x: m.x, y: m.y, z: 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 10 + rnd() * 20, grav: 120,
-      life: .25 + rnd() * .15, size: 2 + rnd() * 1.5, color: 'rgba(95,78,60,.85)' });
+    const a = rnd() * TAU, s = 2 + rnd() * 4.5;
+    particle({ x: m.x, y: m.y, z: z + (rnd() - .5) * 16, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 40 + rnd() * 130, grav: 300,
+      life: .22 + rnd() * .3, size: 1.8 + rnd() * 2.2, color: ['#fff4d8', '#ffd27a', '#ff9a3c'][i % 3], glow: true });
   }
 }
 { const kl = kill; kill = function (m) {
@@ -19042,14 +19025,9 @@ function dkImpact(m) {
     let r; try { r = kl.apply(this, arguments); } finally { fx = f0; particle = p0; }
     try { if (P) dkImpact(m); } catch (_) { }
     return r; }; }
-// the thrown body slides back (stops at walls) and drops back down
+// the body burns away inside the blast: its death runs three times as fast, so it fades out in about 0.2 s
 { const um = updMonsterInner; updMonsterInner = function (m, dt) {
-    if (!m.alive && m.dkx !== undefined) {
-      const k = Math.exp(-9 * dt), nx = m.x + m.dkx * dt, ny = m.y + m.dky * dt;
-      if (canStand(nx, ny, m)) { m.x = nx; m.y = ny; } else { m.dkx *= -.25; m.dky *= -.25; }
-      m.dkx *= k; m.dky *= k;
-      if (Math.abs(m.dkx) + Math.abs(m.dky) < .05) delete m.dkx;
-    }
+    if (!m.alive && m.dkPop) m.dead += dt * 2;
     return um.apply(this, arguments); }; }
 
 /* ===== 2026-12-15 한 마리를 치면 가까이 있는 녀석들도 달려온다 =====
