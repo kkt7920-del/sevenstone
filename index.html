@@ -18778,37 +18778,73 @@ function gedelSkills(m, dt) {
 }
 
 // ---------- 제물을 세는 서기관 셰바 (돌 석판을 던지고 떨어뜨리고, 향로의 불을 쓰는 마법사) ----------
-const L2S = [];   // 날아가는 석판 · 떨어지는 석판 · 바닥에 박힌 석판
-function l2Slab(o) { o.g = { x: o.x, y: o.y, t: 0, dur: 1e9, l2: o }; GHOSTS.push(o.g); L2S.push(o); return o; }
+const L2S = [], L2CR = [];   // 석판들 · 바닥에 남은 금
+const L2IMG = new Image(); setTimeout(() => { L2IMG.src = 'art/c2_slab.webp'; }, 1500);   // 석판 3D 렌더 8방향 (144×184 칸)
+function l2Slab(o) { o.g = { x: o.x, y: o.y, t: 0, dur: 1e9, l2: o }; o.ps = []; GHOSTS.push(o.g); L2S.push(o); return o; }
+function l2Chips(s, n, sp) {   // 돌 조각: 위로 튀었다가 떨어져 구른다
+  for (let k = 0; k < n; k++) { const a = rnd() * TAU, v = sp * (.4 + rnd() * .8);
+    s.ps.push({ x: s.x, y: s.y, z: 8 + rnd() * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + rnd() * 140, r: rnd() * TAU, vr: (rnd() - .5) * 18, sz: 1.5 + rnd() * 3.5, sh: ['#8e9ba6', '#6d7882', '#5a636c', '#8a7a64', '#6e5f4c'][Math.floor(rnd() * 5)], t: 0 }); } }
+function l2Land(s, big) {
+  s.k = 'land'; s.t = 0; s.z = 0; s.tilt = (rnd() - .5) * .5; s.sink = big ? 14 : 8;
+  fx('fx_dust', s.x, s.y, { z: 6, size: big ? 230 : 140, cap: 20 }); l2Chips(s, big ? 22 : 12, big ? 2.6 : 1.8);
+  L2CR.push({ x: s.x, y: s.y, t: 0, r: big ? 1.5 : 1, seed: rnd() * 1000 });
+  sfx(big ? 'boom' : 'hit'); shake(big ? 7 : 3);
+}
 function l2SlabTick(dt) {
+  for (let i = L2CR.length - 1; i >= 0; i--) if ((L2CR[i].t += dt) > 4) L2CR.splice(i, 1);
   for (let i = L2S.length - 1; i >= 0; i--) { const s = L2S[i]; s.t = (s.t || 0) + dt;
-    if (s.k === 'fly') { const st = s.spd * dt; s.x += Math.cos(s.ang) * st; s.y += Math.sin(s.ang) * st; s.left -= st; s.rot += dt * 9;
-      if (!s.hit && P.alive && dxy(s.x, s.y, P.x, P.y) < 1.05) { s.hit = 1; if (s.m) c2Hit(s.m, 1.5, { push: 1.6 }); fx('fx_dust', s.x, s.y, { z: 30, size: 110, cap: 20 }); sfx('hit'); shake(4); }
-      if (s.left <= 0 || !canStand(s.x, s.y, true)) { s.k = 'land'; s.t = 0; s.z = 0; fx('fx_dust', s.x, s.y, { z: 8, size: 120, cap: 20 }); sfx('hit'); } }
-    else if (s.k === 'fall') { s.z = Math.max(0, s.z0 * (1 - Math.pow(Math.min(1, s.t / s.dur), 2)));
-      if (s.t >= s.dur) { s.k = 'land'; s.t = 0; shake(6); sfx('boom'); fx('fx_dust', s.x, s.y, { z: 6, size: 200, cap: 20 }); ring(s.x, s.y, 1.4, 'rgba(200,215,230,.8)', .3, 4);
+    for (let k = s.ps.length - 1; k >= 0; k--) { const p = s.ps[k]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= 520 * dt; p.z += p.vz * dt; p.r += p.vr * dt;
+      if (p.z <= 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; p.vy *= .6; p.vr *= .5; } if (p.t > 1.6) s.ps.splice(k, 1); }
+    if (s.k === 'fly') { const st = s.spd * dt; s.x += Math.cos(s.ang) * st; s.y += Math.sin(s.ang) * st; s.left -= st; s.spin += dt * 16;
+      const f = 1 - s.left / s.len; s.z = 40 + Math.sin(Math.min(1, f) * Math.PI) * 26 - f * 30;
+      if (!s.hit && P.alive && dxy(s.x, s.y, P.x, P.y) < 1.05) { s.hit = 1; if (s.m) c2Hit(s.m, 1.5, { push: 1.6 }); l2Chips(s, 10, 2); sfx('hit'); shake(4); }
+      if (s.left <= 0 || !canStand(s.x, s.y, true)) l2Land(s, false); }
+    else if (s.k === 'fall') { const u = Math.min(1, s.t / s.dur); s.z = s.z0 * (1 - u * u); s.spin += dt * 9;
+      if (u >= 1) { l2Land(s, true); ring(s.x, s.y, 1.5, 'rgba(190,175,150,.55)', .35, 3);
         if (P.alive && dxy(s.x, s.y, P.x, P.y) < 1.4 && s.m) c2Hit(s.m, 1.8); } }
-    else if (s.k === 'land' && s.t > 3) { s.g.t = s.g.dur; L2S.splice(i, 1); continue; }
+    else if (s.k === 'land' && s.t > 2.6 && !s.crum) { s.crum = 1; l2Chips(s, 16, 1.2); fx('fx_dust', s.x, s.y, { z: 10, size: 90, cap: 20 }); }
+    if (s.k === 'land' && s.t > 3.4 && !s.ps.length) { s.g.t = s.g.dur; L2S.splice(i, 1); continue; }
     s.g.x = s.x; s.g.y = s.y; }
 }
+// 그리기: 날아가는·떨어지는 석판은 8방향 렌더를 돌려 가며 회전, 박힌 석판은 땅에 반쯤 묻혀 기울어진다
 function l2DrawSlab(c, s) {
-  const x = isoX(s.x, s.y), y = isoY(s.x, s.y) - (s.z || 0) - (s.k === 'land' ? 10 : 0), a = s.k === 'land' ? Math.max(0, Math.min(1, (3 - s.t) / .6)) : 1;
-  c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(s.k === 'fly' ? s.rot : s.k === 'land' ? .18 : Math.sin(s.t * 3) * .25);
-  const w = 36, h = 46, P0 = [[-w / 2 + 3, -h / 2], [w / 2 - 2, -h / 2 + 2], [w / 2, -h / 2 + 7], [w / 2 - 1, h / 2 - 3], [w / 2 - 6, h / 2], [-w / 2 + 2, h / 2 - 1], [-w / 2, h / 2 - 8], [-w / 2 + 1, -h / 2 + 5]];
-  const path = (dx, dy) => { c.beginPath(); P0.forEach(([px, py], k) => k ? c.lineTo(px + dx, py + dy) : c.moveTo(px + dx, py + dy)); c.closePath(); };
-  path(3, 4); c.fillStyle = 'rgba(40,48,60,.9)'; c.fill();   // 두께
-  path(0, 0); const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#d4e3ee'); g.addColorStop(.55, '#9fb8cb'); g.addColorStop(1, '#6f8aa0'); c.fillStyle = g; c.fill();
-  c.strokeStyle = '#3e4c5c'; c.lineWidth = 1.6; c.stroke();
-  c.fillStyle = 'rgba(70,85,100,.45)'; for (const [px, py, r] of [[-8, -10, 1.6], [6, -4, 1.2], [-3, 9, 1.4], [9, 13, 1.1], [-11, 4, 1]]) { c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill(); }
-  c.strokeStyle = 'rgba(60,72,88,.5)'; c.lineWidth = 1; for (let k = -1; k <= 2; k++) { c.beginPath(); c.moveTo(-w / 2 + 7, k * 7); c.lineTo(w / 2 - 7, k * 7 + 1); c.stroke(); }
-  c.strokeStyle = '#b8402e'; c.lineWidth = 3; c.beginPath(); c.moveTo(-w / 2 + 1, -h / 2 + 12); c.lineTo(w / 2 - 1, -h / 2 + 13); c.stroke();
-  c.beginPath(); c.ellipse(-7, -h / 2 - 2, 5, 4, 0, Math.PI, TAU); c.ellipse(7, -h / 2 - 1, 5, 4, 0, Math.PI, TAU); c.stroke();
+  const X = isoX(s.x, s.y), Y = isoY(s.x, s.y), FW = 144, FH = 184, sc = s.k === 'fall' ? .36 : .3;
+  for (const p of s.ps) { const px = isoX(p.x, p.y), py = isoY(p.x, p.y) - p.z, a = Math.min(1, (1.6 - p.t) / .4);
+    c.save(); c.globalAlpha = a; c.translate(px, py); c.rotate(p.r); c.fillStyle = p.sh; c.beginPath(); c.moveTo(-p.sz, -p.sz * .6); c.lineTo(p.sz * .8, -p.sz * .8); c.lineTo(p.sz, p.sz * .5); c.lineTo(-p.sz * .4, p.sz); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(20,16,12,.45)'; c.beginPath(); c.moveTo(-p.sz * .4, p.sz); c.lineTo(p.sz, p.sz * .5); c.lineTo(p.sz * .3, p.sz * .1); c.closePath(); c.fill(); c.restore(); }
+  if (s.k === 'land' && s.crum) return;
+  if (!L2IMG.complete || !L2IMG.naturalWidth) return;
+  const fr = s.k === 'land' ? s.face : Math.floor(s.spin) % 8;
+  if (s.k !== 'land') s.face = (fr === 2 || fr === 6) ? 0 : fr;   // 옆면으로 박히지 않게
+  const w = FW * sc, h = FH * sc, z = s.z || 0;
+  c.save();
+  if (s.k === 'land') {
+    const a = Math.max(0, Math.min(1, (2.9 - s.t) / .3)); c.globalAlpha = a;
+    c.translate(X, Y + 2); c.rotate(s.tilt);
+    c.beginPath(); c.rect(-w, -h * 1.4, w * 2, h * 1.4 - s.sink * .2); c.clip();   // 아래쪽은 땅에 묻힘
+    c.drawImage(L2IMG, fr * FW, 0, FW, FH, -w / 2, -h + s.sink, w, h);
+  } else {
+    const roll = s.k === 'fly' ? Math.sin(s.spin * .5) * .5 : Math.sin(s.t * 5) * .35;
+    c.translate(X, Y - z - h * .5); c.rotate(roll);
+    if (s.k === 'fly') { c.globalAlpha = .25; c.drawImage(L2IMG, fr * FW, 0, FW, FH, -w / 2 - Math.cos(s.ang) * 10, -h / 2, w, h); c.globalAlpha = 1; }
+    c.drawImage(L2IMG, fr * FW, 0, FW, FH, -w / 2, -h / 2, w, h);
+  }
   c.restore();
 }
 { const dg = drawGhost; drawGhost = function (c, g) { if (g && g.l2) return l2DrawSlab(c, g.l2); return dg.apply(this, arguments); }; }
+// 바닥: 떨어지는 석판의 그림자(높을수록 옅고 작게) · 박힌 자리의 금
 { const bg = btGround; btGround = function (c) { bg.apply(this, arguments);
-    if (L2S._z !== zoneId) { for (const s of L2S) s.g.t = s.g.dur; L2S.length = 0; L2S._z = zoneId; }
-    const now = time, dt = Math.min(.05, now - (L2S._tl ?? now)); L2S._tl = now; if (!paused()) l2SlabTick(dt); }; }
+    if (L2S._z !== zoneId) { for (const s of L2S) s.g.t = s.g.dur; L2S.length = 0; L2CR.length = 0; L2S._z = zoneId; }
+    const now = time, dt = Math.min(.05, now - (L2S._tl ?? now)); L2S._tl = now; if (!paused()) l2SlabTick(dt);
+    for (const s of L2S) if (s.k === 'fly' || s.k === 'fall') { const hz = Math.min(1, (s.z || 0) / 600), X = isoX(s.x, s.y), Y = isoY(s.x, s.y);
+      c.fillStyle = `rgba(0,0,0,${.32 * (1 - hz * .8)})`; c.beginPath(); c.ellipse(X, Y, 15 * (1 - hz * .5), 7 * (1 - hz * .5), 0, 0, TAU); c.fill(); }
+    for (const q of L2CR) { const X = isoX(q.x, q.y), Y = isoY(q.x, q.y), a = Math.min(1, (4 - q.t) / 1) * .7; let sd = q.seed;
+      const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+      c.save(); c.strokeStyle = `rgba(28,20,14,${a})`; c.lineCap = 'round';
+      for (let k = 0; k < 7; k++) { let ang = k / 7 * TAU + R() * .6, x = X, y = Y, L = q.r * (14 + R() * 16); c.lineWidth = 2.2; c.beginPath(); c.moveTo(x, y);
+        for (let j = 0; j < 3; j++) { ang += (R() - .5) * .7; x += Math.cos(ang) * L / 3; y += Math.sin(ang) * L / 6; c.lineTo(x, y); c.lineWidth = 1.4; } c.stroke(); }
+      c.fillStyle = `rgba(40,30,22,${a * .5})`; c.beginPath(); c.ellipse(X, Y, 12 * q.r, 5 * q.r, 0, 0, TAU); c.fill(); c.restore(); }
+  }; }
 
 function shebaSkills(m, dt) {
   const low = l2Rage(m, .4), sp = low ? 1.35 : 1;
@@ -18823,12 +18859,12 @@ function shebaSkills(m, dt) {
   if (m.e1 <= 0 && d < 10) {   // 석판 던지기: 무거운 돌 석판이 일직선으로 날아온다
     m.e1 = low ? 4.5 : 6; m._gcd = time + 1.5; c2Pose(m, false); m._hold = time + .9; bossSay(m, low ? '석판 셋을 한꺼번에 던진다! 사이로 빠져나와라!' : '석판을 던진다! 날아오는 길에서 비켜라!');
     later(.9, () => { if (!m.alive) return; sfx('shoot'); const n = low ? 3 : 1;
-      for (let k = 0; k < n; k++) { const a = ang + (k - (n - 1) / 2) * .38; l2Slab({ k: 'fly', m, x: m.x + Math.cos(a) * .8, y: m.y + Math.sin(a) * .8, z: 46, ang: a, spd: 8.5, left: 11, rot: 0 }); } });
+      for (let k = 0; k < n; k++) { const a = ang + (k - (n - 1) / 2) * .38; l2Slab({ k: 'fly', m, x: m.x + Math.cos(a) * .8, y: m.y + Math.sin(a) * .8, z: 46, ang: a, spd: 8.5, left: 11, len: 11, spin: rnd() * 8 }); } });
     return; }
   if (m.e2 <= 0) {   // 석판 떨어뜨리기: 하늘에서 석판이 떨어진다
     m.e2 = low ? 7 : 9; m._gcd = time + 1.6; c2Pose(m, false); bossSay(m, '하늘에서 명부가 떨어진다! 머리 위를 조심해라!');
     const spots = [[P.x, P.y]]; for (let k = 0; k < (low ? 4 : 2); k++) { const a = rnd() * TAU, r = 1.8 + rnd() * 1.6; spots.push([P.x + Math.cos(a) * r, P.y + Math.sin(a) * r]); }
-    spots.forEach(([x, y], k) => later(.35 + k * .12, () => { if (m.alive) l2Slab({ k: 'fall', m, x, y, z0: 560, z: 560, dur: 1.25 }); }));
+    spots.forEach(([x, y], k) => later(.35 + k * .12, () => { if (m.alive) l2Slab({ k: 'fall', m, x, y, z0: 560, z: 560, dur: 1.25, spin: rnd() * 8 }); }));
     return; }
   if (m.e3 <= 0 && d < 9) {   // 향로 불길: 불덩이를 부채꼴로 흩뿌린다
     m.e3 = 5.5; m._gcd = time + 1.6; c2Pose(m, false); m._hold = time + .8; bossSay(m, '향로에 불을 붙인다! 불덩이 사이로 빠져나와라!');
