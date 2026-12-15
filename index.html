@@ -19283,10 +19283,15 @@ function flMusic(on) {
   FLM.want = on;
   if (on) {
     if (FLM.aud) { FLM.aud.play().catch(() => { }); flFade(.42); return; }
-    const I = typeof BGM_IDX === 'object' && BGM_IDX.c1keep; if (!I) return;
-    fetch('vo/bgm_pack.mp3', { headers: { Range: `bytes=${I[0]}-${I[0] + I[1] - 1}` } }).then(r => r.arrayBuffer().then(b => r.status === 206 ? b : b.slice(I[0], I[0] + I[1])))
-      .then(b => { if (FLM.aud) return; const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))); a.loop = true; a.volume = 0; FLM.aud = a;
-        if (FLM.want) { a.play().catch(() => { }); flFade(.42); } }).catch(() => { });
+    if (FLM.loading) return; FLM.loading = true;
+    const use = (src, b) => { if (FLM.aud) return; const a = new Audio(b ? URL.createObjectURL(b) : src); a.loop = true; a.volume = 0; a.preload = 'auto'; FLM.aud = a;
+      if (FLM.want) { a.play().catch(() => { }); flFade(.5); } };
+    const old = () => { const I = typeof BGM_IDX === 'object' && BGM_IDX.c1keep; if (!I) return;
+      fetch('vo/bgm_pack.mp3', { headers: { Range: `bytes=${I[0]}-${I[0] + I[1] - 1}` } }).then(r => r.arrayBuffer().then(b => r.status === 206 ? b : b.slice(I[0], I[0] + I[1])))
+        .then(b => use(null, new Blob([b], { type: 'audio/mpeg' }))).catch(() => { }); };
+    // 메인 전용 웅장한 테마(3분, 반복): GitHub는 art/main_bgm.mp3, 아티팩트는 저장소 자산, 둘 다 없으면 예전 성채 음악
+    const tryUrl = (u, next) => fetch(u, { method: 'HEAD' }).then(r => r.ok ? use(u) : next()).catch(next);
+    tryUrl('art/main_bgm.mp3', () => tryUrl('/_blob/f4deae69f7a7636bd6c8e16b02c42e99', old));
   } else flFade(0);
 }
 function flFade(to) { const a = FLM.aud; if (!a) return; clearInterval(FLM.ft); FLM.ft = setInterval(() => { const v = a.volume + (to > a.volume ? .02 : -.03);
