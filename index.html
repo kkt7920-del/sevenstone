@@ -19074,6 +19074,47 @@ function dkCall(m) {
     if (m.alive && !m.aggro && (m.dkPull || 0) > time && P && P.alive && dxy(m.x, m.y, m.hx ?? m.x, m.hy ?? m.y) < 20) { m.aggro = true; m.returning = false; }
     return r; }; }
 
+/* ===== 2026-12-15 인트로 영상 =====
+   새 게임을 처음 시작하면 글 프롤로그 대신 인트로 영상(약 81초, 내레이션·자막 포함)을 띄운다. 언제든 '건너뛰기'.
+   영상이 없거나 못 불러오면(아티팩트처럼 영상 파일이 없는 곳) 예전 글 프롤로그를 그대로 보여 준다.
+   설정 창에 '인트로 영상 보기' 단추를 둔다. 영상이 도는 동안 게임 소리는 끈다. */
+const INTRO_URL = 'intro/sevenstone_intro.mp4';
+function playIntro(after) {
+  if (document.getElementById('ivWrap')) return;
+  const w = document.createElement('div'); w.id = 'ivWrap';
+  w.innerHTML = '<video id="ivVid" playsinline preload="auto"></video><button id="ivSkip">건너뛰기 ▶</button><button id="ivSound" hidden>🔊 소리 켜기</button>';
+  const st = document.createElement('style'); st.id = 'ivCss';
+  st.textContent = '#ivWrap{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center}'
+    + '#ivWrap video{width:100%;height:100%;object-fit:contain;background:#000}'
+    + '#ivWrap button{position:absolute;font:600 15px/1 sans-serif;color:#f0e2c4;background:rgba(20,16,12,.62);border:1px solid rgba(220,190,130,.55);border-radius:6px;padding:10px 16px;cursor:pointer}'
+    + '#ivSkip{right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px))}'
+    + '#ivSound{left:max(18px,env(safe-area-inset-left,0px));bottom:max(18px,env(safe-area-inset-bottom,0px))}';
+  if (!document.getElementById('ivCss')) document.head.appendChild(st);
+  document.body.appendChild(w);
+  const v = w.querySelector('video');
+  // game sound off while it plays
+  let g0 = null; try { if (AUD && AUD.master && AUD.master.gain) { g0 = AUD.master.gain.value; AUD.master.gain.value = 0; } } catch (_) { }
+  let done = false;
+  const end = (ok) => { if (done) return; done = true; try { v.pause(); } catch (_) { } w.remove();
+    try { if (g0 != null) AUD.master.gain.value = g0; } catch (_) { }
+    if (after) after(ok); };
+  w.querySelector('#ivSkip').onclick = () => end(true);
+  w.querySelector('#ivSound').onclick = (e) => { v.muted = false; e.target.hidden = true; };
+  v.addEventListener('ended', () => end(true));
+  v.addEventListener('error', () => end(false));
+  v.src = INTRO_URL;
+  const p = v.play();
+  if (p && p.catch) p.catch(() => { v.muted = true; w.querySelector('#ivSound').hidden = false; v.play().catch(() => end(false)); });
+}
+{ const sp0 = showPrologue; showPrologue = function () {
+    playIntro(ok => { if (ok) toast('광장 동쪽의 길잡이 오르나를 눌러 말을 걸어 보세요.'); else sp0(); }); }; }
+// 설정 · 게임: 인트로 영상 다시 보기
+{ const os1 = openSettings; openSettings = function () { const r = os1.apply(this, arguments);
+    try { const box = document.querySelector('#dialog .set2'); if (box && !document.getElementById('stIntro')) { const c = document.createElement('div'); c.className = 'card';
+        c.innerHTML = '<div class="r"><div><b>인트로 영상</b><small>세븐스톤의 시작 이야기를 다시 봅니다</small></div><button class="btn" id="stIntro">보기</button></div>';
+        box.appendChild(c); document.getElementById('stIntro').onclick = () => { closeDialog(); playIntro(); }; } } catch (e) { console.warn('intro set', e); }
+    return r; }; }
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
