@@ -18175,7 +18175,7 @@ function genC2Great() {
   const lamp = (x, y, r = 110) => { const i = Math.floor(y) * N + Math.floor(x); if (block[i]) return; block[i] = 1; const o = { k: 'brazier', x, y, z: 22, r, a: .6, fire: true }; statics.push(o); LAMPS.push(o); };
   // everything mirrored across the way in (x = 24.5)
   put('prop_throne', 23, 11, 2, 2, { sc: 1.15 });
-  for (const [x, y] of [[19, 12], [17, 16], [20, 18]]) { put('prop_shrine', x, y, 1, 1); put('prop_shrine', 48 - x, y, 1, 1, { flip: true }); }
+  for (const [x, y] of [[19, 12], [17, 16], [20, 18]]) { put('prop_shrine', x, y, 1, 1, { flip: true }); put('prop_shrine', 48 - x, y, 1, 1, { flip: true }); }
   for (let k = 0; k < 6; k++) { const a = Math.PI * (.12 + k * .152), x = Math.round(cx + Math.cos(a) * 13), y = Math.round(cy + Math.sin(a) * 10); if (Math.abs(x + .5 - cx) < 3.5) continue; put('prop_cairn', x, y, 1, 1, { flip: x > cx }); }
   for (const [x, y] of [[13, 26], [12, 30]]) { put('prop_hiderack', x, y, 1, 1); put('prop_hiderack', 48 - x, y, 1, 1, { flip: true }); }
   for (const [x, y] of [[21.5, 21.5], [27.5, 21.5], [21.5, 34.5], [27.5, 34.5], [15.5, 10.5], [33.5, 10.5]]) lamp(x, y);
@@ -19393,7 +19393,7 @@ if (typeof qaZoneRoute === 'function') { const qz = qaZoneRoute; qaZoneRoute = f
   C1_THEME.grave = T3(L(P3(.22, 'graveA', 'graveA_b'), DEAD(.2), PINE(.18), BUSH(.12), GRK(.1), P3(.08, 'oakB', 'oakB_b'), P3(.06, 'logA', 'logA_b'), P3(.04, 'stumpA')), L(PINE(.48), DEAD(.16), GCL(.22), OAK(.14)), { edgeP: .65 });
   C1_THEME.battle = T3(L(P3(.2, 'debrisA', 'debrisA_b'), DEAD(.2), GRK(.14), PINE(.14), BUSH(.1), P3(.1, 'logA', 'logA_b'), P3(.06, 'fenceA_b'), P3(.06, 'stumpA', 'stumpA_b')), L(PINE(.46), GCL(.24), DEAD(.18), GRK(.12)), { edgeP: .6 });
   C1_THEME.cave = T3(L(CAVE(.75), GRK(.15), P3(.1, 'logA')), L(CCL(.7), CAVE(.3)), { edgeP: .5 });
-  C1_THEME.desert = T3(L(DRK(.4), P3(.2, 'thornA', 'thornA_b'), DEAD(.14), P3(.1, 'bonesA', 'bonesA_b'), P3(.06, 'cairn', 'cairn_b'), P3(.04, 'aquaA', 'aquaA_b'), P3(.06, 'drockB')), L(P3(.56, 'dcliffA', 'dcliffA_b'), DRK(.22), P3(.12, 'cliffC', 'cliffC_b'), DEAD(.1)), { edgeP: .5 });
+  C1_THEME.desert = T3(L(DRK(.4), P3(.2, 'thornA', 'thornA_b'), DEAD(.14), P3(.1, 'bonesA', 'bonesA_b'), P3(.06, 'cairn', 'cairn_b'), P3(.1, 'drockB')), L(P3(.56, 'dcliffA', 'dcliffA_b'), DRK(.22), P3(.12, 'cliffC', 'cliffC_b'), DEAD(.1)), { edgeP: .5 });
   C1_THEME.sandcave = T3(L(CAVE(.6), DRK(.25), P3(.15, 'bonesA', 'bonesA_b')), L(CCL(.6), P3(.4, 'dcliffA', 'dcliffA_b')), { edgeP: .45 });
   const DRY = (extra) => T3(L(RRK(.36), DEAD(.16), P3(.14, 'thornA', 'thornA_b'), P3(.06, 'cairn', 'cairn_b'), extra), L(CAN(.72), RRK(.2), DEAD(.08)), { edgeP: .5 });
   C1_THEME.savanna = DRY(P3(.1, 'palisA', 'palisA_b', 'blocksA'));
@@ -19894,6 +19894,36 @@ function terraceDraw(c) {
   }
 }
 { const dp = drawProp; drawProp = function (c, o) { if (o && o.k === 'tdraw') { try { terraceDraw(c); } catch (e) { if (!window.__terErr) { window.__terErr = 1; console.warn('terraceDraw', e); } } return; } return dp.apply(this, arguments); }; }
+
+/* ---------- 소품 겹침 정리 (2026-12-16) ----------
+   뿌리를 넓게 뻗은 죽은 나무가 바로 곁의 바위·뼈 위로 뿌리를 덮어 그려지던 것: 나무 발치(2.5칸)의 작은 바위·뼈·가시덤불은 걷고, 절벽이나 다른 큰 나무와 붙어 있으면 그 나무를 세우지 않는다.
+   사막 벽마다 서 있던 무너진 수로 아치(게이트처럼 보임)는 지역에서 걷어 낸다. */
+{ const ROOTS = /^prop3_dead[AB]/, ARCH = /^prop3_aquaA/;
+  const lz = loadZone; loadZone = function (id) { const r = lz.apply(this, arguments);
+    try { const props = statics.filter(o => o.k === 'prop' && !o.ground && !o.gate && o.spr);
+      const drop = new Set(props.filter(o => ARCH.test(o.spr)));
+      // a dead tree keeps its ground clear: small rocks, bones and thorns at its feet go; beside a cliff or another dead tree the tree itself goes
+      const BIG = /cliff|dead|pine|oak|swampT|cypA|oliveA/;
+      for (const t of props) { if (!ROOTS.test(t.spr) || drop.has(t)) continue;
+        const nb = props.filter(o => o !== t && !drop.has(o) && Math.hypot(o.x - t.x, o.y - t.y) < 2.6);
+        if (nb.some(o => BIG.test(o.spr))) drop.add(t); else for (const o of nb) drop.add(o); }
+      if (drop.size) for (let k = statics.length - 1; k >= 0; k--) if (drop.has(statics[k])) statics.splice(k, 1);
+    } catch (e) { console.warn('declutter', e); }
+    return r; }; }
+
+/* ---------- 세로 모바일 화면 균형 (2026-12-16): 임무 창을 가로 화면처럼 한 줄로 줄여(누르면 펼침), 보스 체력바가 화면 가운데까지 내려오지 않고 위쪽에 자리 잡게 ---------- */
+{ const st = document.createElement('style');
+  st.textContent = '@media (max-width:640px) and (orientation:portrait){'
+    + '#questWin{width:auto!important;max-width:max(150px,calc(100vw - 198px));min-height:0!important;height:auto!important;cursor:pointer}'
+    + '#questWin:not(.qopen) .wtitle{display:none}'
+    + '#questWin:not(.qopen) #quest{display:flex;align-items:center;gap:6px;padding:4px 9px!important;font-size:11.5px!important;line-height:1.3!important}'
+    + "#questWin:not(.qopen) #quest::before{content:'';flex:none;width:6px;height:6px;transform:rotate(45deg);background:#ecd08f;box-shadow:0 0 5px #ecd08f}"
+    + '#questWin:not(.qopen) #quest .qt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '#questWin:not(.qopen) #quest small{display:none}'
+    + '#questWin:not(.qopen) .qStones{margin:0!important;padding:0!important;border:0!important;flex:none}'
+    + '#questWin:not(.qopen) .qStones .gem{display:none}'
+    + '#questWin.qopen{width:min(300px,78vw)!important;max-width:none}}';
+  document.head.appendChild(st); }
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
