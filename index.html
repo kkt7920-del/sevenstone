@@ -19427,7 +19427,7 @@ if (typeof qaZoneRoute === 'function') { const qz = qaZoneRoute; qaZoneRoute = f
 // 늪 바닥: 보랏빛 옛 늪 바닥 대신 어두운 풀·흙
 if (ZONES.c3marsh) Object.assign(ZONES.c3marsh, { bg: 'tex_g_grass', tex: { 0: 'tex_g_grass', 1: 'tex_g_path', 3: 'tex_mistgrass', 4: 'tex_crag', 9: 'tex_g_dirt' }, tint: { 0: '#4a5236', 9: '#4a4232' } });
 // 맵 바깥 숲(그림 나무)도 3D 나무로: 풀밭 지역만 (사막 쪽은 바위로 그려지는 기존 방식 유지)
-{ const GREEN = new Set(['c1d1', 'c1saw', 'c1farm', 'c1grave', 'c1seed', 'c1camp', 'c1town', 'c3forest', 'c3farm', 'c3marsh']);
+{ const GREEN = new Set(['c1d1', 'c1saw', 'c1farm', 'c1grave', 'c1seed', 'c1camp', 'c1town', 'c3forest', 'c3farm', 'c3marsh', 'c4road', 'c4wheat', 'c4lake', 'c4hill']);
   const TK = ['prop3_pineA', 'prop3_pineA_b', 'prop3_pineB', 'prop3_pineB_b', 'prop3_pineA', 'prop3_pineA_b', 'prop3_oakA', 'prop3_oakA_b', 'prop3_oakB', 'prop3_oakB_b'];
   const lz0 = loadZone; loadZone = function (id) { const r = lz0.apply(this, arguments);
     if (GREEN.has(id)) { const R = mulberry32(7717 + id.length * 31);
@@ -19453,7 +19453,7 @@ let SWAY_K = 0, SWAY_F = 1.6;
     SWAY_K = a[0] * (.35 * gust + gust * (.8 * Math.sin(t * a[1] - ph) + .2 * Math.sin(t * a[1] * 2.3 - ph * 1.9)));
     try { return dp0.apply(this, arguments); } finally { SWAY_K = 0; } }; }
 // ── 게이트: 바닥 마법진 대신 장별 돌 아치문(3D) + 아치 안 빛의 막 ──
-{ const chOf = id => /^c3/.test(id) ? 3 : /^c2/.test(id) ? 2 : /^c1/.test(id) ? 1 : 0;
+{ const chOf = id => /^c4/.test(id) ? (ART_MAN.gate3_c4 ? 4 : 1) : /^c3/.test(id) ? 3 : /^c2/.test(id) ? 2 : /^c1/.test(id) ? 1 : 0;
   const lz1 = loadZone; loadZone = function (id) { const r = lz1.apply(this, arguments); const ch = chOf(id);
     if (ch && ART_MAN['gate3_c' + ch]) for (const p of statics.filter(o => o.k === 'portal')) {
       const edgeWE = p.x < 7 || p.x > N - 7, edgeNS = p.y < 7 || p.y > N - 7, side = edgeWE !== edgeNS;
@@ -19485,6 +19485,281 @@ let SWAY_K = 0, SWAY_F = 1.6;
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .16 * h; dpr.apply(this, arguments); c.restore(); return r; }
     return dpr.apply(this, arguments); };
 }
+
+/* ===== 4장 · 빛의 우상 (2026-12-16) ==========================================================================
+   3장 사냥꾼의 숲 동쪽 끝 → 순례자의 길 → 고원 신전 도시 바못. 마을 1 · 필드 8 · 지하 6 (대륙 지도 가로 13~17, 세로 7~9).
+     [13,7] 추방자의 협곡   [14,7] 봉화 언덕   [15,7] 대신전 앞뜰   [16,7] 대신전 지하 성소(지하·최종)  [17,7] 버려진 옛 성소(지하)
+     [13,8] 순례자의 길     [14,8] 바못(마을)   [15,8] 거울 호수     [16,8] 반사의 미궁(지하)            [17,8] 심판의 감옥(지하)
+     [13,9] 침묵의 마을     [14,9] 황금 밀밭   [15,9] 백석 채석장   [16,9] 우상 공방(지하)              [17,9] 지하 기도처(지하)
+   이야기: 3장 끝에 회색 망토를 따라 떠난 아벨이 지친 고원 도시를 살리고, 그 감사가 숭배가 되자 스스로 '대언자 헬렐'이 된다.
+   아벨의 일지 7장을 모으며 그가 타락해 가는 과정을 보고, 대신전 지하 성소에서 황금 우상과 하나 된 그를 막는다. 그는 마지막 말을 남기고 죽는다.
+   몬스터·사람들의 4장 전용 3D 그림이 나오기 전까지는 3장 그림을 빌려 쓴다(임시). */
+const C4_TOWN = 'c4town';
+try { const b4 = WORLD.chapters.find(c => c.n === 4); b4.name = '4장 · 빛의 우상'; } catch (_) { }
+Object.assign(C1_GATES.c3forest, { E: [125.4, 64, 'c4road', 'T'] });
+Object.assign(C1_GATES, {
+  c4road: { T: [W_, 64, 'c3forest', 'E'], E: [E_, 64, 'c4town', 'T'], N: [64, W_, 'c4exile', 'S'], S: [64, E_, 'c4silent', 'T'] },
+  c4town: { T: [W_, 64, 'c4road', 'E'], E: [E_, 64, 'c4lake', 'T'], N: [64, W_, 'c4hill', 'T'], S: [64, E_, 'c4wheat', 'T'] },
+  c4silent: { T: [64, W_, 'c4road', 'S'], E: [E_, 64, 'c4wheat', 'W'] },
+  c4wheat: { T: [64, W_, 'c4town', 'S'], W: [W_, 64, 'c4silent', 'E'], E: [E_, 64, 'c4quarry', 'T'], A: [100, E_, 'c4d1', 'T'] },
+  c4quarry: { T: [W_, 64, 'c4wheat', 'E'], N: [64, W_, 'c4lake', 'S'], E: [E_, 64, 'c4d2', 'T'] },
+  c4lake: { T: [W_, 64, 'c4town', 'E'], N: [64, W_, 'c4court', 'S'], S: [64, E_, 'c4quarry', 'N'], E: [E_, 64, 'c4d5', 'T'] },
+  c4exile: { S: [64, E_, 'c4road', 'N'], E: [E_, 64, 'c4hill', 'W'], A: [64, W_, 'c4d4', 'T'] },
+  c4hill: { T: [64, E_, 'c4town', 'N'], W: [W_, 64, 'c4exile', 'E'], E: [E_, 64, 'c4court', 'T'], A: [100, W_, 'c4d5', 'E'] },
+  c4court: { T: [W_, 64, 'c4hill', 'E'], S: [64, E_, 'c4lake', 'N'], E: [E_, 64, 'c4d6', 'T'] },
+  c4d1: { T: [64, W_, 'c4wheat', 'A'] },
+  c4d2: { T: [W_, 64, 'c4quarry', 'E'], E: [E_, 64, 'c4d3', 'T'] },
+  c4d3: { T: [W_, 64, 'c4d2', 'E'] },
+  c4d4: { T: [64, E_, 'c4exile', 'A'] },
+  c4d5: { T: [W_, 64, 'c4lake', 'E'], E: [64, W_, 'c4hill', 'A'] },
+  c4d6: { T: [W_, 64, 'c4court', 'E'] }
+});
+const C4_IDS = ['c4town', 'c4road', 'c4silent', 'c4wheat', 'c4quarry', 'c4lake', 'c4exile', 'c4hill', 'c4court', 'c4d1', 'c4d2', 'c4d3', 'c4d4', 'c4d5', 'c4d6'];
+for (const k of C4_IDS) C1_SIZE[k] = 128;
+
+// ground: bright highland (pale grass, white limestone paths, gold wheat), dim caves
+const C4_HIGH = { 0: 'tex_g_grass', 1: 'tex_d_path', 4: 'tex_crag', 9: 'tex_g_path' };
+const C4_STONE = { 0: 'tex_g_path', 1: 'tex_d_path', 4: 'tex_crag', 9: 'tex_g_dirt' };
+const C4_CITY = { 0: 'tex_pave', 1: 'tex_g_cobble', 4: 'tex_crag', 9: 'tex_cobble' };
+const C4_CTINT = { 0: '#5c5448', 1: '#504838', 9: '#484034', 4: '#100c08', 3: '#2a3a30' };
+
+/* ---------- 몬스터 10종 · 보스 6 (임시 몸은 3장 3D 그림) ---------- */
+(function () {
+  const mk = (id, base, o) => { if (!MT[base]) return; MT[id] = Object.assign({}, MT[base], o); };
+  const B = MT.c3mob ? 'c3mob' : 'raider';
+  mk('c4pilg', B, { name: '광신 순례자' });
+  mk('c4blind', MT.c3pick ? 'c3pick' : 'raider', { name: '눈먼 신도', spd: 1.1 });
+  mk('c4guard', MT.c3glad ? 'c3glad' : 'raider', { name: '신전 경비병', range: 2 });
+  mk('c4exec', MT.c3glad2 ? 'c3glad2' : 'raider', { name: '심판 집행자' });
+  mk('c4priest', MT.c3xbow ? 'c3xbow' : 'raider', { name: '빛의 사제', ranged: true, range: 6, cd: 1.6, pcol: '#ffe9a0' });
+  mk('c4tax', MT.c3whip ? 'c3whip' : 'raider', { name: '공물 징수원' });
+  mk('c4statue', MT.c3axe ? 'c3axe' : 'raider', { name: '금박 석상', spd: .9, armor: .3 });
+  mk('c4eagle', MT.c3hyena ? 'c3hyena' : 'wolf1', { name: '고원 독수리', spd: 2.6 });
+  mk('c4goat', MT.c3hyena ? 'c3hyena' : 'wolf1', { name: '고원 산양' });
+  mk('c4wraith', MT.c3beast2 ? 'c3beast2' : 'ghost', { name: '반사 망령' });
+  const lord = (id, base, o) => mk(id, base, Object.assign({ boss: true, elite: true, deadT: 2, scale: (MT[base] && MT[base].scale || 1) * 1.5 }, o));
+  lord('c4mbS', MT.c3mbJ ? 'c3mbJ' : 'raider', { name: '침묵의 촌장', hp: 120000, dmg: 285, spd: 1.2, range: 2, cd: 1.2, xp: 2400, r: .95, sb: 'c4silent' });
+  lord('c4mbF', MT.c3mbM ? 'c3mbM' : 'raider', { name: '우상 공방장', hp: 126000, dmg: 295, spd: 1.15, range: 2.2, cd: 1.2, xp: 2500, r: .95, sb: 'c4forge' });
+  lord('c4mbJ', MT.c3mbA ? 'c3mbA' : 'raider', { name: '심판의 간수장 도엑', hp: 132000, dmg: 305, spd: 1.25, range: 2, cd: 1.15, xp: 2600, r: 1, sb: 'c4jail' });
+  lord('c4mbT', MT.c3mbF ? 'c3mbF' : 'raider', { name: '빛의 탑지기', hp: 140000, dmg: 315, spd: 1.1, range: 6, ranged: true, cd: 1.5, xp: 2800, r: .9, sb: 'c4tower', pcol: '#ffe9a0' });
+  lord('c4mbG', MT.c3mbS ? 'c3mbS' : 'raider', { name: '신전 경비대장', hp: 150000, dmg: 330, spd: 1.3, range: 2, cd: 1.1, xp: 3000, r: 1, sb: 'c4guardcap' });
+  lord('helel', MT.rakan ? 'rakan' : 'raider', { name: '대언자 헬렐', hp: 200000, dmg: 360, spd: 1.35, range: 2.1, cd: 1.0, xp: 8000, r: 1.05, sb: 'c4helel', aura: '255,215,110', deadT: 2.6 });
+  Object.assign(STORY_BOSS, {
+    c4silent: { col: '170,170,170', fx: 'fx_dust', strike: '(혀가 묶인 입으로 신음한다)', wave: '(종을 크게 친다)', call: '(종소리에 눈먼 자들이 모여든다)', adds: ['c4blind', 'c4blind'], lv: 39, rage: '(말 대신 피눈물을 흘린다)' },
+    c4forge: { col: '255,150,60', fx: 'fx_explosion', strike: '녹은 금을 받아라!', wave: '틀이 식기 전에 빛을 부어라!', call: '석상들아, 일어나라!', adds: ['c4statue', 'c4tax'], lv: 40, rage: '대언자의 얼굴을 다 부어야 한다!' },
+    c4jail: { col: '170,170,200', fx: 'fx_dust', strike: '빛을 흐린 죄다!', wave: '사슬로 끌어오너라!', call: '집행자들, 의심하는 자를 묶어라!', adds: ['c4exec', 'c4guard'], lv: 41, rage: '전부 심판대로 끌고 가라!' },
+    c4tower: { col: '255,230,150', fx: 'fx_lightning', strike: '빛이 너를 찾았다!', wave: '탑의 빛이 쏟아진다!', call: '사제들이여, 빛을 모아라!', adds: ['c4priest', 'c4guard'], lv: 43, rage: '대언자의 빛은 꺼지지 않는다!' },
+    c4guardcap: { col: '230,200,120', fx: 'fx_explosion', strike: '대신전에 발을 들이지 마라!', wave: '방패벽을 세워라!', call: '경비대, 앞으로!', adds: ['c4guard', 'c4exec'], lv: 45, rage: '대언자님께 손대게 둘 수 없다!' },
+    c4helel: { col: '255,215,110', fx: 'fx_lightning', strike: '엘은 이제 나를 통해서만 말한다!', wave: '거스르는 자를 심판하라!', call: '빛의 자녀들아, 나를 지켜라!', adds: ['c4guard', 'c4priest', 'c4statue'], lv: 46, rage: '나는 곧 빛이다! 내가 곧…' }
+  });
+  try { Object.assign(BOSS_LINES, {
+    c4silent: { sp1: '(네가 선 자리에 지팡이를 내리꽂는다)', sp3: '(종소리가 사방으로 울린다)', sp2: '(종소리에 눈먼 자들이 모여든다)' },
+    c4forge: { sp1: '그 자리에 녹은 금을 쏟아 주마!', sp3: '용광로가 터진다, 물러서라!', sp2: '석상들아, 일어나라!' },
+    c4jail: { sp1: '그 자리에 사슬을 내리친다!', sp3: '사슬이 사방으로 휘감긴다!', sp2: '집행자들, 의심하는 자를 묶어라!' },
+    c4tower: { sp1: '네 머리 위로 빛줄기를 내린다!', sp3: '탑의 빛이 사방을 태운다!', sp2: '사제들이여, 빛을 모아라!' },
+    c4guardcap: { sp1: '그 자리를 창으로 꿰뚫는다!', sp3: '방패로 사방을 밀어낸다!', sp2: '경비대, 앞으로!' },
+    c4helel: { sp1: '네가 선 곳에 심판의 빛을 내린다!', sp3: '황옥의 빛이 사방으로 터진다!', sp2: '빛의 자녀들아, 나를 지켜라!' }
+  }); } catch (_) { }
+})();
+Object.assign(C1X_LORD, {
+  c4silent: { type: 'c4mbS', x: 64, y: 64, lv: 39 },
+  c4d2: { type: 'c4mbF', x: 64, y: 62, lv: 40 },
+  c4d3: { type: 'c4mbJ', x: 64, y: 64, lv: 41 },
+  c4hill: { type: 'c4mbT', x: 64, y: 56, lv: 43 },
+  c4court: { type: 'c4mbG', x: 64, y: 40, lv: 45 }
+});
+
+/* ---------- 지역 ---------- */
+const C4W = (o) => c1Web(Object.assign({ walkTile: 0, base: 0, alt: 9, dirt: .5, lake: 2, gap: 15, blob: [5, 8.5], corr: [3.2, 4.4], maxE: 32, deg: 4, wither: [0, 0] }, o));
+function genC4Town() {   // 바못: 흰 돌 도시, 가운데 광장의 황금 우상, 북쪽 대신전, 서쪽 순례자 숙소, 동쪽 공물 시장
+  c1Web({ seed: 4405, theme: 'city', walkTile: 0, peace: 1, nofire: 1, base: 0, alt: 9, dirt: .3, lake: 2, gap: 19, blob: [6.5, 9.5], corr: [3.8, 4.8], maxE: 34, deg: 3, wither: [0, 0], lv: [1, 1], root: 'T',
+    spots: [{ id: 'plaza', name: '우상의 광장', x: 64, y: 62, r: 12, t: 0 }, { id: 'temple', name: '대신전 계단', x: 64, y: 26, r: 9, t: 0 },
+      { id: 'inn', name: '순례자 숙소', x: 30, y: 40, r: 7, t: 0 }, { id: 'market', name: '공물 시장', x: 98, y: 86, r: 8, t: 0 }, { id: 'smith', name: '대장간 터', x: 32, y: 90, r: 6, t: 9 }],
+    mons: [[]],
+    decor: ({ R, put }) => {
+      const near = (k, x, y, w, d, o) => { for (let r = 0; r <= 8; r++) for (let a = 0; a < Math.max(1, r * 8); a++) { const t = a / Math.max(1, r * 8) * TAU; if (put(k, x + Math.round(Math.cos(t) * r), y + Math.round(Math.sin(t) * r), w, d, 1, o)) return true; } return false; };
+      near('bt_statue', 63, 56, 2, 2, { sc: 1.5 });
+      for (const [x, y] of [[55, 54], [71, 54], [55, 70], [71, 70]]) put('prop_shrine', x, y, 1, 1, 1, { flip: x > 64 });
+      near('bld_temple', 62, 14, 4, 4, { sc: 1.25 }); for (const [x, y] of [[54, 22], [74, 22]]) near('pillar', x, y, 1, 1);
+      near('bld_u_inn', 24, 34, 4, 4); near('prop_tent', 36, 46, 2, 2); near('prop_tent', 22, 46, 2, 2, { flip: true });
+      for (let k = 0; k < 6; k++) near(k % 2 ? 'prop_stall_a' : 'prop_stall_b', 90 + (k % 3) * 5, 82 + Math.floor(k / 3) * 7, 2, 2, { flip: k % 2 === 0 });
+      near('bld_smithy', 28, 86, 3, 3); near('prop_campruin', 36, 92, 2, 1);
+      for (const [x, y] of [[8, 56], [8, 70], [118, 56], [118, 70], [56, 118], [70, 118], [56, 8], [70, 8]]) near('bld_watchtower_w', x, y, 2, 2, { flip: x > 64 });
+    } });
+  c3CityBlocks();
+}
+function genC4Road() {   // 순례자의 길: 3장에서 올라오는 계단식 고갯길, 순례자 행렬과 무너진 이정표
+  C4W({ seed: 4411, theme: 'forest', dirt: .55, gap: 14, blob: [4.5, 7.5], corr: [3, 4], lv: [36, 38],
+    mons: [['c4pilg', 'c4goat'], ['c4pilg', 'c4eagle'], ['c4pilg', 'c4guard']],
+    spots: [{ id: 'sign', name: '무너진 이정표', x: 40, y: 64, r: 6, t: 9 }, { id: 'camp', name: '순례자 쉼터', x: 88, y: 40, r: 7, t: 9, pack: 1 }, { id: 'shrine', name: '길가 작은 우상', x: 90, y: 96, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { put('prop3_cairn', 40, 62, 1, 1, 1); put('prop_tent', 86, 37, 2, 2, 1); put('prop_campruin', 91, 40, 2, 1, 1); put('bt_statue', 90, 94, 1, 1, 1, { sc: .7 }); } });
+}
+function genC4Silent() {   // 침묵의 마을: 심판받아 불탄 마을, 아무도 말하지 않는 폐허
+  C4W({ seed: 4422, theme: 'battle', dirt: .6, gap: 14, blob: [5, 8], lv: [38, 40],
+    mons: [['c4blind'], ['c4blind', 'c4pilg'], ['c4blind', 'c4exec']],
+    spots: [{ id: 'square', name: '불탄 마을 광장', x: 64, y: 64, r: 10, t: 9 }, { id: 'bell', name: '혀 없는 종', x: 30, y: 36, r: 6, t: 9, pack: 1 }, { id: 'well', name: '메운 우물', x: 98, y: 98, r: 5, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 8; k++) put(['bld_ruin', 'prop3_debrisA', 'prop_campruin'][k % 3], 50 + (R() - .5) * 30, 50 + (R() - .5) * 28, k % 3 === 0 ? 3 : 1, k % 3 === 0 ? 3 : 1, 1, { flip: R() < .5 }); put('bld_well', 98, 96, 1, 1, 1); } });
+}
+function genC4Wheat() {   // 황금 밀밭: 수확은 모두 신전 공물, 허수아비 대신 작은 금빛 우상
+  C4W({ seed: 4433, theme: 'farm', dirt: .45, gap: 16, blob: [6, 9], lv: [37, 39], fields: 7,
+    mons: [['c4tax', 'c4pilg'], ['c4tax', 'c4guard'], ['c4guard', 'c4tax', 'c4pilg']],
+    spots: [{ id: 'store', name: '공물 창고', x: 60, y: 56, r: 9, t: 9 }, { id: 'well', name: '밀밭 끝 우물', x: 100, y: 108, r: 5, t: 0, pack: 1 }, { id: 'idols', name: '금빛 우상 밭', x: 30, y: 30, r: 7, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { put('bld_u_farm', 56, 50, 5, 5, 1, { court: 3 }); put('prop_cart_broken', 64, 58, 1, 1, 1); put('bld_well', 100, 106, 1, 1, 1);
+      for (const [x, y] of [[26, 26], [32, 28], [28, 33]]) put('bt_statue', x, y, 1, 1, 1, { sc: .55, flip: R() < .5 }); } });
+}
+function genC4Quarry() {   // 백석 채석장: 우상과 신전에 쓸 흰 돌, 의심한 자들이 끌려와 일함
+  C4W({ seed: 4444, theme: 'quarry3d', dirt: .45, gap: 15, blob: [5.5, 9], lv: [39, 41],
+    mons: [['c4tax', 'c4blind'], ['c4exec', 'c4tax'], ['c4exec', 'c4guard', 'c4tax']],
+    spots: [{ id: 'pit', name: '흰 돌 구덩이', x: 64, y: 54, r: 10, t: 9 }, { id: 'chain', name: '끌려온 사람들의 쇠사슬', x: 96, y: 92, r: 6, t: 9, pack: 1 }, { id: 'crane', name: '돌 끌어올리는 기중기', x: 30, y: 30, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 8; k++) put(k % 2 ? 'prop3_blocksA' : 'prop3_blocksA_b', 64 + (R() - .5) * 18, 54 + (R() - .5) * 14, 1, 1, 1, { flip: R() < .5 });
+      put('prop_scaffold', 29, 28, 2, 2, 1); for (const [x, y] of [[94, 90], [98, 93]]) put('prop_hiderack', x, y, 1, 1, 1, { flip: x > 95 }); } });
+}
+function genC4Lake() {   // 거울 호수: 하늘을 그대로 비추는 고원 호수, 물가의 순례자 천막
+  C4W({ seed: 4455, theme: 'marsh', dirt: .35, lake: .55, gap: 14, blob: [5, 8], lv: [40, 42],
+    mons: [['c4pilg', 'c4priest'], ['c4priest', 'c4eagle'], ['c4priest', 'c4guard', 'c4pilg']],
+    spots: [{ id: 'tents', name: '물가의 순례자 천막', x: 40, y: 92, r: 7, t: 9 }, { id: 'pier', name: '빛의 나루', x: 96, y: 40, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 4; k++) put('prop_tent', 34 + k * 4, 88 + (k % 2) * 3, 2, 2, 1, { flip: k % 2 === 0 }); put('prop_boat', 96, 38, 1, 1, 1); } });
+}
+function genC4Exile() {   // 추방자의 협곡: 쫓겨난 사람들이 숨어 사는 깊은 골짜기
+  C4W({ seed: 4466, theme: 'canyon3d', dirt: .5, gap: 14, blob: [4.5, 7.5], corr: [3, 4], lv: [41, 43], root: 'S',
+    mons: [['c4goat', 'c4eagle'], ['c4goat', 'c4blind'], ['c4eagle', 'c4goat', 'c4exec']],
+    spots: [{ id: 'hide', name: '추방자들의 은신처', x: 64, y: 70, r: 8, t: 9 }, { id: 'cave', name: '옛 성소로 내려가는 굴', x: 64, y: 14, r: 5, t: 9 }],
+    decor: ({ R, put }) => { put('prop_tent', 60, 66, 2, 2, 1); put('prop3_campruin', 66, 68, 2, 1, 1); put('prop3_junkA', 70, 72, 1, 1, 1); } });
+}
+function genC4Hill() {   // 봉화 언덕: 밤새 빛을 밝히는 빛의 탑과 경비병 요새
+  C4W({ seed: 4477, theme: 'fort3d', dirt: .5, gap: 14, blob: [5, 8], lv: [42, 44],
+    mons: [['c4guard', 'c4eagle'], ['c4guard', 'c4priest'], ['c4guard', 'c4exec', 'c4priest']],
+    spots: [{ id: 'tower', name: '빛의 탑', x: 64, y: 56, r: 9, t: 9 }, { id: 'w', name: '서쪽 봉화', x: 28, y: 40, r: 6, t: 9, pack: 1 }, { id: 'e', name: '동쪽 봉화', x: 100, y: 88, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { put('bld_watchtower_w', 62, 50, 2, 2, 1); put('bld_watchtower_w', 27, 37, 2, 2, 1); put('bld_watchtower_w', 99, 85, 2, 2, 1, { flip: true }); } });
+}
+function genC4Court() {   // 대신전 앞뜰: 넓은 계단과 기둥 길, 마지막 관문
+  C4W({ seed: 4488, theme: 'grave', dirt: .3, gap: 15, blob: [5.5, 8.5], lv: [44, 46],
+    mons: [['c4guard', 'c4statue'], ['c4exec', 'c4statue'], ['c4guard', 'c4exec', 'c4priest', 'c4statue']],
+    spots: [{ id: 'gate', name: '대신전 정문', x: 64, y: 40, r: 9, t: 0 }, { id: 'pillars', name: '기둥 길', x: 64, y: 84, r: 7, t: 0 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 6; k++) { put('pillar', 58, 72 + k * 4, 1, 1, 1); put('pillar', 70, 72 + k * 4, 1, 1, 1); } put('bt_statue', 63, 30, 2, 2, 1, { sc: 1.2 }); } });
+}
+const C4Z = {
+  c4town: { name: '바못', town: '바못', big: true, size: 128, bg: 'tex_pave', tex: C4_CITY, tint: { 4: '#4a4438' }, gen: genC4Town, safe: { x: 64, y: 62, r: 34 }, spawn: { x: 64, y: 70 }, peaceful: true, ch1: 1, ch2: 1 },
+  c4road: { name: '순례자의 길', town: '순례자의 길', big: true, size: 128, bg: 'tex_g_grass', tex: C4_HIGH, tint: { 4: '#58524a' }, gen: genC4Road, ch1: 1, ch2: 1 },
+  c4silent: { name: '침묵의 마을', town: '침묵의 마을', big: true, size: 128, bg: 'tex_g_path', tex: C4_STONE, tint: { 4: '#3e3a34' }, gen: genC4Silent, ch1: 1, ch2: 1 },
+  c4wheat: { name: '황금 밀밭', town: '황금 밀밭', big: true, size: 128, bg: 'tex_g_grass', tex: C4_HIGH, tint: { 4: '#5a5240' }, gen: genC4Wheat, ch1: 1, ch2: 1 },
+  c4quarry: { name: '백석 채석장', town: '백석 채석장', big: true, size: 128, bg: 'tex_g_path', tex: C4_STONE, tint: { 4: '#6a6458' }, gen: genC4Quarry, ch1: 1, ch2: 1 },
+  c4lake: { name: '거울 호수', town: '거울 호수', big: true, size: 128, bg: 'tex_g_grass', tex: Object.assign({}, C4_HIGH, { 3: 'tex_water' }), tint: { 4: '#4e5248' }, gen: genC4Lake, ch1: 1, ch2: 1 },
+  c4exile: { name: '추방자의 협곡', town: '추방자의 협곡', big: true, size: 128, bg: 'tex_g_path', tex: C4_STONE, tint: { 4: '#5a4a3a' }, gen: genC4Exile, ch1: 1, ch2: 1 },
+  c4hill: { name: '봉화 언덕', town: '봉화 언덕', big: true, size: 128, bg: 'tex_g_grass', tex: C4_HIGH, tint: { 4: '#58524a' }, gen: genC4Hill, ch1: 1, ch2: 1 },
+  c4court: { name: '대신전 앞뜰', town: '대신전 앞뜰', big: true, size: 128, bg: 'tex_pave', tex: C4_CITY, tint: { 4: '#4a4438' }, gen: genC4Court, ch1: 1, ch2: 1 },
+  c4d1: { name: '지하 기도처', town: '지하 기도처', cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C3_CAVE, tint: C4_CTINT, ch1: 1, ch2: 1,
+    gen: () => dgBuild({ seed: 4511, style: 'cellar', lv: [38, 40], floor: 9, mons: [['c4blind'], ['c4blind', 'c4exec']], edge: [[.5, 'prop3_crockA'], [.3, 'prop_timbers'], [.2, 'prop3_stalA']], edgeP: .4,
+      spots: [{ id: 'altar', name: '남은 신자들의 제단', x: 64, y: 60, r: 7, t: 9 }], decor: ({ put }) => { put('prop_shrine', 63, 57, 1, 1, 1); } }) },
+  c4d2: { name: '우상 공방', town: '우상 공방', cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C3_CAVE, tint: C4_CTINT, ch1: 1, ch2: 1,
+    gen: () => dgBuild({ seed: 4522, style: 'rings', lv: [39, 41], floor: 9, mons: [['c4statue', 'c4tax'], ['c4statue', 'c4exec']], edge: [[.4, 'prop3_crockA'], [.3, 'prop_orepile'], [.3, 'prop_timbers']], edgeP: .4,
+      spots: [{ id: 'furnace', name: '금을 녹이는 용광로', x: 64, y: 62, r: 8, t: 9, pack: 1 }], decor: ({ put }) => { put('bt_statue', 70, 58, 1, 1, 1, { sc: .8 }); put('bt_statue', 58, 58, 1, 1, 1, { sc: .8, flip: true }); } }) },
+  c4d3: { name: '심판의 감옥', town: '심판의 감옥', cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C3_CAVE, tint: C4_CTINT, ch1: 1, ch2: 1,
+    gen: () => dgBuild({ seed: 4533, style: 'procession', lv: [40, 42], floor: 9, mons: [['c4exec', 'c4guard'], ['c4exec', 'c4blind']], edge: [[.4, 'prop3_crockA'], [.35, 'prop_hiderack'], [.25, 'prop_timbers']], edgeP: .4,
+      spots: [{ id: 'cells', name: '의심한 자들의 감방', x: 64, y: 64, r: 7, t: 9, pack: 1 }] }) },
+  c4d4: { name: '버려진 옛 성소', town: '버려진 옛 성소', cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C3_CAVE, tint: C4_CTINT, ch1: 1, ch2: 1,
+    gen: () => dgBuild({ seed: 4544, style: 'catacomb', lv: [41, 43], floor: 9, mons: [['c4wraith', 'c4blind'], ['c4wraith']], edge: [[.4, 'prop3_crockA'], [.3, 'prop3_stalA'], [.3, 'prop_grave']], edgeP: .35,
+      spots: [{ id: 'altar', name: '먼지 덮인 엘의 제단', x: 64, y: 62, r: 7, t: 9 }], decor: ({ put }) => { put('prop_shrine', 63, 58, 1, 1, 1); } }) },
+  c4d5: { name: '반사의 미궁', town: '반사의 미궁', cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C3_CAVE, tint: C4_CTINT, ch1: 1, ch2: 1,
+    gen: () => dgBuild({ seed: 4555, style: 'maze', lv: [42, 44], floor: 9, mons: [['c4wraith', 'c4priest'], ['c4wraith', 'c4statue']], edge: [[.5, 'prop3_crockA'], [.3, 'prop3_stalA'], [.2, 'prop_mirror']], edgeP: .4,
+      spots: [{ id: 'mirror', name: '가장 큰 거울', x: 64, y: 64, r: 6, t: 9, pack: 1 }] }) },
+  c4d6: { name: '대신전 지하 성소', town: '대신전 지하 성소', cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C3_CAVE, tint: C4_CTINT, ch1: 1, ch2: 1,
+    boss: { type: 'helel', x: 64, y: 60, lvl: 46 }, bossAt: 15, stone: 'topaz', down: '대언자 헬렐이 무릎을 꿇었습니다. 황금 우상에 금이 갑니다!',
+    gen: () => dgBuild({ seed: 4566, style: 'rings', lv: [45, 46], floor: 9, mons: [['c4guard', 'c4priest', 'c4statue']], edge: [[.5, 'prop3_crockA'], [.5, 'pillar']], edgeP: .4,
+      spots: [{ id: 'idol', name: '황금 우상의 방', x: 64, y: 60, r: 9, t: 9 }], decor: ({ put }) => { put('bt_statue', 63, 52, 2, 2, 1, { sc: 1.6 }); } }) }
+};
+for (const [id, z] of Object.entries(C4Z)) { C1Z[id] = z; if (!z.safe) { const a = c1Arrive(id, Object.keys(C1_GATES[id])[0]); z.safe = { x: a.x, y: a.y, r: 3.6 }; z.spawn = { x: a.x, y: a.y }; } if (!z.spawn) z.spawn = { x: 64, y: 66 }; ZONES[id] = z; }
+try { Object.assign(WORLD.zones, { c4exile: [13, 7], c4hill: [14, 7], c4court: [15, 7], c4d6: [16, 7], c4d4: [17, 7], c4road: [13, 8], c4town: [14, 8], c4lake: [15, 8], c4d5: [16, 8], c4d3: [17, 8],
+  c4silent: [13, 9], c4wheat: [14, 9], c4quarry: [15, 9], c4d2: [16, 9], c4d1: [17, 9] }); WORLD.towns.c4town = 1; } catch (_) { }
+try { const B = {}; for (const k of C4_IDS) B[k] = k === 'c4town' ? 'c1town' : C4Z[k].cave ? 'c2cave' : 'c2field'; Object.assign(BGM_ZONE, B); } catch (_) { }
+try { const t = STONES.find(s => s.id === 'topaz'); if (t) { t.where = '고원 신전 도시 바못 · 대신전 지하 성소'; t.foe = '우상의 가디언 · 대언자 헬렐'; } } catch (_) { }
+
+/* ---------- 바못 사람들 (그림은 4장 3D 모델이 나오기 전까지 다른 장의 3D 사람을 빌려 씀) ---------- */
+setTimeout(() => {
+  const N4 = (id, name, spr, x, y, fx, lines) => { NPC_NAME[id] = name; return { id, name, spr, x, y, reach: 1.6, fx, lines }; };
+  npcList(C4_TOWN, [
+    N4('c4elihu', '성문 사제 엘리후', 'npc_c2ethan', 58.6, 68.4, 1, () => '<p>빛이 함께하기를! 대언자 헬렐께서 이 도시에 오신 뒤로 밤이 사라졌소. 그분의 말씀이 곧 엘의 말씀이지.</p>'),
+    N4('c4michal', '대장장이의 딸 미갈', 'npc_c2rahel', 70.4, 68.6, -1, () => Q.c4dad ? '<p>아버지는 이제 망치 대신 기도를 드세요. …대언자가 아니라, 엘께요.</p>' : '<p>아버지는 "저 상은 그냥 금이다"라고 한마디 했을 뿐이에요. 그 말 한마디로 끌려갔어요.</p>'),
+    N4('c4trader', '순례자 상인 나단', 'npc_pona', 64.4, 74.4, 1, () => '<p>순례자들은 금을 바치러 오고, 나는 그들에게 빵을 팔지. 금은 신전으로 가고, 빵값은 해마다 오른다오.</p>')
+  ]);
+}, 0);
+
+/* ---------- 4장 이야기 (제13~16단계) ---------- */
+setTimeout(() => {
+  const T = C4_TOWN, H = C1_TOWN, J = (n, txt) => `<p class="lore">— 아벨의 일지 ${n} —</p>${txt}`;
+  STORY[13] = [
+    { t: 'talk', npc: 'orna', zone: H, title: '길잡이 오르나에게 아벨의 소식 듣기', hint: '하울 마을 광장 · 제단 옆',
+      d: `<p>카르세드에서 전갈이 왔네. 회색 망토를 따라 떠난 아벨에게서 석 달째 소식이 없다는구먼.</p><p>그런데 이상한 소문이 하나 들려. 동쪽 고원 너머에 밤이 없는 도시가 생겼다고. 그곳 사람들은 <b>대언자</b>라는 이를 엘처럼 섬긴다더군.</p><p>빛의 황옥… 첫째 날 지어진 빛이 사람의 손에 들리면, 가장 먼저 사람 자신을 비추고 싶어 하지. 가 보게. 사냥꾼의 숲 동쪽 끝에서 고원으로 오르는 길이 시작된다네.</p>` },
+    { t: 'go', zone: 'c4road', x: 64, y: 64, r: 10, title: '사냥꾼의 숲 동쪽 끝 너머 순례자의 길로 가기', hint: '카르세드 → 노예 농장 북쪽 → 사냥꾼의 숲 → 동쪽 끝' },
+    { t: 'read', zone: 'c4road', x: 40, y: 64, name: '무너진 이정표', title: '무너진 이정표 살펴보기', hint: '순례자의 길 서쪽 · 빛기둥',
+      d: `<p>"바못까지 반나절"이라고 새긴 돌이 넘어져 있다. 그 아래 기름종이에 싼 공책 한 권. 첫 장에 반듯한 글씨로 이름이 적혀 있다. <b>아벨</b>.</p>` + J(1, '<p class="lore">바못에 도착했다. 사람들이 너무 아프다. 해가 들지 않는 도시, 기침이 그치지 않는 아이들. 엘이여, 저를 통해 이들을 도우소서. 저는 아무것도 움켜쥐지 않겠습니다.</p>') },
+    { t: 'kill', zone: 'c4road', n: 20, title: '길을 막은 광신 순례자와 짐승들 쫓아내기', hint: '순례자의 길 어디서든' },
+    { t: 'talk', npc: 'c4elihu', zone: T, title: '바못의 성문 사제 엘리후 만나기', hint: '순례자의 길 동쪽 끝 → 바못 · 우상의 광장',
+      d: `<p>순례자시오? 잘 오셨소! 빛이 함께하기를. 이곳은 한때 어둠과 역병의 도시였소. 그런데 대언자 헬렐께서 오셔서 기도하시자, 해가 들고 병이 나았지.</p><p>그분은 처음엔 이름도 밝히지 않으셨소. 그러나 우리가 그분을 섬기자 엘께서 그분께 새 이름을 주셨다 하오. <b>헬렐</b>, 빛나는 자.</p>`,
+      ch: [{ label: '대언자를 직접 뵐 수 있습니까?', reply: `<p>(엘리후가 잠시 머뭇거린다.) 대언자께서는 대신전 깊은 곳에서 엘의 말씀을 받으시오. 얼굴을 뵌 사람은… 많지 않소. 대신 광장의 상을 보시오. 그분의 빛이 거기 있소.</p>` }] },
+    { t: 'read', zone: T, x: 64, y: 60, name: '광장의 황금 우상', title: '우상의 광장 황금 상 앞에 서기', hint: '바못 · 광장 한가운데 빛기둥',
+      d: `<p>금으로 입힌 사람의 상이 광장을 내려다본다. 두 팔을 벌린 채 이마에서 빛이 난다. 얼굴을 올려다본다. 낯익다. 카르세드에서 노예들을 풀어 주던 그 얼굴. <b>아벨</b>이다.</p>`,
+      ch: [{ label: '금을 바치고 고개를 숙인다', reply: `<p>금을 내려놓자 상의 이마가 잠시 밝아진다. 사람들이 "빛이 그대를 받으셨다!" 하고 외친다. 그러나 당신 마음은 조금도 밝아지지 않는다.</p>` },
+           { label: '고개를 숙이지 않는다', reply: `<p>등 뒤에서 수군거림이 들린다. "빛을 흐리는 자다." 경비병 하나가 당신 얼굴을 오래 바라본다.</p>` }] },
+    { t: 'talk', npc: 'c4michal', zone: T, title: '대장장이의 딸 미갈의 이야기 듣기', hint: '바못 · 우상의 광장 동쪽',
+      d: `<p>(소녀가 당신 소매를 잡고 광장 구석으로 끈다.) 아까 고개를 안 숙이셨죠? 봤어요.</p><p>우리 아버지는 대장장이예요. 우상에 입힐 금을 녹이다가 "저 상은 그냥 금이야"라고 한마디 했어요. 다음 날 아침 경비병들이 왔어요. <b>빛을 흐린 죄</b>래요.</p><p>아버지는 끌려가면서 황금 밀밭의 공물 창고를 보라고 외쳤어요. 거기 뭔가 있대요.</p>`,
+      done: () => { Q.stage = 14; $('quest').dataset.sig = ''; persist(); toast('임무: 황금 밀밭의 공물 창고 살펴보기', 'gold'); } }
+  ];
+  STORY[14] = [
+    { t: 'read', zone: 'c4wheat', x: 60, y: 56, name: '공물 창고', title: '황금 밀밭의 공물 창고 살펴보기', hint: '바못 남쪽 → 황금 밀밭 · 빛기둥',
+      d: `<p>창고에는 밀자루가 천장까지 쌓여 있다. 도시 사람들 몫은 없다. 자루마다 같은 도장 — 이마에 빛을 단 사람 얼굴. 장부 사이에 아벨의 일지 한 장이 끼어 있다.</p>` + J(3, '<p class="lore">이제 사람들은 엘보다 내 말을 먼저 묻는다. 그편이 빠르니까. 엘께 여쭙고 기다리는 동안 아이가 죽을 수도 있지 않은가. 내가 대신 대답하면 된다. 엘도 기뻐하시겠지.</p>') },
+    { t: 'kill', zone: 'c4wheat', n: 20, title: '밀밭의 공물 징수원 쫓아내기', hint: '황금 밀밭 어디서든' },
+    { t: 'read', zone: 'c4d1', x: 64, y: 60, name: '남은 신자들의 제단', title: '밀밭 끝 우물 아래 지하 기도처 찾기', hint: '황금 밀밭 남동쪽 우물 → 지하 기도처 · 빛기둥',
+      d: `<p>우물 아래 좁은 굴에 사람들이 숨어 있다. 등불 하나, 돌 제단 하나. 백발의 노인이 당신을 보고 손을 든다. "우리는 대언자가 아니라 엘께 기도하오. 그래서 숨어야 하지."</p><p>노인이 제단 밑에서 종이 한 장을 꺼낸다. "대언자가 처음 이 도시에 왔을 때, 여기서 함께 기도했소. 이건 그가 두고 간 거요."</p>` + J(2, '<p class="lore">기도했더니 아이가 나았다. 사람들이 엘이 아니라 내게 무릎을 꿇었다. 말렸지만, 마음 한구석이 따뜻했다. …이 따뜻함은 무엇인가.</p>') },
+    { t: 'kill', zone: 'c4silent', n: 1, only: 'c4mbS', title: '침묵의 마을에서 혀가 묶인 촌장 쓰러뜨리기', hint: '순례자의 길 남쪽 → 침묵의 마을 · 불탄 광장',
+      d: `<p>노인이 말했다. "침묵의 마을 사람들은 대언자를 의심했소. 경비병들이 그들의 혀를 묶었지. 촌장은 아직 거기 있소. 말 대신 종을 치면서."</p>` },
+    { t: 'read', zone: 'c4quarry', x: 96, y: 92, name: '끌려온 사람들의 쇠사슬', title: '백석 채석장에서 끌려온 사람들 풀어 주기', hint: '황금 밀밭 동쪽 → 백석 채석장 · 남동쪽 빛기둥',
+      d: `<p>흰 돌먼지를 뒤집어쓴 사람들이 쇠사슬에 묶여 있다. 사슬을 끊자 한 남자가 말한다. "대장장이 요압을 찾소? 공방으로 끌려갔다가, 거기서도 상을 부수려다 감옥으로 갔소."</p>` },
+    { t: 'kill', zone: 'c4quarry', n: 20, title: '채석장의 집행자들 쫓아내기', hint: '백석 채석장 어디서든' },
+    { t: 'kill', zone: 'c4d2', n: 1, only: 'c4mbF', title: '우상 공방의 공방장 쓰러뜨리기', hint: '백석 채석장 동쪽 끝 → 우상 공방 · 용광로' },
+    { t: 'read', zone: 'c4d2', x: 64, y: 62, name: '식어 가는 용광로', title: '용광로 옆에서 아벨의 일지 찾기', hint: '우상 공방 · 용광로 빛기둥',
+      d: `<p>용광로 옆 탁자에 틀이 놓여 있다. 상의 얼굴을 뜨는 틀이다. 틀 안쪽에 종이 한 장이 붙어 있다.</p>` + J(5, '<p class="lore">사람들이 빛을 잊지 않도록 상을 세운다. 얼굴은… 그들이 가장 잘 아는 얼굴로. 내 얼굴이면 어떤가. 그들에게 빛을 가져다준 얼굴이 아닌가.</p>') },
+    { t: 'kill', zone: 'c4d3', n: 1, only: 'c4mbJ', title: '심판의 감옥에서 간수장 도엑 쓰러뜨리기', hint: '우상 공방 동쪽 끝 → 심판의 감옥' },
+    { t: 'read', zone: 'c4d3', x: 64, y: 64, name: '빈 감방의 벽', title: '감방에서 대장장이 요압 구하기', hint: '심판의 감옥 · 감방 빛기둥',
+      d: `<p>감방 구석에서 대장장이 요압이 고개를 든다. "미갈이 보냈소? …고맙소." 그가 벽을 가리킨다. 벽에 붙은 종이, 대언자가 간수에게 내린 명령문이라 했다. 뒷면에 다른 글씨가 있다.</p>` + J(6, '<p class="lore">의심하는 자들 때문에 빛이 흐려진다. 그들은 빛을 해치는 자들이다. 심판해야 한다. …엘이 그렇게 말씀하셨다. 분명히 그렇게 들었다.</p>') },
+    { t: 'talk', npc: 'c4michal', zone: T, title: '미갈에게 아버지 소식 전하기', hint: '바못 · 우상의 광장 동쪽',
+      d: `<p>아버지! (미갈이 요압의 품에 뛰어든다.) …아빠, 손이 왜 이래요.</p><p>요압이 말한다. "괜찮다. 망치는 다시 들면 된다. 그런데 가디언이여, 감옥에서 들었소. 대언자는 거울 호수에서 처음 그 돌을 받았다고. 회색 망토 사내에게서."</p>`,
+      done: () => { Q.c4dad = 1; Q.stage = 15; $('quest').dataset.sig = ''; persist(); toast('임무: 거울 호수의 순례자 천막에서 회색 망토의 흔적 찾기', 'gold'); } }
+  ];
+  STORY[15] = [
+    { t: 'read', zone: 'c4lake', x: 40, y: 92, name: '물가의 순례자 천막', title: '거울 호수의 순례자 천막 살펴보기', hint: '바못 동쪽 → 거울 호수 · 남서쪽 빛기둥',
+      d: `<p>버려진 천막 하나. 회색 털실 몇 가닥이 말뚝에 걸려 있다. 바닥에 아벨의 일지 한 장이 젖은 채 떨어져 있다.</p>` + J(4, '<p class="lore">회색 망토의 그가 돌 하나를 주었다. 노란 빛의 돌. 내가 말할 때마다 빛난다. 이것이 엘이 나를 택하셨다는 표시다. 그는 "그대가 곧 빛이 될 것"이라 했다.</p>') },
+    { t: 'kill', zone: 'c4lake', n: 20, title: '호숫가의 빛의 사제들 쫓아내기', hint: '거울 호수 어디서든' },
+    { t: 'read', zone: 'c4d4', x: 64, y: 62, name: '먼지 덮인 엘의 제단', title: '추방자의 협곡 아래 버려진 옛 성소 찾기', hint: '순례자의 길 북쪽 → 추방자의 협곡 → 북쪽 굴 → 버려진 옛 성소 · 빛기둥',
+      d: `<p>먼지가 손가락 마디만큼 쌓인 제단. 바못 사람들이 대신전을 지은 뒤로 아무도 오지 않은 엘의 옛 성소다. 제단 위에 마지막 일지가 놓여 있다. 글씨가 심하게 떨린다.</p>` + J(7, '<p class="lore">엘은 더 이상 이 제단에서 말하지 않는다. 이제 그는 내 입으로만 말한다. 아니, 내가 곧—</p><p>(글이 끊겨 있다. 그 아래 잉크가 번진 자리에 한 줄이 희미하게 남아 있다.)</p><p class="lore">…나는 아무것도 움켜쥐지 않겠다고 했었는데.</p>') },
+    { t: 'kill', zone: 'c4hill', n: 1, only: 'c4mbT', title: '봉화 언덕의 빛의 탑지기 쓰러뜨리기', hint: '바못 북쪽 → 봉화 언덕 · 빛의 탑 (또는 거울 호수 동쪽 → 반사의 미궁 → 봉화 언덕)' },
+    { t: 'kill', zone: 'c4court', n: 25, title: '대신전 앞뜰의 경비병들 쓰러뜨리기', hint: '봉화 언덕 동쪽 → 대신전 앞뜰 어디서든' },
+    { t: 'kill', zone: 'c4court', n: 1, only: 'c4mbG', title: '대신전 정문의 경비대장 쓰러뜨리기', hint: '대신전 앞뜰 · 대신전 정문' },
+    { t: 'boss', zone: 'c4d6', type: 'helel', title: '대신전 지하 성소에서 대언자 헬렐 막기', hint: '대신전 앞뜰 동쪽 끝 → 대신전 지하 성소' }
+  ];
+  const ot = ornaTalk;
+  ornaTalk = function () {
+    if (Q.stage < 13 || Q.stage > 16) return ot();
+    if (storyOrna()) return;
+    DLG_MODE = 'npc'; const sub = '하울 마을 · 엘의 길잡이';
+    if (Q.stage === 16) showDialog('길잡이 오르나', sub, `<p>빛의 황옥이 맑아졌구먼. 아벨은 처음부터 나쁜 사람이 아니었어. 아무것도 움켜쥐지 않겠다던 사람이었지. 그런데 받은 감사를 하나씩 손에 쥐다 보니, 결국 엘의 자리까지 쥐고 말았네.</p><p>우상은 금으로만 만드는 게 아니야. 내가 중심이 되는 순간, 무엇이든 우상이 되지. …받게. 그리고 잊지 말게. 빛은 비추라고 있는 것이지, 바라보라고 있는 게 아니라네.</p>`,
+      [{ label: '받기', fn: () => { P.gold += 3200; P.pots.hp += 5; P.pots.mp += 5; Q.stage = 17; persist(); toast('제4장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); } }]);
+    else ot();
+  };
+}, 70);
+// 의뢰 단계 중 '특정 보스만' 세는 단계 (only)
+{ const sk = storyKill; storyKill = function (m) { const s = storyCur(); if (s && s.t === 'kill' && s.only && m && m.type !== s.only) return; return sk.apply(this, arguments); }; }
+// 헬렐의 마지막 말 (황옥이 이마에서 빠지고, 우상이 무너지며 아벨이 제 모습으로 돌아와 숨을 거둔다)
+let C4_LAST = 0;
+{ const k0 = kill; kill = function (m) { if (m && m.type === 'helel' && zoneId === 'c4d6' && Q.stage === 15) C4_LAST = 1; return k0.apply(this, arguments); }; }
+{ const sg = stoneGain; stoneGain = function (id) {
+    if (!(id === 'topaz' && C4_LAST)) return sg.apply(this, arguments); C4_LAST = 0;
+    DLG_MODE = 'npc'; showDialog('아벨', '대신전 지하 성소', `<p>(노란 보석이 그의 이마에서 떨어진다. 그를 감싸던 금빛이 갈라지며 부서진다. 금 껍데기 속에서 여윈 사람이 무너지듯 주저앉는다. 아벨이다.)</p><p>…가디언이군. 카르세드에서 보고 처음이오. 나를 보시오. 이 꼴을.</p><p>처음엔 정말로 도우러 왔소. 아이가 나았을 때, 나는 엘께 감사했소. 그런데 사람들이 내게 감사하더군. 그 감사가… 달았소. 한 번, 두 번. 어느새 나는 엘께 여쭙지 않고 대답하고 있었소.</p><p>회색 망토는 내게 아무것도 강요하지 않았소. 돌 하나를 주고, 내가 원하던 말을 해 주었을 뿐이오. "그대가 곧 빛이 될 것이다." …나는 그 말을 믿고 싶었소.</p><p>미갈에게… 요압에게… 침묵의 마을 사람들에게… 미안하다고. 아니, 그건 내가 직접 해야 할 말이었는데. 이제 늦었구려.</p><p>(그가 손을 들어 무너진 상을 가리킨다.) 저건 엘이 아니오. 나도 아니오. 그냥… 금이오.</p><p>(아벨이 눈을 감는다. 성소에 오랜만에, 어둠이 내린다. 그 어둠이 이상하게 편안하다.)</p>`,
+      [{ label: '…', fn: () => { closeDialog(); toast('아벨이 숨을 거두었습니다 · 빛의 황옥을 손에 넣었습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+// after 헬렐 the next step is 오르나 (purify)
+{ const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c4d6') msg = '하울 마을 제단으로 돌아가 빛의 황옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
+// the quest arrow from 하울 / 1·2장 to 4장 goes the long way through 3장
+if (typeof qaZoneRoute === 'function') { const qz = qaZoneRoute; qaZoneRoute = function (to) { if (to && to.startsWith('c4') && zoneId.startsWith('c1')) return qz.call(this, 'c2river'); return qz.apply(this, arguments); }; }
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
