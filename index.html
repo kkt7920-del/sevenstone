@@ -14336,10 +14336,10 @@ function wmDraw() {
   wmLinks(g);
   // the chapters' borders (red, like a campaign map) and names
   g.lineWidth = Math.max(1.5, 3 * z); g.lineJoin = 'round';
-  for (const ch of WORLD.chapters) { const [bx, by, bw, bh] = ch.block, pts = [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]].map(([a, b]) => wmS(...wmIso(a * C, b * C)));
-    g.strokeStyle = ch.n === 1 ? 'rgba(180,40,30,.9)' : 'rgba(150,40,30,.45)'; g.setLineDash(ch.n === 1 ? [] : [10, 7]); g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.stroke(); g.setLineDash([]);
-    const [cx, cy] = wmS(...wmIso((bx + bw / 2) * C, (by + bh / 2) * C)); wmText(g, ch.name, cx, ch.n === 1 ? pts[0][1] - 14 : cy, ch.n === 1 ? '#a02a20' : 'rgba(120,40,30,.75)', ch.n === 1 ? 16 : 14);
-    if (ch.n !== 1) wmText(g, '아직 열리지 않은 땅', cx, cy + 18, 'rgba(90,60,35,.7)', 11); }
+  for (const ch of WORLD.chapters) { const [bx, by, bw, bh] = ch.block, made = Object.values(WORLD.zones).some(([x, y]) => x >= bx && x < bx + bw && y >= by && y < by + bh), pts = [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]].map(([a, b]) => wmS(...wmIso(a * C, b * C)));
+    g.strokeStyle = made ? 'rgba(180,40,30,.9)' : 'rgba(150,40,30,.45)'; g.setLineDash(made ? [] : [10, 7]); g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.stroke(); g.setLineDash([]);
+    const [cx, cy] = wmS(...wmIso((bx + bw / 2) * C, (by + bh / 2) * C)); wmText(g, ch.name, made ? (pts[0][0] + pts[1][0]) / 2 : cx, made ? Math.min(pts[0][1], pts[1][1]) - 14 : cy, made ? '#a02a20' : 'rgba(120,40,30,.75)', made ? 16 : 14);
+    if (!made) wmText(g, '아직 열리지 않은 땅', cx, cy + 18, 'rgba(90,60,35,.7)', 11); }
   // the places still to make in 1장
   for (const p of WORLD.planned) { const [cx, cy] = p.cell, n = p.kind === 'camp' ? 32 : 128, o = (C - n) / 2, pts = [[0, 0], [n, 0], [n, n], [0, n]].map(([a, b]) => wmS(...wmIso(cx * C + o + a, cy * C + o + b)));
     g.strokeStyle = 'rgba(90,60,35,.55)'; g.setLineDash([5, 5]); g.lineWidth = 1.2; g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.stroke(); g.setLineDash([]);
@@ -18901,6 +18901,16 @@ const L2_LORE = {
     later(1.2, () => { floater(P.x, P.y, R.title, '#ffe08a', 16, 90); logMsg(`[던전] ${m.def.name}을(를) 쓰러뜨렸습니다 · 금화 ${Math.round(R.gold * fr)} · 경험치 ${Math.round(R.xp * fr)}`, 'gold');
       if (first) { DLG_MODE = 'npc'; showDialog(R.title, ZONE.name || '', R.txt, [{ label: '닫기', ghost: true, fn: closeDialog }]); } });
     persist(); }; }
+
+/* ===== 걷기 동작 바로잡기 (2026-12-15) =====
+   몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
+   그래서 칸마다 다리가 크게 건너뛰고(뚝뚝 끊김) 다리가 세 배 빨리 움직였다. 16칸을 걸음의 같은 순간끼리
+   다시 늘어놓으면 한 번의 걸음이 16칸으로 고르게 이어진다(그림은 그대로, 보여 주는 순서만 바꾼다). */
+const A8_ORD = (() => { const p = [0, 11, 6, 1, 12, 7, 2, 13, 8, 3, 14, 9, 4, 15, 10, 5], o = {};
+  for (const k of ['mon_az', 'mon_pr', 'mon_xa', 'mon_xg', 'mon_xm', 'mon_xr', 'mon_xs', 'mon_xz', 'mon_skB', 'mon_skR', 'mon_btK']) o[k + '_move'] = p; return o; })();
+{ const d = drawA8; drawA8 = function (c, base, act, f) { const p = A8_ORD[base + '_' + act];
+    if (p && Number.isFinite(f)) { const i = ((Math.floor(f) % 16) + 16) % 16; arguments[3] = p[i] + (f - Math.floor(f)); }
+    return d.apply(this, arguments); }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
