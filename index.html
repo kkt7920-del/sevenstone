@@ -19449,15 +19449,15 @@ function npDraw(c) {
     // HP바 하나 안에 "닉네임 Lv N" (직업은 넣지 않음)
     const sx = Math.round(isoX(e.x, e.y)), sy = Math.round(isoY(e.x, e.y) - e.z - 84 - (1 - a) * 6);
     c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '700 12px "Noto Sans KR", sans-serif'; const txt = `${e.name || ''}  Lv ${e.lvl ?? 1}`;
-    const bw = Math.max(96, Math.ceil(c.measureText(txt).width) + 24), bh = 17, bx = sx - bw / 2, by = sy - bh / 2, k = Math.max(0, Math.min(1, e.hp / (e.maxhp || 1)));
-    c.fillStyle = 'rgba(8,6,5,.82)'; c.beginPath(); c.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 4); c.fill();
+    c.font = '700 10px "Noto Sans KR", sans-serif'; const txt = `${e.name || ''}  Lv ${e.lvl ?? 1}`;
+    const bw = Math.max(72, Math.ceil(c.measureText(txt).width) + 18), bh = 12, bx = sx - bw / 2, by = sy - bh / 2, k = Math.max(0, Math.min(1, e.hp / (e.maxhp || 1)));
+    c.fillStyle = 'rgba(8,6,5,.82)'; c.beginPath(); c.roundRect(bx - 1.5, by - 1.5, bw + 3, bh + 3, 6); c.fill();
     c.strokeStyle = 'rgba(214,180,110,.65)'; c.lineWidth = 1; c.stroke();
-    c.save(); c.beginPath(); c.roundRect(bx, by, bw, bh, 3); c.clip();
+    c.save(); c.beginPath(); c.roundRect(bx, by, bw, bh, 5); c.clip();
     c.fillStyle = 'rgba(60,12,10,.9)'; c.fillRect(bx, by, bw, bh);
     const g = c.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, e.me ? '#d8463a' : '#3f7fd6'); g.addColorStop(1, e.me ? '#7e1812' : '#1d3f7a'); c.fillStyle = g; c.fillRect(bx, by, bw * k, bh);
-    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(bx, by, bw * k, 4); c.restore();
-    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, sx, sy + .5);
+    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(bx, by, bw * k, 3); c.restore();
+    c.lineWidth = 2.4; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(txt, sx, sy + .5);
     c.fillStyle = e.me ? '#fff1cf' : '#e4eeff'; c.fillText(txt, sx, sy + .5);
     c.restore();
   }
