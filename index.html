@@ -18175,7 +18175,7 @@ function genC2Great() {
   const lamp = (x, y, r = 110) => { const i = Math.floor(y) * N + Math.floor(x); if (block[i]) return; block[i] = 1; const o = { k: 'brazier', x, y, z: 22, r, a: .6, fire: true }; statics.push(o); LAMPS.push(o); };
   // everything mirrored across the way in (x = 24.5)
   put('prop_throne', 23, 11, 2, 2, { sc: 1.15, flip: true, fixFace: 1 });   // faces down-left toward the stairs, the way the shrines face
-  for (const [x, y] of [[19, 12], [17, 16], [20, 18]]) { put('prop_shrine', x, y, 1, 1, { flip: false, fixFace: 1 }); put('prop_shrine', 48 - x, y, 1, 1, { flip: false, fixFace: 1 }); }
+  for (const [x, y] of [[19, 12], [17, 16], [17, 19]]) { put('prop_shrine', x, y, 1, 1, { flip: false, fixFace: 1 }); put('prop_shrine', 48 - x, y, 1, 1, { flip: false, fixFace: 1 }); }
   for (let k = 0; k < 6; k++) { const a = Math.PI * (.12 + k * .152), x = Math.round(cx + Math.cos(a) * 13), y = Math.round(cy + Math.sin(a) * 10); if (Math.abs(x + .5 - cx) < 3.5) continue; put('prop_cairn', x, y, 1, 1, { flip: x > cx }); }
   for (const [x, y] of [[13, 26], [12, 30]]) { put('prop_hiderack', x, y, 1, 1); put('prop_hiderack', 48 - x, y, 1, 1, { flip: true }); }
   for (const [x, y] of [[21.5, 21.5], [27.5, 21.5], [21.5, 34.5], [27.5, 34.5], [15.5, 10.5], [33.5, 10.5]]) lamp(x, y);
