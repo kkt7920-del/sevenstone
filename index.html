@@ -20912,39 +20912,94 @@ function hhSkillLeft() { return P && P.hhEnd && time < P.hhEnd ? P.hhEnd - time 
       m.hhHits++; m.hhOx = P.x; m.hhOy = P.y; m.hhBoss = 0;
     } catch (e) { }
     return r; }; }
+function hhCol() { try { return (typeof IMPX_COL !== 'undefined' && IMPX_COL[P.cls + '_' + (P.form || 0)]) || '255,226,170'; } catch (e) { return '255,226,170'; } }
 function hhBurst(m) {
   m.hhStart = 0; m.hhPop = time;
   if (m.hhBoss) { m.hhBoss = 0; return; }
-  let kx = 0, ky = 0;
-  if (m.hhK && Math.hypot(m.hhK[0], m.hhK[1]) > .5) { kx = m.hhK[0]; ky = m.hhK[1]; }   // a pull or a push the skill gave: it lands now
-  else { const dx = m.x - (m.hhOx ?? P.x), dy = m.y - (m.hhOy ?? P.y), l = Math.hypot(dx, dy) || 1, f = Math.min(6.5, 2.6 + (m.hhHits || 1) * .7); kx = dx / l * f; ky = dy / l * f; }
-  m.hhK = null;
-  if (m.alive) { m.kx = kx; m.ky = ky; m.flash = Math.max(m.flash || 0, .1); }
+  const hits = m.hhHits || 1, ox = m.hhOx ?? P.x, oy = m.hhOy ?? P.y;
+  const k = m.hhK; m.hhK = null;
+  const pull = k && Math.hypot(k[0], k[1]) > .5 && (k[0] * (m.x - ox) + k[1] * (m.y - oy)) < 0;
+  if (m.alive) { if (pull) { m.kx = k[0]; m.ky = k[1]; } else hhLaunch(m, ox, oy, Math.min(2.4, .8 + hits * .45), 0); m.flash = Math.max(m.flash || 0, .1); }
   try {
-    const z = Math.min(70, (m.def.h || 90) * .45);
-    fx('fx_hit', m.x, m.y, { z, size: 70 + Math.min(4, m.hhHits || 1) * 14, silent: true, quiet: true });
+    const z = Math.min(70, (m.def.h || 90) * .45), col = hhCol();
+    fx('fx_hit', m.x, m.y, { z, size: 70 + Math.min(4, hits) * 14, silent: true, quiet: true });
     if (parts.length < 480) for (let i = 0; i < 9; i++) { const a = rnd() * TAU, sp = 1.4 + rnd() * 2.6;
-      particle({ x: m.x, y: m.y, z: z * .8 + rnd() * 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6, vz: 60 + rnd() * 110, grav: 260, life: .3 + rnd() * .3, size: 1.8 + rnd() * 2.2, color: 'rgb(255,226,170)', glow: true, streak: true }); }
-    shake(Math.min(5, 2 + (m.hhHits || 1) * .5)); sfx('hit', 1);
+      particle({ x: m.x, y: m.y, z: z * .8 + rnd() * 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6, vz: 60 + rnd() * 110, grav: 260, life: .3 + rnd() * .3, size: 1.8 + rnd() * 2.2, color: `rgb(${col})`, glow: true, streak: true }); }
+    hhDust(m.x, m.y, 4 + Math.min(4, hits), 1); hhDebris(m.x, m.y, 8, 5 + hits * 2); hhRing(m.x, m.y, .9 + hits * .2, col);
+    if (hits >= 2) hhMark(m.x, m.y, .7 + hits * .12);
+    HHD.burstN++; shake(Math.min(5, 2 + hits * .5)); sfx('hit', 1);
   } catch (e) { }
   m.hhHits = 0;
 }
+/* ---- 참고 영상식 타격: 몸이 공중으로 튕겨 날아가 구르고, 먼지 구름·흙 파편·땅의 균열이 남는다 (피 효과는 넣지 않음) ---- */
+const HHD = { dust: [], marks: [], burstN: 0 };
+function hhLaunch(m, ox, oy, power, delay) {
+  const dx = m.x - ox, dy = m.y - oy, l = Math.hypot(dx, dy) || 1, big = (m.def.r || .5) > .8 || (m.def.scale || 1) > 1.7;
+  const sp = (1.6 + power * 1.5) * (big ? .5 : 1), h = (22 + power * 20) * (big ? .45 : 1);
+  m.fly = { t: -(delay || 0), d: .38 + power * .09, h, vx: dx / l * sp, vy: dy / l * sp, rot: (rnd() < .5 ? -1 : 1) * (m.alive ? .5 + power * .35 : 1.25 + rnd() * .25), dead: !m.alive, power };
+  m.kx = m.ky = 0;
+}
+function hhDust(x, y, n, s = 1, col = '226,214,192') { for (let i = 0; i < n; i++) HHD.dust.push({ x: x + (rnd() - .5) * .7 * s, y: y + (rnd() - .5) * .7 * s, z: rnd() * 12, r: (14 + rnd() * 18) * s, vz: 10 + rnd() * 22, vx: (rnd() - .5) * .9, vy: (rnd() - .5) * .9, t: 0, d: .7 + rnd() * .7, col }); }
+function hhDebris(x, y, z, n) { if (parts.length > 460) return; for (let i = 0; i < n; i++) { const a = rnd() * TAU, sp = 1 + rnd() * 3;
+  particle({ x, y, z: z + rnd() * 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6, vz: 70 + rnd() * 120, grav: 340, life: .45 + rnd() * .35, size: 1.6 + rnd() * 2.4, color: rnd() < .5 ? '#5a4632' : '#7a6448', glow: false }); } }
+function hhRing(x, y, r, col) { HHD.marks.push({ k: 'ring', x, y, r, t: 0, d: .32, col }); }
+function hhMark(x, y, r) { HHD.marks.push({ k: 'crack', x, y, r, t: 0, d: 2.6, seed: rnd() * 99 }); }
+// a corpse thrown by the killing blow: held with the others until the skill's motion ends, then flung
+{ const k0 = kill; kill = function (m) { const was = m && m.alive, r = k0.apply(this, arguments);
+    try { if (was && !m.alive && !m.def.boss && !m.def.sb && !m.tamed && !m.fly && P.alive && !(window.CS && CS.on) && dxy(m.x, m.y, P.x, P.y) < 14) {
+        const left = hhSkillLeft(), ox = m.hhOx ?? P.x, oy = m.hhOy ?? P.y;
+        hhLaunch(m, left ? ox : P.x, left ? oy : P.y, left ? 2.3 : 1.4, left ? Math.min(.45, left) : 0); m.hhUntil = 0;
+        if (!left) { hhDust(m.x, m.y, 3, .8); hhDebris(m.x, m.y, 10, 5); } } } catch (e) { }
+    return r; }; }
+function hhFly(m, dt) {
+  const f = m.fly; f.t += dt; if (!m.alive) m.dead = 0; if (f.t >= 0) m.flash = Math.max(0, (m.flash || 0) - dt);
+  if (f.t < 0) return;   // a corpse still held: it flies when the skill's motion ends
+  if (!f.go) { f.go = 1; if (f.dead) { const col = hhCol(); fx('fx_hit', m.x, m.y, { z: 40, size: 90, silent: true, quiet: true }); hhDust(m.x, m.y, 5, 1); hhDebris(m.x, m.y, 20, 8); hhRing(m.x, m.y, 1.1, col); HHD.burstN++; } }
+  const p = Math.min(1, f.t / f.d), nx = m.x + f.vx * dt, ny = m.y + f.vy * dt;
+  if (canStand(nx, ny, true)) { m.x = nx; m.y = ny; } else { f.vx *= -.35; f.vy *= -.35; }
+  m.flyZ = 4 * f.h * p * (1 - p); m.flyR = f.rot * Math.min(1, p * 1.2);
+  if (p >= 1) { m.fly = null; m.flyZ = 0; hhDust(m.x, m.y, 4, .8); hhDebris(m.x, m.y, 2, 4);
+    if (m.alive) { m.flyR = 0; m.stun = Math.max(m.stun || 0, .25); m.kx = f.vx * .35; m.ky = f.vy * .35; } else { m.lie = f.rot; m.flyR = 0; } }
+}
 // held: no walking, no swinging, no pushing; the push waits for the burst
 { const ui = updMonsterInner; updMonsterInner = function (m, dt) {
+    if (m.fly) { hhFly(m, dt); return; }
     if (m.hhUntil) {
       if (time < m.hhUntil) { if (Math.abs(m.kx || 0) + Math.abs(m.ky || 0) > .3) m.hhK = [m.kx, m.ky]; m.kx = m.ky = 0;
         if (!m.hhBoss) { m.atk = Math.max(m.atk || 0, .25); return; } }
       else { m.hhUntil = 0; hhBurst(m); }
     }
     return ui.apply(this, arguments); }; }
-// the look: a white pulse and a fine tremble while held, a quick swell at the burst
+// the look: a white pulse and a fine tremble while held, a quick swell at the burst, the body thrown through the air and lying where it fell
 { const d0 = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
-    const held = m.hhUntil && time < m.hhUntil && m.alive, pop = m.hhPop ? (time - m.hhPop) / .16 : 9;
-    if (!held && pop >= 1) return d0.apply(this, arguments);
+    const held = (m.hhUntil && time < m.hhUntil && m.alive) || (m.fly && m.fly.t < 0), pop = m.hhPop ? (time - m.hhPop) / .16 : 9, z = m.flyZ || 0, rot = m.flyR || (m.alive ? 0 : m.lie || 0);
+    if (!held && pop >= 1 && !z && !rot) return d0.apply(this, arguments);
     c.save();
     if (held) { x += Math.sin(time * 95 + m.seed * 7) * 1.6; y += Math.cos(time * 80 + m.seed * 5) * .8; fl = fl || Math.sin(time * 40) > -.2; }
-    else { const s = 1 + .14 * Math.sin(pop * Math.PI); c.translate(x, y); c.scale(s, 2 - s); c.translate(-x, -y); }
+    else if (pop < 1) { const s = 1 + .14 * Math.sin(pop * Math.PI); c.translate(x, y); c.scale(s, 2 - s); c.translate(-x, -y); }
+    if (z || rot) { c.translate(x, y - z); c.rotate(rot); c.translate(-x, -y); }
+    if (!m.alive && !held) fl = false;
     try { return d0.call(this, c, m, x, y, ld, fl); } finally { c.restore(); } }; }
+// dust above everything, cracks and rings on the ground
+{ const t0 = window.btTop; window.btTop = c => { if (t0) t0(c); try {
+    for (const d of HHD.dust) { const k = d.t / d.d, x = isoX(d.x + d.vx * d.t, d.y + d.vy * d.t), y = isoY(d.x + d.vx * d.t, d.y + d.vy * d.t) - d.z - d.vz * d.t, r = d.r * (1 + k * 1.1), al = (1 - k) * (1 - k) * .7;
+      const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${d.col},${al})`); g.addColorStop(.6, `rgba(${d.col},${al * .45})`); g.addColorStop(1, `rgba(${d.col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  } catch (e) { } }; }
+{ const g0 = window.btGround; window.btGround = c => { if (g0) g0(c); try {
+    for (const m of HHD.marks) { const x = isoX(m.x, m.y), y = isoY(m.x, m.y), k = m.t / m.d;
+      if (m.k === 'ring') { const r = m.r * HW * (.4 + k * .9); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${m.col},${(1 - k) * .75})`; c.lineWidth = 3 * (1 - k) + 1; c.beginPath(); c.ellipse(x, y, r, r * .5, 0, 0, TAU); c.stroke(); c.restore(); continue; }
+      const al = Math.min(1, (1 - k) * 2.2) * .55, R = m.r * HW, R0 = mulberry32((m.seed * 1000) | 0);
+      c.save(); const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(28,20,14,${al})`); g.addColorStop(1, 'rgba(28,20,14,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, R, R * .5, 0, 0, TAU); c.fill();
+      c.strokeStyle = `rgba(20,14,10,${al * 1.3})`; c.lineWidth = 1.4; c.beginPath();
+      for (let i = 0; i < 6; i++) { let a = R0() * TAU, px = x, py = y; c.moveTo(px, py); for (let s = 0; s < 3; s++) { a += (R0() - .5) * .9; const L = R * (.25 + R0() * .3); px += Math.cos(a) * L; py += Math.sin(a) * L * .5; c.lineTo(px, py); } }
+      c.stroke(); c.restore(); }
+  } catch (e) { } }; }
+{ const u0 = update; update = function (dt) { u0.apply(this, arguments); try {
+    HHD.dust = HHD.dust.filter(d => (d.t += dt) < d.d); HHD.marks = HHD.marks.filter(m => (m.t += dt) < m.d);
+    if (HHD.dust.length > 140) HHD.dust.splice(0, HHD.dust.length - 140); if (HHD.marks.length > 40) HHD.marks.splice(0, HHD.marks.length - 40);
+    if (HHD.burstN >= 3) { stopFrame(.07); shake(7); flash(.12, '255,236,200'); }   // many bursting at once: a heavier beat
+    HHD.burstN = 0; } catch (e) { } }; }
+{ const lz = loadZone; loadZone = function () { HHD.dust = []; HHD.marks = []; return lz.apply(this, arguments); }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
