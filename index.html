@@ -19630,12 +19630,12 @@ function c4dlPop(x, y, z, size) { fx('fx_c4dl_burst', x, y, { z, size, quiet: tr
   for (const b of C4DL.b) { b.t += dt; b.rot += dt * 7; const T = b.T && !b.T.dead ? b.T : P;
     if (b.home && b.t > .12) { const want = Math.atan2(T.y - b.y, T.x - b.x), cur = Math.atan2(b.vy, b.vx); let da = want - cur; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
       const na = cur + clamp(da, -b.home * dt, b.home * dt), sp = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
-    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += (30 - b.z) * Math.min(1, dt * 5);   // 지팡이 높이에서 나가 가슴 높이로 내려온다
     if (rnd() < .9) particle({ x: b.x, y: b.y, z: b.z + (rnd() - .5) * 10, vx: (rnd() - .5) * .4, vy: (rnd() - .5) * .4, vz: 6 + rnd() * 10, grav: -10, life: .35 + rnd() * .25, size: 3.5 + rnd() * 3, color: 'rgba(52,18,78,.85)' });
     if (rnd() < .45) particle({ x: b.x, y: b.y, z: b.z + (rnd() - .5) * 8, vx: (rnd() - .5) * .8, vy: (rnd() - .5) * .8, vz: (rnd() - .5) * 20, grav: 0, life: .25, size: 1.8, color: 'rgb(245,205,120)', glow: true });
     let hit = null; if (P.alive && dxy(b.x, b.y, P.x, P.y) < .55) hit = P; else for (const a of allies) if (a.solid && !a.dead && dxy(b.x, b.y, a.x, a.y) < .55) { hit = a; break; }
-    if (hit) { b.life = 0; if (hit === P) hurtPlayer(b.dmg, b.src); else hurtAlly(hit, b.dmg); c4dlPop(hit.x, hit.y, 44, 84); shake(2.5); }
-    else if ((b.life -= dt) <= 0 || solidAt(b.x, b.y)) { b.life = 0; c4dlPop(b.x, b.y, b.z * .7, 58); } }
+    if (hit) { b.life = 0; if (hit === P) hurtPlayer(b.dmg, b.src); else hurtAlly(hit, b.dmg); c4dlPop(hit.x, hit.y, 22, 74); shake(2.5); }
+    else if ((b.life -= dt) <= 0 || solidAt(b.x, b.y)) { b.life = 0; c4dlPop(b.x, b.y, Math.min(22, b.z), 56); } }
   C4DL.b = C4DL.b.filter(b => b.life > 0);
   for (const s of C4DL.sig) { const k0 = s.t; s.t += dt;
     if (k0 < s.d && s.t >= s.d) { fx('fx_c4dl_beam', s.x, s.y, { z: 0, size: s.R * 128, quiet: true }); try { sfx('magic'); } catch (_) { } }
