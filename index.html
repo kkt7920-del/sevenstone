@@ -20934,9 +20934,12 @@ function hhBurst(m) {
 /* ---- 참고 영상식 타격: 몸이 공중으로 튕겨 날아가 구르고, 먼지 구름·흙 파편·땅의 균열이 남는다 (피 효과는 넣지 않음) ---- */
 const HHD = { dust: [], marks: [], burstN: 0 };
 function hhLaunch(m, ox, oy, power, delay) {
-  const dx = m.x - ox, dy = m.y - oy, l = Math.hypot(dx, dy) || 1, big = (m.def.r || .5) > .8 || (m.def.scale || 1) > 1.7;
-  const sp = (1.6 + power * 1.5) * (big ? .5 : 1), h = (22 + power * 20) * (big ? .45 : 1);
-  m.fly = { t: -(delay || 0), d: .38 + power * .09, h, vx: dx / l * sp, vy: dy / l * sp, rot: (rnd() < .5 ? -1 : 1) * (m.alive ? .5 + power * .35 : 1.25 + rnd() * .25), dead: !m.alive, power };
+  let dx = m.x - ox, dy = m.y - oy; const l0 = Math.hypot(dx, dy) || 1; dx /= l0; dy /= l0;
+  const sp = (rnd() - .5) * .62, cs = Math.cos(sp), sn = Math.sin(sp); [dx, dy] = [dx * cs - dy * sn, dx * sn + dy * cs];   // a little spread, never all the same way
+  const big = (m.def.r || .5) > .8 || (m.def.scale || 1) > 1.7, pw = power * (.82 + rnd() * .36);
+  const dist = (.9 + pw * .75) * (big ? .5 : 1), h = (20 + pw * 18) * (big ? .45 : 1);
+  m.fly = { t: -(delay || 0) - rnd() * .04, d: .34 + pw * .08, h, x0: m.x, y0: m.y, ex: dx * dist, ey: dy * dist, ox, oy, dead: !m.alive, power: pw, hop: 0,
+    lean: (dx - dy >= 0 ? 1 : -1) * (m.alive ? .14 + pw * .06 : .22) };
   m.kx = m.ky = 0;
 }
 function hhDust(x, y, n, s = 1, col = '226,214,192') { for (let i = 0; i < n; i++) HHD.dust.push({ x: x + (rnd() - .5) * .7 * s, y: y + (rnd() - .5) * .7 * s, z: rnd() * 12, r: (14 + rnd() * 18) * s, vz: 10 + rnd() * 22, vx: (rnd() - .5) * .9, vy: (rnd() - .5) * .9, t: 0, d: .7 + rnd() * .7, col }); }
@@ -20951,15 +20954,28 @@ function hhMark(x, y, r) { HHD.marks.push({ k: 'crack', x, y, r, t: 0, d: 2.6, s
         hhLaunch(m, left ? ox : P.x, left ? oy : P.y, left ? 2.3 : 1.4, left ? Math.min(.45, left) : 0); m.hhUntil = 0;
         if (!left) { hhDust(m.x, m.y, 3, .8); hhDebris(m.x, m.y, 10, 5); } } } catch (e) { }
     return r; }; }
+function hhDieSheet(m) { const k = 'mon_' + (m.def.spr || m.type); return !!(A8[k + '_die_S'] || A8[k + '_die_SE']); }
 function hhFly(m, dt) {
-  const f = m.fly; f.t += dt; if (!m.alive) m.dead = 0; if (f.t >= 0) m.flash = Math.max(0, (m.flash || 0) - dt);
-  if (f.t < 0) return;   // a corpse still held: it flies when the skill's motion ends
+  const f = m.fly; f.t += dt; if (f.t >= 0) m.flash = Math.max(0, (m.flash || 0) - dt);
+  if (!m.alive) { if (f.t < 0) m.dead = 0; else m.dead = Math.min((m.def.deadT || .6) * .7, (m.dead || 0) + dt * 1.15); }   // the death motion plays while the body is in the air; it fades only after it lands
+  if (f.t < 0) return;   // still held: it flies when the skill's motion ends
   if (!f.go) { f.go = 1; if (f.dead) { const col = hhCol(); fx('fx_hit', m.x, m.y, { z: 40, size: 90, silent: true, quiet: true }); hhDust(m.x, m.y, 5, 1); hhDebris(m.x, m.y, 20, 8); hhRing(m.x, m.y, 1.1, col); HHD.burstN++; } }
-  const p = Math.min(1, f.t / f.d), nx = m.x + f.vx * dt, ny = m.y + f.vy * dt;
-  if (canStand(nx, ny, true)) { m.x = nx; m.y = ny; } else { f.vx *= -.35; f.vy *= -.35; }
-  m.flyZ = 4 * f.h * p * (1 - p); m.flyR = f.rot * Math.min(1, p * 1.2);
-  if (p >= 1) { m.fly = null; m.flyZ = 0; hhDust(m.x, m.y, 4, .8); hhDebris(m.x, m.y, 2, 4);
-    if (m.alive) { m.flyR = 0; m.stun = Math.max(m.stun || 0, .25); m.kx = f.vx * .35; m.ky = f.vy * .35; } else { m.lie = f.rot; m.flyR = 0; } }
+  // face the one who struck it, flying backward
+  const fx0 = f.ox - m.x, fy0 = f.oy - m.y; m.sdx = fx0 - fy0; m.sdy = (fx0 + fy0) * .5; m.skx = m.sdx; m.sky = m.sdy; m.face = m.sdx < 0 ? -1 : 1;
+  if (!f.hop) {
+    const p = Math.min(1, f.t / f.d), e = 1 - Math.pow(1 - p, 2.2);   // fast off the ground, slowing as it comes down
+    const nx = f.x0 + f.ex * e, ny = f.y0 + f.ey * e;
+    if (canStand(nx, ny, true)) { m.x = nx; m.y = ny; } else { f.ex *= .4; f.ey *= .4; f.x0 = m.x - f.ex * e; f.y0 = m.y - f.ey * e; }
+    m.flyZ = 4 * f.h * p * (1 - p); m.flyR = f.lean * Math.sin(Math.min(1, p * 1.4) * Math.PI / 2) * (hhDieSheet(m) ? .5 : 1);
+    m.flySq = p < .18 ? 1 + .12 * (1 - p / .18) : 1;   // stretched as it leaves the ground
+    if (p >= 1) { f.hop = 1; f.t2 = 0; f.x0 = m.x; f.y0 = m.y; m.flySq = .82; hhDust(m.x, m.y, 4, .8); hhDebris(m.x, m.y, 2, 4); shake(1.2); }
+  } else {   // one small bounce and a skid
+    f.t2 += dt; const q = Math.min(1, f.t2 / .2), ex = f.ex * .18, ey = f.ey * .18, nx = f.x0 + ex * q, ny = f.y0 + ey * q;
+    if (canStand(nx, ny, true)) { m.x = nx; m.y = ny; }
+    m.flyZ = 4 * f.h * .14 * q * (1 - q); m.flySq = q < .3 ? .82 + q / .3 * .18 : 1; if (rnd() < .3) hhDust(m.x, m.y, 1, .5);
+    if (q >= 1) { m.fly = null; m.flyZ = 0; m.flySq = 1;
+      if (m.alive) { m.flyR = 0; m.stun = Math.max(m.stun || 0, .2); } else { m.lie = hhDieSheet(m) ? 0 : f.lean * 2.6; m.flyR = 0; } }
+  }
 }
 // held: no walking, no swinging, no pushing; the push waits for the burst
 { const ui = updMonsterInner; updMonsterInner = function (m, dt) {
@@ -20970,16 +20986,18 @@ function hhFly(m, dt) {
       else { m.hhUntil = 0; hhBurst(m); }
     }
     return ui.apply(this, arguments); }; }
-// the look: a white pulse and a fine tremble while held, a quick swell at the burst, the body thrown through the air and lying where it fell
+// the look: a white pulse and a fine tremble while held, a quick swell at the burst, the body thrown through the air (its shadow stays on the ground)
 { const d0 = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
-    const held = (m.hhUntil && time < m.hhUntil && m.alive) || (m.fly && m.fly.t < 0), pop = m.hhPop ? (time - m.hhPop) / .16 : 9, z = m.flyZ || 0, rot = m.flyR || (m.alive ? 0 : m.lie || 0);
-    if (!held && pop >= 1 && !z && !rot) return d0.apply(this, arguments);
-    c.save();
+    const held = (m.hhUntil && time < m.hhUntil && m.alive) || (m.fly && m.fly.t < 0), pop = m.hhPop ? (time - m.hhPop) / .16 : 9, z = m.flyZ || 0, sq = m.flySq || 1, rot = m.flyR || (m.alive ? 0 : m.lie || 0);
+    if (!held && pop >= 1 && !z && !rot && sq === 1) return d0.apply(this, arguments);
+    c.save(); let sh0 = null;
     if (held) { x += Math.sin(time * 95 + m.seed * 7) * 1.6; y += Math.cos(time * 80 + m.seed * 5) * .8; fl = fl || Math.sin(time * 40) > -.2; }
     else if (pop < 1) { const s = 1 + .14 * Math.sin(pop * Math.PI); c.translate(x, y); c.scale(s, 2 - s); c.translate(-x, -y); }
-    if (z || rot) { c.translate(x, y - z); c.rotate(rot); c.translate(-x, -y); }
+    if (z > .5) { const r = Math.max(10, m.def.r * 26) * Math.max(.45, 1 - z / 120); c.save(); c.globalAlpha = Math.max(.35, 1 - z / 90); shadow(c, x, y, r); c.restore(); sh0 = shadow; shadow = () => { }; }
+    if (m.fly && m.fly.t >= 0) c.globalAlpha = 1;   // a dead body stays solid while it flies
+    if (z || rot || sq !== 1) { c.translate(x, y - z); c.rotate(rot); c.scale(1 / Math.sqrt(sq), sq); c.translate(-x, -y); }
     if (!m.alive && !held) fl = false;
-    try { return d0.call(this, c, m, x, y, ld, fl); } finally { c.restore(); } }; }
+    try { return d0.call(this, c, m, x, y, ld, fl); } finally { if (sh0) shadow = sh0; c.restore(); } }; }
 // dust above everything, cracks and rings on the ground
 { const t0 = window.btTop; window.btTop = c => { if (t0) t0(c); try {
     for (const d of HHD.dust) { const k = d.t / d.d, x = isoX(d.x + d.vx * d.t, d.y + d.vy * d.t), y = isoY(d.x + d.vx * d.t, d.y + d.vy * d.t) - d.z - d.vz * d.t, r = d.r * (1 + k * 1.1), al = (1 - k) * (1 - k) * .7;
