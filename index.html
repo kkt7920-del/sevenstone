@@ -20884,6 +20884,68 @@ function csAltar2() {
     if (zoneId === 'c1throne' && id !== 'c1throne' && Q.btLast && !Q.cs1b && !CS.on && P.alive && !BL.m) { const self = this, args = arguments; csBelPurify(() => travel.apply(self, args)); return; }
     return tv.apply(this, arguments); }; }
 
+/* ===== 스킬 타격감: 맞은 몬스터가 잠깐 멈췄다가, 스킬 동작이 끝나는 순간 터져 나간다 (2026-12-16) =====
+   스킬(기본 공격이 아닌 동작)로 몬스터를 때리면 그 몬스터는 그 자리에 붙잡힌다: 하얗게 번쩍이며 잘게 떨고, 밀려나지 않는다.
+   붙잡는 시간은 그 스킬 동작이 끝날 때까지(스킬마다 다름). 동작이 끝나는 순간 한꺼번에 터진다:
+   부푸는 몸, 터지는 불꽃과 파편, 짧은 흔들림, 그리고 그동안 받은 밀치기(없으면 플레이어 반대쪽으로)를 한 번에 받는다.
+   - 한 번에 붙잡는 시간은 길어야 0.7초(긴 회전 스킬에서도 굳어 버리지 않게)
+   - 보스는 0.12초만 멈추고 밀려나지 않는다(보스전 흐름 유지) · 지속 피해(독·화상)와 동료의 공격은 붙잡지 않는다 */
+const HHX = { cap: .7, boss: .12, minHold: .1 };
+// when a skill is used, remember when its motion ends (the class's own sheet for that skill, or the swing)
+function hhSkillLeft() { return P && P.hhEnd && time < P.hhEnd ? P.hhEnd - time : 0; }
+{ const us = useSkill; useSkill = function (i) {
+    const cd0 = P.skillCd && P.skillCd[i], r = us.apply(this, arguments);
+    try { const sk = curForm().s[i];
+      if (sk && !sk.tog && P.skillCd && P.skillCd[i] > 0 && P.skillCd[i] !== cd0) {   // it really went off
+        const k = `char_${P.cls}_${P.form || 0}_${P.skA || 'atk'}_SE`, d = A8[k] ? skDur(k) : .55;
+        P.hhEnd = time + Math.max(.25, d - (P.skT && P.skT < 5 ? P.skT : 0)); } } catch (e) { }
+    return r; }; }
+{ const dm = dmgMonster; dmgMonster = function (m, base, o = {}) {
+    const was = m && m.alive, r = dm.apply(this, arguments);
+    try {
+      if (!was || !m.alive || o.dot || o.ally || m.csLock || (window.CS && CS.on)) return r;
+      const left = hhSkillLeft(); if (!left) return r;
+      const boss = m.def.boss || m.def.sb, now = time;
+      if (boss) { m.hhUntil = Math.max(m.hhUntil || 0, now + HHX.boss); m.hhBoss = 1; return r; }
+      if (!m.hhStart || now > (m.hhUntil || 0)) { m.hhStart = now; m.hhK = null; m.hhHits = 0; }
+      m.hhUntil = Math.min(m.hhStart + HHX.cap, Math.max(m.hhUntil || 0, now + Math.max(HHX.minHold, left)));
+      m.hhHits++; m.hhOx = P.x; m.hhOy = P.y; m.hhBoss = 0;
+    } catch (e) { }
+    return r; }; }
+function hhBurst(m) {
+  m.hhStart = 0; m.hhPop = time;
+  if (m.hhBoss) { m.hhBoss = 0; return; }
+  let kx = 0, ky = 0;
+  if (m.hhK && Math.hypot(m.hhK[0], m.hhK[1]) > .5) { kx = m.hhK[0]; ky = m.hhK[1]; }   // a pull or a push the skill gave: it lands now
+  else { const dx = m.x - (m.hhOx ?? P.x), dy = m.y - (m.hhOy ?? P.y), l = Math.hypot(dx, dy) || 1, f = Math.min(6.5, 2.6 + (m.hhHits || 1) * .7); kx = dx / l * f; ky = dy / l * f; }
+  m.hhK = null;
+  if (m.alive) { m.kx = kx; m.ky = ky; m.flash = Math.max(m.flash || 0, .1); }
+  try {
+    const z = Math.min(70, (m.def.h || 90) * .45);
+    fx('fx_hit', m.x, m.y, { z, size: 70 + Math.min(4, m.hhHits || 1) * 14, silent: true, quiet: true });
+    if (parts.length < 480) for (let i = 0; i < 9; i++) { const a = rnd() * TAU, sp = 1.4 + rnd() * 2.6;
+      particle({ x: m.x, y: m.y, z: z * .8 + rnd() * 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6, vz: 60 + rnd() * 110, grav: 260, life: .3 + rnd() * .3, size: 1.8 + rnd() * 2.2, color: 'rgb(255,226,170)', glow: true, streak: true }); }
+    shake(Math.min(5, 2 + (m.hhHits || 1) * .5)); sfx('hit', 1);
+  } catch (e) { }
+  m.hhHits = 0;
+}
+// held: no walking, no swinging, no pushing; the push waits for the burst
+{ const ui = updMonsterInner; updMonsterInner = function (m, dt) {
+    if (m.hhUntil) {
+      if (time < m.hhUntil) { if (Math.abs(m.kx || 0) + Math.abs(m.ky || 0) > .3) m.hhK = [m.kx, m.ky]; m.kx = m.ky = 0;
+        if (!m.hhBoss) { m.atk = Math.max(m.atk || 0, .25); return; } }
+      else { m.hhUntil = 0; hhBurst(m); }
+    }
+    return ui.apply(this, arguments); }; }
+// the look: a white pulse and a fine tremble while held, a quick swell at the burst
+{ const d0 = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
+    const held = m.hhUntil && time < m.hhUntil && m.alive, pop = m.hhPop ? (time - m.hhPop) / .16 : 9;
+    if (!held && pop >= 1) return d0.apply(this, arguments);
+    c.save();
+    if (held) { x += Math.sin(time * 95 + m.seed * 7) * 1.6; y += Math.cos(time * 80 + m.seed * 5) * .8; fl = fl || Math.sin(time * 40) > -.2; }
+    else { const s = 1 + .14 * Math.sin(pop * Math.PI); c.translate(x, y); c.scale(s, 2 - s); c.translate(-x, -y); }
+    try { return d0.call(this, c, m, x, y, ld, fl); } finally { c.restore(); } }; }
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
