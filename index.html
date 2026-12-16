@@ -19830,7 +19830,7 @@ setTimeout(() => {
       ch: [{ label: '금을 바치고 고개를 숙인다', reply: `<p>금을 내려놓자 상의 이마가 잠시 밝아진다. 사람들이 "빛이 그대를 받으셨다!" 하고 외친다. 그러나 당신 마음은 조금도 밝아지지 않는다.</p>` },
            { label: '고개를 숙이지 않는다', reply: `<p>등 뒤에서 수군거림이 들린다. "빛을 흐리는 자다." 경비병 하나가 당신 얼굴을 오래 바라본다.</p>` }] },
     { t: 'talk', npc: 'c4michal', zone: T, title: '대장장이의 딸 미갈의 이야기 듣기', hint: '바못 · 우상의 광장 동쪽',
-      d: `<p>(소녀가 당신 소매를 잡고 광장 구석으로 끈다.) 아까 고개를 안 숙이셨죠? 봤어요.</p><p>우리 아버지는 대장장이예요. 우상에 입힐 금을 녹이다가 "저 상은 그냥 금이야"라고 한마디 했어요. 다음 날 아침 경비병들이 왔어요. <b>빛을 흐린 죄</b>래요.</p><p>아버지는 끌려가면서 황금 밀밭의 공물 창고를 보라고 외쳤어요. 거기 뭔가 있대요.</p>`,
+      d: `<p>(소녀가 눈물을 훔치며 당신 소매를 잡고 광장 구석으로 끈다.) 방금… 보셨죠. 우리 아버지예요. 아까 고개를 안 숙이셨죠? 아버지도 그걸 봤어요.</p><p>아버지는 대장장이예요. 우상에 입힐 금을 녹이다가 "저 상은 그냥 금이야"라고 한마디 했어요. 그 한마디로 <b>빛을 흐린 죄</b>래요.</p><p>아버지가 끌려가면서 외치는 거 들으셨죠? 황금 밀밭의 공물 창고를 보라고요. 거기 뭔가 있대요.</p>`,
       done: () => { Q.stage = 14; $('quest').dataset.sig = ''; persist(); toast('임무: 황금 밀밭의 공물 창고 살펴보기', 'gold'); } }
   ];
   STORY[14] = [
@@ -20259,7 +20259,9 @@ function egZ(m) { return m.egZ ?? 44; }
   else if (e.st === 'down') { const q = Math.min(1, e.t / .55); m.egZ = EG.HI + (EG.LO - EG.HI) * q * q; const a = Math.atan2(m.y - P.y, m.x - P.x); go(P.x + Math.cos(a) * .75, P.y + Math.sin(a) * .75, m.def.spd * 3.2);   // 내리꽂듯 내려온다
     if (q >= 1) { e.st = 'peck'; e.t = 0; m.lunge = .2; m.actT = 0; m.flyAtk = time; try { sfx('swing'); } catch (_) { } } }
   else if (e.st === 'peck') { m.egZ = EG.LO; if (e.t >= .28 && !e.hit) { e.hit = 1; if (dxy(m.x, m.y, P.x, P.y) < 1.35) { hurtPlayer(m.dmg * 1.2, m); sparks(P.x, P.y, '#e8d8b0', 6, 40); } }   // 부리로 쪼기
-    if (e.t > 1.05) { e.st = 'up'; e.t = 0; e.hit = 0; e.sky = 2.2 + rnd() * 2; e.a = Math.atan2(m.y - P.y, m.x - P.x); e.dir = rnd() < .5 ? 1 : -1; } }
+    if (e.t > 1.05) { try { hhDust(m.x, m.y, 5, 1.1); hhRing(m.x, m.y, 1.1, '235,225,200'); } catch (_) { }   // 날아오르는 날개바람
+      for (let i = 0; i < 6; i++) { const a = rnd() * TAU; particle({ x: m.x, y: m.y, z: 20 + rnd() * 20, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4, vz: 80 + rnd() * 60, grav: 60, life: .8 + rnd() * .5, size: 2.5 + rnd() * 1.5, color: rnd() < .5 ? '#6a4a2a' : '#c8a070' }); }   // 깃털
+      e.st = 'up'; e.t = 0; e.hit = 0; e.sky = 2.2 + rnd() * 2; e.a = Math.atan2(m.y - P.y, m.x - P.x); e.dir = rnd() < .5 ? 1 : -1; } }
   m.atk = 9;   // 원래의 땅 공격은 쓰지 않는다
 }; }
 // 높이 떠 있으면 근접 공격은 닿지 않는다 (화살·마법 같은 원거리 공격은 맞는다)
@@ -20275,11 +20277,31 @@ function egRanged(m, o) {
   return dmg.apply(this, arguments); }; }
 { const dm = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
   if (!(m && m.def && m.def.flyer)) return dm.apply(this, arguments);
-  const z = egZ(m) + (m.alive ? Math.sin(time * 5 + (m.x + m.y) * 3) * 3 : 0), hi = Math.min(1, z / EG.HI);
-  c.save(); c.globalAlpha *= Math.max(.18, .5 - hi * .3); shadow(c, x, y, 16 * (1 - hi * .45)); c.restore();
+  const z = egZ(m) + (m.alive ? Math.sin(time * 5 + (m.x + m.y) * 3) * 3 : 0), hi = Math.min(1, Math.max(0, z / EG.HI));
+  // 땅에 남는 그림자: 낮을수록 크고 진하며, 높이 오를수록 작고 옅어진다 (몸과 그림자가 벌어지며 '떠 있다'는 느낌)
   const sh0 = shadow; shadow = () => { };
-  c.save(); if (hi > .3) { const k = 1 - (hi - .3) * .18; c.translate(x, y - z); c.scale(k, k); c.translate(-x, -(y - z)); }   // 높이 있을수록 조금 작게
+  c.save(); { const k = 1 - hi * .3; c.translate(x, y - z); c.scale(k, k); c.translate(-x, -(y - z)); }   // 높이 오를수록 작게 (멀어진다)
   try { return dm.call(this, c, m, x, y - z, ld, fl); } finally { shadow = sh0; c.restore(); } }; }
+
+// 독수리 그림자는 땅 층에 그린다 (나무·소품에 가려지지 않게): 낮으면 크고 진하게, 높이 오를수록 작고 옅게
+{ const g0 = window.btGround; window.btGround = c => { if (g0) g0(c); try {
+  for (const m of monsters) { if (!m.def || !m.def.flyer || (!m.alive && (m.dead || 0) > .5)) continue;
+    const x = isoX(m.x, m.y), y = isoY(m.x, m.y), hi = Math.min(1, Math.max(0, egZ(m) / EG.HI)), rx = 34 * (1 - hi * .3), ry = rx * .45, al = .78 - hi * .22;
+    const g = c.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(8,6,4,${al})`); g.addColorStop(.55, `rgba(8,6,4,${al * .65})`); g.addColorStop(1, 'rgba(8,6,4,0)');
+    c.save(); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); c.restore(); }
+} catch (e) { if (!window.__egErr) { window.__egErr = 1; console.error('egShadow', e); } } }; }
+
+// 오르내릴 때 몸 아래로 바람줄기 (위로 솟는다 / 내리꽂는다는 느낌)
+{ const t0 = window.btTop; window.btTop = c => { if (t0) t0(c); try {
+  for (const m of monsters) { if (!m.alive || !m.def || !m.def.flyer || !m.eg) continue; const e = m.eg, z = egZ(m);
+    const k = e.st === 'down' ? 1 : (e.st === 'up' && z < EG.HI - 25 ? Math.min(1, (EG.HI - z) / 60) : 0); if (k <= 0) continue;
+    const x = isoX(m.x, m.y), y = isoY(m.x, m.y) - z, L = 40 + 30 * k, dir = e.st === 'down' ? -1 : 1;   // 오를 땐 아래로, 내릴 땐 위로 꼬리
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) { const ox = i * 9, y0 = y - 18 + Math.abs(i) * 6, y1 = y0 + dir * L * (1 - Math.abs(i) * .18);
+      const g = c.createLinearGradient(x + ox, y0, x + ox, y1); g.addColorStop(0, `rgba(235,230,215,${.35 * k})`); g.addColorStop(1, 'rgba(235,230,215,0)');
+      c.strokeStyle = g; c.lineWidth = 2.2 - Math.abs(i) * .4; c.beginPath(); c.moveTo(x + ox, y0); c.lineTo(x + ox, y1); c.stroke(); }
+    c.restore(); }
+} catch (e) { } }; }
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
@@ -20839,12 +20861,16 @@ function csCamFollow(a) { CS.cam = null; CS.follow = a; }
 // a person (or a monster's look) standing in the scene; drawn like an NPC, with walk and talk
 function csActor(o) {
   const a = Object.assign({ anim: 'idle', fx: 1, ne: 0, scale: 1, alpha: 1, spd: 1.6, csA: 1, name: '', t0: time, seed: rnd() * 9 }, o);
-  a.spr = a.base; if (!a.mon && !a.hide) { ZONE.npcs = ZONE.npcs || []; ZONE.npcs.push(a); }
+  a.spr = a.base; if (!a.mon && !a.hide) csNpcAdd(a);
   CS.act.push(a); return a;
 }
 // a real monster taken over by the scene (its AI waits until the scene ends)
 function csMon(m) { m.csLock = 1; m.aggro = false; m.target = null; return csActor({ mon: m, x: m.x, y: m.y, hide: 1, spd: (m.def.spd || 1.4) }); }
-function csDrop(a) { CS.act = CS.act.filter(x => x !== a); if (ZONE.npcs) ZONE.npcs = ZONE.npcs.filter(x => x !== a); if (a.mon) a.mon.csLock = 0; }
+// 마을처럼 NPC 목록이 읽기 전용(게터)인 곳에서도 장면 배우를 끼워 넣는다
+function csNpcFix() { const d = Object.getOwnPropertyDescriptor(ZONE, 'npcs'); if (d && d.get && !d.set && !d.get.csx) { const g = d.get, get = () => g().concat(ZONE.__csx || []); get.csx = 1;
+  Object.defineProperty(ZONE, 'npcs', { configurable: true, get, set: v => { ZONE.__csx = (v || []).filter(x => x.csA); } }); } }
+function csNpcAdd(a) { csNpcFix(); const d = Object.getOwnPropertyDescriptor(ZONE, 'npcs'); if (d && d.get) (ZONE.__csx = ZONE.__csx || []).push(a); else { ZONE.npcs = ZONE.npcs || []; ZONE.npcs.push(a); } }
+function csDrop(a) { CS.act = CS.act.filter(x => x !== a); if (ZONE.__csx) ZONE.__csx = ZONE.__csx.filter(x => x !== a); else if (ZONE.npcs) ZONE.npcs = ZONE.npcs.filter(x => x !== a); if (a.mon) a.mon.csLock = 0; }
 function csFaceTo(a, x, y) { const dx = x - a.x, dy = y - a.y, sx = dx - dy, sy = dx + dy; if (Math.abs(sx) > .01) a.fx = sx < 0 ? -1 : 1; a.ne = sy < -.05 ? 1 : 0;
   if (a.mon) { a.mon.sdx = sx; a.mon.sdy = sy * .5; a.mon.face = a.fx; } }
 function csWalk(a, pts, spd) { a.path = pts.map(p => ({ x: p[0], y: p[1] })); if (spd) a.spd = spd; }
@@ -21057,6 +21083,63 @@ function csAltar2() {
     if (zoneId === 'c1throne' && id !== 'c1throne' && Q.btLast && !Q.cs1b && !CS.on && P.alive && !BL.m) { const self = this, args = arguments; csBelPurify(() => travel.apply(self, args)); return; }
     return tv.apply(this, arguments); }; }
 
+/* ===== 4장 · 우상의 광장: 신전 경비병들이 대장장이 요압을 끌고 간다 (황금 상 앞에 선 뒤, 미갈을 만나기 전 한 번) ===== */
+const C4J_READY = false;   // 요압 전용 몸이 준비되면 켠다
+function csJoab4() {
+  const T = C4_TOWN; if (zoneId !== T) return;
+  let J, G = [], crowd = [], M = null;
+  const path = [[57.6, 70.6], [61, 69.2], [64.4, 68.2], [66.6, 67.6], [70.6, 66.4], [74, 63.4]];
+  const off = (p, dx, dy) => p.map(([x, y]) => [x + dx, y + dy]);
+  csRun('c4joab', async () => {
+    P.x = 64.2; P.y = 63.6; csLockPlayer(61, 69);
+    M = (ZONE.npcs || []).find(n => n.id === 'c4michal' || n.name === '대장장이의 딸 미갈');
+    J = csActor({ base: 'mon_tp', x: path[0][0], y: path[0][1], spd: .95, scale: 1.02, tints: [['#3a2a1a', .15]] });
+    G.push(csActor({ base: 'mon_d4', x: path[0][0] - .9, y: path[0][1] + .9, spd: .95 }));   // 앞장선 경비병
+    G.push(csActor({ base: 'mon_d4', x: path[0][0] + .35, y: path[0][1] + .75, spd: .95 }));
+    G.push(csActor({ base: 'mon_d4', x: path[0][0] - .45, y: path[0][1] - .7, spd: .95 }));
+    for (const [x, y, b] of [[61.2, 60.6, 'mon_r4'], [62.6, 59.4, 'mon_b4'], [66.8, 60.2, 'mon_r4'], [59.4, 63.8, 'mon_r4'], [68.6, 61.4, 'mon_b4']]) { const c = csActor({ base: b, x, y }); csFaceTo(c, 63, 66); crowd.push(c); }
+    csCamTo(61.5, 68, .1); await csWait(.6);
+    const go = (sp) => { csWalk(J, path.slice(1).map(p => [p[0], p[1]]), sp); csWalk(G[0], off(path.slice(1), .55, -.75), sp); csWalk(G[1], off(path.slice(1), .35, .75), sp); csWalk(G[2], off(path.slice(1), -.45, -.7), sp); };
+    // 길을 비켜라
+    go(.95); csCamFollow(J);
+    csSay(G[0], '신전 경비병', '길을 비켜라! 빛을 흐린 자가 지나간다!', 2.6); await csWait(2.7);
+    csSay(J, '대장장이 요압', '놓아라! 저건 그냥 금이란 말이다!', 2.8); await csWait(2.2);
+    csBubble(crowd[0], '빛을 흐리는 자다…', 1.8); later(.5, () => { if (CS.on) csBubble(crowd[3], '쉿, 눈 마주치지 마.', 1.8); }); later(1, () => { if (CS.on) csBubble(crowd[2], '불쌍하게도…', 1.6); });
+    await csUntil(() => J.path && J.path.length <= 2, 9);
+    // 미갈이 뛰쳐나온다
+    for (const a of [J, ...G]) { a.kp = a.path; a.path = null; a.anim = 'idle'; }
+    if (M) { csFaceTo(M, J.x, J.y); csCamTo((J.x + M.x) / 2, (J.y + M.y) / 2, .6); }
+    csSay(M || J, '대장장이의 딸 미갈', '아빠!! 아빠!', 2.2); if (M) csBubble(M, '아빠!!', 1.8, 1); await csWait(2.2);
+    if (M) { csFaceTo(J, M.x, M.y); csFaceTo(G[1], M.x, M.y); }
+    csSay(J, '대장장이 요압', '미갈, 오지 마라! 집에 가 있거라.', 2.6); await csWait(2.7);
+    if (M) csWalk(G[1], [[G[1].x + (M.x - G[1].x) * .35, G[1].y + (M.y - G[1].y) * .35]], 1.6);
+    csSay(G[1], '신전 경비병', '물러서라, 아이야. 너도 함께 가고 싶으냐?', 3); await csWait(3.1);
+    // 요압이 가디언을 본다
+    csFaceTo(J, P.x, P.y); csCamTo((J.x + P.x) / 2, (J.y + P.y) / 2, .7); await csWait(.5);
+    csSay(J, '대장장이 요압', '거기 당신! 아까 고개를 숙이지 않던 사람…', 2.8); await csWait(2.9);
+    csSay(J, '대장장이 요압', '황금 밀밭의 공물 창고를 보시오! 거기 다 있소!', 3.2); csBubble(J, '공물 창고를 보시오!', 2.2, 1); await csWait(3.3);
+    csFaceTo(G[0], J.x, J.y); csSay(G[0], '신전 경비병', '입 다물어라. 공방에서 평생 금이나 녹이게 될 거다.', 3.2); await csWait(2.4);
+    // 끌려간다
+    for (const a of [J, ...G]) { a.path = a.kp; a.spd = 1.2; }
+    csCamFollow(J); await csUntil(() => !J.path || J.path.length <= 1, 6);
+    for (const a of [J, ...G]) a.fade = -1.4;
+    if (M) { csCamTo(M.x, M.y, .8); csBubble(M, '…아빠.', 2.2); }
+    await csWait(1.6);
+    csCamTo(P.x, P.y, .8); csCap('', '울고 있는 미갈에게 이야기를 들어 보세요'); await csWait(1.8);
+  }, () => {
+    Q.cs4j = 1; persist();
+    for (const a of [J, ...G, ...crowd]) if (a) csDrop(a);
+  });
+}
+{ let acc = 0; const u0 = update; update = function (dt) { u0.apply(this, arguments); try {
+  if ((acc += dt) < .5) return; acc = 0;
+  if (C4J_READY && Q && !Q.cs4j && !CS.on && !CS.pend && zoneId === C4_TOWN && Q.stage === 13 && P.alive) { const s = storyCur(); if (s && s.t === 'talk' && s.npc === 'c4michal') CS.pend = { z: C4_TOWN, t: .8, fn: () => { if (!Q.cs4j) csJoab4(); } }; }
+} catch (e) { } }; }
+
+// 장면 중에는 NPC 이름판·느낌표를 가린다 (화면을 장면에 집중)
+{ const sp = signPlate; signPlate = function () { if (CS.on) return; return sp.apply(this, arguments); }; }
+{ const mk = marker; marker = function () { if (CS.on) return; return mk.apply(this, arguments); }; }
+
 /* ===== 스킬 타격감: 맞은 몬스터가 잠깐 멈췄다가, 스킬 동작이 끝나는 순간 터져 나간다 (2026-12-16) =====
    스킬(기본 공격이 아닌 동작)로 몬스터를 때리면 그 몬스터는 그 자리에 붙잡힌다: 하얗게 번쩍이며 잘게 떨고, 밀려나지 않는다.
    붙잡는 시간은 그 스킬 동작이 끝날 때까지(스킬마다 다름). 동작이 끝나는 순간 한꺼번에 터진다:
@@ -21076,7 +21159,7 @@ function hhSkillLeft() { return P && P.hhEnd && time < P.hhEnd ? P.hhEnd - time 
 { const dm = dmgMonster; dmgMonster = function (m, base, o = {}) {
     const was = m && m.alive, r = dm.apply(this, arguments);
     try {
-      if (!was || !m.alive || o.dot || o.ally || m.csLock || (window.CS && CS.on)) return r;
+      if (!was || !m.alive || o.dot || o.ally || m.csLock || (typeof CS !== 'undefined' && CS.on)) return r;
       const left = hhSkillLeft(); if (!left) return r;
       const boss = m.def.boss || m.def.sb, now = time;
       if (boss) { m.hhUntil = Math.max(m.hhUntil || 0, now + HHX.boss); m.hhBoss = 1; return r; }
@@ -21122,7 +21205,7 @@ function hhRing(x, y, r, col) { HHD.marks.push({ k: 'ring', x, y, r, t: 0, d: .3
 function hhMark(x, y, r) { HHD.marks.push({ k: 'crack', x, y, r, t: 0, d: 2.6, seed: rnd() * 99 }); }
 // a corpse thrown by the killing blow: held with the others until the skill's motion ends, then flung
 { const k0 = kill; kill = function (m) { const was = m && m.alive, r = k0.apply(this, arguments);
-    try { if (was && !m.alive && !m.def.boss && !m.def.sb && !m.tamed && !m.fly && P.alive && !(window.CS && CS.on) && dxy(m.x, m.y, P.x, P.y) < 14) {
+    try { if (was && !m.alive && !m.def.boss && !m.def.sb && !m.tamed && !m.fly && P.alive && !(typeof CS !== 'undefined' && CS.on) && dxy(m.x, m.y, P.x, P.y) < 14) {
         const left = hhSkillLeft(), ox = m.hhOx ?? P.x, oy = m.hhOy ?? P.y;
         hhLaunch(m, left ? ox : P.x, left ? oy : P.y, left ? 2.3 : 1.4, left ? Math.min(.45, left) : 0); m.hhUntil = 0;
         if (!left) { hhDust(m.x, m.y, 3, .8); hhDebris(m.x, m.y, 10, 5); } } } catch (e) { }
