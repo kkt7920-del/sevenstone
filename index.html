@@ -20243,16 +20243,43 @@ if (MT.c4statue) Object.assign(MT.c4statue, { slam: true, range: 1.6, cd: 2.2 })
     if (P.alive && dxy(m.x, m.y, P.x, P.y) < R) hurtPlayer(m.dmg * 1.3, m);
     for (const a of allies) if (a.solid && !a.dead && dxy(m.x, m.y, a.x, a.y) < R) hurtAlly(a, m.dmg); }); }; }
 
-/* ---------- 고원 독수리 · 공중에 떠서 날갯짓하고, 공격할 때 내리꽂고, 죽으면 땅으로 떨어진다 ---------- */
-{ const ma = monsterAttack; monsterAttack = function (m, T) { if (m && m.def && m.def.flyer) m.flyAtk = time; return ma.apply(this, arguments); }; }
+/* ---------- 고원 독수리 · 하늘 높이 빙빙 돌다가 → 내려와 부리로 쪼고 → 다시 올라간다. 높이 있을 때는 공격이 닿지 않는다 ---------- */
+const EG = { HI: 150, LO: 18 };
+function egZ(m) { return m.egZ ?? 44; }
+{ const um = updMonsterInner; updMonsterInner = function (m, dt) {
+  if (!(m && m.def && m.def.flyer)) return um.apply(this, arguments);
+  if (!m.alive) { m.egZ = Math.max(0, egZ(m) - dt * 260); return um.apply(this, arguments); }   // 떨어진다
+  if (m.fly || m.csLock || !m.aggro || !P.alive || paused()) { const r = um.apply(this, arguments); if (!m.fly) m.egZ = egZ(m) + (Math.min(egZ(m), 60) - egZ(m)) * Math.min(1, dt * 2); return r; }
+  if (m.hhUntil > time) return um.apply(this, arguments);   // 맞아서 붙잡힌 동안은 그대로
+  if (!m.eg) m.eg = { st: 'up', t: 0, a: Math.atan2(m.y - P.y, m.x - P.x), dir: rnd() < .5 ? 1 : -1, sky: 2 + rnd() * 2 };
+  const e = m.eg, z = egZ(m); e.t += dt;
+  const go = (tx, ty, sp) => { const dx = tx - m.x, dy = ty - m.y, l = Math.hypot(dx, dy); if (l > .01) { const k = Math.min(l, sp * dt); m.x += dx / l * k; m.y += dy / l * k; } };
+  if (e.st === 'up') { m.egZ = z + (EG.HI - z) * Math.min(1, dt * 2.2); e.a += e.dir * dt * 1.5; go(P.x + Math.cos(e.a) * 3.2, P.y + Math.sin(e.a) * 3.2, m.def.spd * 1.6);   // 하늘에서 빙글
+    if (e.t > e.sky && m.egZ > EG.HI - 20) { e.st = 'down'; e.t = 0; } }
+  else if (e.st === 'down') { const q = Math.min(1, e.t / .55); m.egZ = EG.HI + (EG.LO - EG.HI) * q * q; const a = Math.atan2(m.y - P.y, m.x - P.x); go(P.x + Math.cos(a) * .75, P.y + Math.sin(a) * .75, m.def.spd * 3.2);   // 내리꽂듯 내려온다
+    if (q >= 1) { e.st = 'peck'; e.t = 0; m.lunge = .2; m.actT = 0; m.flyAtk = time; try { sfx('swing'); } catch (_) { } } }
+  else if (e.st === 'peck') { m.egZ = EG.LO; if (e.t >= .28 && !e.hit) { e.hit = 1; if (dxy(m.x, m.y, P.x, P.y) < 1.35) { hurtPlayer(m.dmg * 1.2, m); sparks(P.x, P.y, '#e8d8b0', 6, 40); } }   // 부리로 쪼기
+    if (e.t > 1.05) { e.st = 'up'; e.t = 0; e.hit = 0; e.sky = 2.2 + rnd() * 2; e.a = Math.atan2(m.y - P.y, m.x - P.x); e.dir = rnd() < .5 ? 1 : -1; } }
+  m.atk = 9;   // 원래의 땅 공격은 쓰지 않는다
+}; }
+// 높이 떠 있으면 근접 공격은 닿지 않는다 (화살·마법 같은 원거리 공격은 맞는다)
+const EG_RANGED = { priest: 1, mage: 1, mech: 1, gun: 1 };
+function egRanged(m, o) {
+  if (projs.some(p => !p.hostile && p.life > -1 && dxy(p.x, p.y, m.x, m.y) < (m.def.r || .5) + .7)) return true;   // 날아온 화살·탄·마법 구슬
+  if (o && o.ally) return false;   // 소환수·동료의 물어뜯기·근접 공격
+  if (EG_RANGED[P.cls]) return true;   // 마법·사격 직업
+  return dxy(P.x, P.y, m.x, m.y) > 2.6;   // 멀리 뻗는 스킬
+}
+{ const dmg = dmgMonster; dmgMonster = function (m, base, o) {
+  if (m && m.def && m.def.flyer && m.alive && egZ(m) > 60 && !egRanged(m, o)) { if (!m.egMiss || time - m.egMiss > .5) { m.egMiss = time; floater(m.x, m.y, '닿지 않는다', '#c8d4e0', 12, 40 + egZ(m)); } return 0; }
+  return dmg.apply(this, arguments); }; }
 { const dm = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
   if (!(m && m.def && m.def.flyer)) return dm.apply(this, arguments);
-  let z = 44 + Math.sin(time * 5 + (m.x + m.y) * 3) * 4;
-  if (m.flyAtk && time - m.flyAtk < .75) z -= 34 * Math.sin(Math.PI * Math.min(1, (time - m.flyAtk) / .75));   // 내리꽂기
-  if (!m.alive) z *= Math.max(0, 1 - (m.dead || 0) * 3);   // 떨어진다
-  c.save(); c.globalAlpha *= Math.max(.25, .55 - z / 160); shadow(c, x, y, 16 * (1 - z / 140)); c.restore();
+  const z = egZ(m) + (m.alive ? Math.sin(time * 5 + (m.x + m.y) * 3) * 3 : 0), hi = Math.min(1, z / EG.HI);
+  c.save(); c.globalAlpha *= Math.max(.18, .5 - hi * .3); shadow(c, x, y, 16 * (1 - hi * .45)); c.restore();
   const sh0 = shadow; shadow = () => { };
-  try { return dm.call(this, c, m, x, y - z, ld, fl); } finally { shadow = sh0; } }; }
+  c.save(); if (hi > .3) { const k = 1 - (hi - .3) * .18; c.translate(x, y - z); c.scale(k, k); c.translate(-x, -(y - z)); }   // 높이 있을수록 조금 작게
+  try { return dm.call(this, c, m, x, y - z, ld, fl); } finally { shadow = sh0; c.restore(); } }; }
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
