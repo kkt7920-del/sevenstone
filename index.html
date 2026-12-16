@@ -3482,7 +3482,7 @@ const BELL = { id: 'bell', name: '엘의 제단', x: 24, y: 24, reach: 2.4, ax: 
 function newPlayer(cls) {
   const c = CLASSES[cls];
   return { cls, x: 64, y: 67.4, z: 0, lvl: 1, xp: 0, stats: { ...c.stats }, points: 0, gold: 30, weapon: 0, pots: { hp: 3, mp: 3 }, form: 0,
-    hp: 1, mp: 1, maxhp: 0, maxmp: 0, alive: true, deadT: 0, fdx: .7, fdy: .7, walk: 0, swing: 0, atkCd: 0, skillCd: new Array(16).fill(0), skills: { '0:0': 1, '1:0': 1 }, spts: 15, formCd: 0, potCd: 0,
+    hp: 1, mp: 1, maxhp: 0, maxmp: 0, alive: true, deadT: 0, fdx: .7, fdy: .7, walk: 0, swing: 0, atkCd: 0, skillCd: new Array(16).fill(0), skills: { '0:0': 1, '1:0': 1 }, spts: 5, formCd: 0, potCd: 0,
     shield: 0, parry: 0, stealth: 0, roar: 0, spin: 0, spinTick: 0, leap: null, combo: 0, dash: null, target: null, moveTo: null, interact: null,
     lastHurt: -99, stuck: 0, hurtFlash: 0, charge: 0,
     gear: Object.assign(Object.fromEntries(SLOTS.map(sl => [sl, null])), { weapon: makeItem('weapon', 1, 0, cls, 0), weapon2: makeItem('weapon', 1, 0, cls, 1) }), bag: [], newItem: false };
@@ -3929,10 +3929,10 @@ function gainXp(n) {
   P.xp += n;
   if (P.lvl >= 500) { P.xp = 0; return; }
   while (P.lvl < 500 && P.xp >= need(P.lvl)) {
-    P.xp -= need(P.lvl); P.lvl++; P.points += 5; P.spts = (P.spts || 0) + 15; recalc(true);
+    P.xp -= need(P.lvl); P.lvl++; P.points += 3; P.spts = (P.spts || 0) + 5; recalc(true);
     effects.push({ type: 'pillar', x: P.x, y: P.y, t: 0, dur: 1.2 });
     floater(P.x, P.y, `레벨 ${P.lvl}`, '#ecd08f', 22, 70); sfx('level'); fx('fx_levelup', P.x, P.y, { z: 40, size: 200 }); flash(.2, '255,220,140');
-    toast(`레벨 ${P.lvl} 달성 · 능력치 4 (C) · 스킬 포인트 15 (K)`, 'gold');
+    toast(`레벨 ${P.lvl} 달성 · 능력치 3 (C) · 스킬 포인트 5 (K)`, 'gold');
     persist();
   }
 }
@@ -21565,6 +21565,18 @@ var HIT_TINT = ['rgb(60,130,255)', .55];
         c.innerHTML = `<div class="r"><div><b>프레임 제한</b><small>30프레임: 휴대폰 발열·배터리 절약</small></div><div class="seg" id="stFps"><button data-v="60" class="${on ? '' : 'on'}">60</button><button data-v="30" class="${on ? 'on' : ''}">30</button></div></div>`;
         box.appendChild(c); c.querySelectorAll('#stFps button').forEach(b => b.onclick = () => { OPT.fpsCap = +b.dataset.v === 30 ? 30 : 0; try { saveOpt(); } catch (_) { } openSettings(); }); } } catch (e) { console.warn('fps set', e); }
     return r; }; }
+/* ===== 2026-12-16 레벨업 포인트 줄이기: 스킬 15→5, 능력치 5→3 =====
+   이미 키운 캐릭터는 한 번, 새 기준으로 스킬·능력치를 모두 돌려받는다 (스킬 = 레벨×5, 능력치 = (레벨−1)×3). 장비·업적 보너스는 그대로. */
+{ const SGp = startGame; startGame = function (cls, save) { const r = SGp.apply(this, arguments);
+    try { if (P && typeof Q === 'object' && Q && !Q.pt3) { Q.pt3 = 1;
+        if (save && P.lvl > 1) { const c = CLASSES[P.cls];
+          if (c && c.stats) P.stats = { ...c.stats }; P.points = 3 * (P.lvl - 1);
+          P.skills = { '0:0': 1, '1:0': 1 }; P.spts = 5 * P.lvl; P.tog = {}; P.atk = [[null, null, null, null], [null, null, null, null]];
+          if (P.bars) P.bars = P.bars.map(b => Array.isArray(b) ? b.map(() => null) : b);
+          try { recalc(true); } catch (_) { } P.hp = Math.min(P.hp, P.maxhp); P.mp = Math.min(P.mp, P.maxmp);
+          setTimeout(() => toast(`레벨업 보상이 바뀌어(스킬 5 · 능력치 3) 스킬 ${P.spts}개·능력치 ${P.points}개를 돌려받았어요. 다시 찍어 주세요`, 'gold'), 2600); }
+        try { persist(); } catch (_) { } } } catch (e) { console.warn('pt3', e); }
+    return r; }; }
 
 /* ===== 2026-12-16 몬스터가 맞는 효과: 하얀 섬광 대신 반투명 파란 빛 =====
    흰색으로 터지던 타격 효과(fx_hit, 검사 sw_impact, 총잡이 gn_impact)를 처음 쓸 때 한 번만 파랗게 물들인 복사본을 만들어 둔다.
@@ -24025,7 +24037,7 @@ function openSkills(tab) {
   });
 }
 function openHelp() {
-  showDialog('조작법', '키보드 · 마우스 · 터치', `<div class="keys"><kbd>클릭 / 탭</kbd><span>그 자리로 이동, 적을 누르면 쫓아가 공격</span><kbd>누른 채 끌기</kbd><span>계속 이동</span><kbd>WASD · 방향키</kbd><span>직접 이동</span><kbd>1·2·3·Q·E·R·T·G·Z·X</kbd><span>단축칸의 스킬. 마우스가 가리키는 방향으로 씁니다. 토글 스킬(디펜더 등)은 눌러서 켜고 끄며, 발동할 때마다 정신력을 씁니다</span><kbd>K</kbd><span>스킬 창. 레벨업마다 받는 스킬 포인트 15개로 스킬을 배우고 올립니다</span><kbd>스킬 버튼 누르기</kbd><span>가장 가까운 적을 자동으로 노림</span><kbd>스킬 버튼 끌기</kbd><span>버튼을 누른 채 끌면 그 방향·거리로 조준, 놓으면 발동. 버튼 근처로 되돌아와 놓으면 취소</span><kbd>스킬 버튼 길게 누르기</kbd><span>스킬 설명 보기</span><kbd>M</kbd><span>소리 켜기 · 끄기</span><kbd>F</kbd><span>변신 (3초 재사용 대기)</span><kbd>4 · 5</kbd><span>생명 · 정신 물약</span><kbd>C</kbd><span>능력치 분배</span><kbd>I</kbd><span>가방 · 장비 (장비는 걸어가면 자동으로 주움)</span><kbd>Esc</kbd><span>창 닫기</span></div><p>마을 광장(동판 원 안)에는 괴물이 들어오지 못하고, 생명력이 빠르게 회복됩니다.</p>`, [{ label: '닫기', fn: closeDialog }]);
+  showDialog('조작법', '키보드 · 마우스 · 터치', `<div class="keys"><kbd>클릭 / 탭</kbd><span>그 자리로 이동, 적을 누르면 쫓아가 공격</span><kbd>누른 채 끌기</kbd><span>계속 이동</span><kbd>WASD · 방향키</kbd><span>직접 이동</span><kbd>1·2·3·Q·E·R·T·G·Z·X</kbd><span>단축칸의 스킬. 마우스가 가리키는 방향으로 씁니다. 토글 스킬(디펜더 등)은 눌러서 켜고 끄며, 발동할 때마다 정신력을 씁니다</span><kbd>K</kbd><span>스킬 창. 레벨업마다 받는 스킬 포인트 5개로 스킬을 배우고 올립니다</span><kbd>스킬 버튼 누르기</kbd><span>가장 가까운 적을 자동으로 노림</span><kbd>스킬 버튼 끌기</kbd><span>버튼을 누른 채 끌면 그 방향·거리로 조준, 놓으면 발동. 버튼 근처로 되돌아와 놓으면 취소</span><kbd>스킬 버튼 길게 누르기</kbd><span>스킬 설명 보기</span><kbd>M</kbd><span>소리 켜기 · 끄기</span><kbd>F</kbd><span>변신 (3초 재사용 대기)</span><kbd>4 · 5</kbd><span>생명 · 정신 물약</span><kbd>C</kbd><span>능력치 분배</span><kbd>I</kbd><span>가방 · 장비 (장비는 걸어가면 자동으로 주움)</span><kbd>Esc</kbd><span>창 닫기</span></div><p>마을 광장(동판 원 안)에는 괴물이 들어오지 못하고, 생명력이 빠르게 회복됩니다.</p>`, [{ label: '닫기', fn: closeDialog }]);
 }
 function ringBell() {
   sfx('chime'); later(.5, () => sfx('level')); later(1.1, () => sfx('chime'));
@@ -26327,7 +26339,7 @@ function startGame(cls, save) {
   if (save) { P.route = save.route || null; P.bars = save.barV === 2 ? (save.bars || null) : null; for (const it of (save.bag || [])) migrateItem(it); for (const k in (save.gear || {})) migrateItem(save.gear[k]); P.atk = save.atk || null; P.tog = save.tog || null; Object.assign(P, { lvl: save.lvl, xp: save.xp, stats: { ...save.stats }, points: save.points, gold: save.gold, weapon: save.weapon, pots: { ...save.pots }, form: save.form || 0, gear: save.gear ? { ...save.gear } : P.gear, bag: save.bag ? save.bag.slice() : [] });
     P.pets = (save.pets || (save.pet ? [save.pet] : [])).filter(r => r && MT[r.type]).slice(0, PET_MAX).map(r => ({ ...r })); P.tm2 = save.tm2 || 0; P.spSel = Array.isArray(save.spSel) ? save.spSel.slice(0, 2) : null;
     if (save.skills) { P.skills = { ...save.skills }; P.spts = save.spts || 0; }
-    else { P.skills = { '0:0': 1, '1:0': 1 }; if (P.lvl >= 3) { P.skills['0:1'] = 1; P.skills['1:1'] = 1; } P.spts = Math.max(0, 15 * P.lvl - (P.lvl >= 3 ? 2 : 0)); } for (const it of [...P.bag, ...SLOTS.map(s => P.gear[s])]) if (it && it.id >= itemSeq) itemSeq = it.id + 1; Q = { stage: 0, wicks: 0, kills: 0, ...save.q }; Q.furn = (Q.furn || [0, 0, 0]).slice(); Q.stones = (Q.stones || []).slice(); Q.sock = (Q.sock || []).slice(); if (Q.stage >= 5 && !Q.stones.includes('jade')) Q.stones.push('jade'); if (Q.stones.includes('ruby') && Q.stage <= 9 && !Q.stones.includes('amber')) { Q.stones = Q.stones.map(x => x === 'ruby' ? 'amber' : x); Q.sock = Q.sock.map(x => x === 'ruby' ? 'amber' : x); } if (Q.stage >= 9 && !Q.stones.includes('amber')) Q.stones.push('amber'); Q.prologue = 1; if (Q.stage >= 7) Q.furn = [1, 1, 1]; }
+    else { P.skills = { '0:0': 1, '1:0': 1 }; if (P.lvl >= 3) { P.skills['0:1'] = 1; P.skills['1:1'] = 1; } P.spts = Math.max(0, 5 * P.lvl - (P.lvl >= 3 ? 2 : 0)); } for (const it of [...P.bag, ...SLOTS.map(s => P.gear[s])]) if (it && it.id >= itemSeq) itemSeq = it.id + 1; Q = { stage: 0, wicks: 0, kills: 0, ...save.q }; Q.furn = (Q.furn || [0, 0, 0]).slice(); Q.stones = (Q.stones || []).slice(); Q.sock = (Q.sock || []).slice(); if (Q.stage >= 5 && !Q.stones.includes('jade')) Q.stones.push('jade'); if (Q.stones.includes('ruby') && Q.stage <= 9 && !Q.stones.includes('amber')) { Q.stones = Q.stones.map(x => x === 'ruby' ? 'amber' : x); Q.sock = Q.sock.map(x => x === 'ruby' ? 'amber' : x); } if (Q.stage >= 9 && !Q.stones.includes('amber')) Q.stones.push('amber'); Q.prologue = 1; if (Q.stage >= 7) Q.furn = [1, 1, 1]; }
   else Q = { stage: 0, wicks: 0, kills: 0, furn: [0, 0, 0], stones: [], sock: [], v23: 1, vj: 1 };
   { const fix = it => { if (it && it.slot === 'trinket') it.slot = it.tk === 0 ? 'ring' : 'neck'; if (it && SLOTS.includes(it.slot) && !it.req) it.req = Math.max(1, (it.ilvl || 1) - 1); return it; };
     const g = {}; for (const sl of SLOTS) g[sl] = null; for (const k in P.gear) { const it = fix(P.gear[k]); if (!it) continue; if (k === 'weapon2' || k === 'offhand2') g[k] = g[k] || it; else if (!g[it.slot]) g[it.slot] = it; else if (it.slot === 'weapon' || it.slot === 'offhand') g[it.slot + '2'] = g[it.slot + '2'] || it; } P.gear = g; P.bag.forEach(fix); }
