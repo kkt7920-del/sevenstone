@@ -10466,9 +10466,9 @@ function drImpact(x, y, pow = 1, o = {}) {   // pow 1 light · 2 heavy · 3 crus
 }
 function drClawFx(x, y, z, dx, dy, sz = 1, key = 'fx63_24') {   // a real claw-swipe image, with two fading copies hanging behind it
   const r = drRot(dx, dy);
-  drFx(key, x, y, { z, size: 175 * sz, rot: r, cap: 10 });
-  later(.07, () => drFx('tm_claw', x, y, { z: z + 4, size: 120 * sz, rot: r + .25, alpha: .7, cap: 10 }));
-  later(.16, () => drFx(key, x - dx * .15, y - dy * .15, { z, size: 175 * sz, rot: r, alpha: .35, cap: 12 }));
+  drFx(key, x, y, { z, size: 108 * sz, rot: r, cap: 10 });   // 2026-12-16 할퀴기 효과가 곰보다 크게 덮어서 줄임 (175→108)
+  later(.07, () => drFx('tm_claw', x, y, { z: z + 4, size: 76 * sz, rot: r + .25, alpha: .7, cap: 10 }));
+  later(.16, () => drFx(key, x - dx * .15, y - dy * .15, { z, size: 108 * sz, rot: r, alpha: .3, cap: 12 }));
 }
 function drBlood(m, n = 1) { if (!m) return; drFx('bl_burst', m.x, m.y, { z: m.def.h * .5, size: 70 * n, cap: 8 }); for (let i = 0; i < 4 * n; i++) { const an = rnd() * TAU, sp = 1 + rnd() * 2.5; particle({ x: m.x, y: m.y, z: m.def.h * .5, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * .6, vz: 30 + rnd() * 60, grav: 320, life: .35 + rnd() * .2, size: 1.8 + rnd() * 1.8, color: rnd() < .5 ? '#a01818' : '#d02a20' }); } }
 
@@ -10492,18 +10492,9 @@ function drStep(x, y) { if (canStand(x, y, false)) { P.x = x; P.y = y; return tr
 
 /* ===== 발톱 ===== */
 // 앞발 후려치기: a huge swipe; three claw marks hang in the air, whatever is struck bursts on the ones round it
-function drClawMarks(x, y, ang, rgb = DRC.claw, sz = 1, life = .7, z = 34) {
-  pfx({ x, y, ang, rgb, sz, dur: life, z, top: (c, q) => { const k = q.t / q.dur, [X, Y0] = drS(q.x, q.y), Y = Y0 - q.z, sw = Math.min(1, q.t / .09), fade = k < .3 ? 1 : 1 - (k - .3) / .7;
-    const sx = Math.cos(q.ang) - Math.sin(q.ang), sy = (Math.cos(q.ang) + Math.sin(q.ang)) * .5, l = Math.hypot(sx, sy) || 1, ux = sx / l, uy = sy / l, nx = -uy, ny = ux;
-    c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    for (let j = -1; j <= 1; j++) { const off = j * 11 * q.sz, L = 46 * q.sz * (1 - Math.abs(j) * .12);
-      for (let g = 2; g >= 0; g--) {   // the mark itself and two afterimages trailing it
-        const lag = g * .06, sv = Math.max(0, Math.min(1, (q.t - lag) / .09)); if (sv <= 0) continue;
-        const ax = X + nx * (off + 26 * q.sz) - ux * L * .5, ay = Y + ny * (off + 26 * q.sz) - uy * L * .5, bx = ax + ux * L * sv, by = ay + uy * L * sv, mx = (ax + bx) / 2 - nx * 14 * q.sz, my = (ay + by) / 2 - ny * 14 * q.sz;
-        c.strokeStyle = `rgba(${q.rgb},${fade * (g ? .22 / g : .95)})`; c.lineWidth = (g ? 9 : 5) * q.sz * (1 - k * .5);
-        c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); }
-      rgGlow(c, X + nx * (off + 20 * q.sz), Y + ny * (off + 20 * q.sz), 20 * q.sz, q.rgb, .35 * fade * sw); } } });
-}
+function drClawMarks(x, y, ang, rgb = DRC.claw, sz = 1, life = .7, z = 34) {   // 2026-12-16 선으로 긋던 발톱 자국 → 실제 발톱 효과 그림
+  const r = drRot(Math.cos(ang), Math.sin(ang)); drFx('tm_claw', x, y, { z, size: 72 * sz, rot: r, alpha: .85, cap: 10 });
+  later(.06, () => drFx('fx63_24', x, y, { z: z - 2, size: 64 * sz, rot: r + .15, alpha: .45, cap: 10 })); }
 function drSwipe(a, lv) {
   later(.26, () => { if (!P.alive) return; const ang = Math.atan2(P.fdy, P.fdx), hit = new Set();
     for (const m of monsters) if (m.alive) { const d = dist(P, m); if (d < 1.9 + m.def.r * .5 && (d < .9 || Math.abs(angDiff(Math.atan2(m.y - P.y, m.x - P.x), ang)) < .9)) hit.add(m); }
@@ -10524,7 +10515,8 @@ function drRendTick(M, dt) {
   for (const m of M.drag) if (m.alive) { const hx = P.x + P.fdx * .75, hy = P.y + P.fdy * .75; if (canStand(hx, hy, m)) { m.x += (hx - m.x) * Math.min(1, dt * 14); m.y += (hy - m.y) * Math.min(1, dt * 14); } m.stun = Math.max(m.stun || 0, .25); }
   M.tick -= dt; if (M.tick <= 0) { M.tick = .16; for (const m of M.drag) if (m.alive) { drHit(m, .45, { bleed: .12 }); drBlood(m, .4); } }
   if (rnd() < .6) particle({ x: P.x - P.fdx * .3, y: P.y - P.fdy * .3, z: 4, vx: -P.fdx * 2, vy: -P.fdy * 2, vz: 20, grav: 120, life: .35, size: 4, color: '#a08a6a' });
-  M.dust = (M.dust || 0) - dt; if (M.dust <= 0) { M.dust = .09; drFx('iq_chains', P.x - P.fdx * .4, P.y - P.fdy * .4, { z: 0, size: 120, rot: drRot(P.fdx, P.fdy), alpha: .8, cap: 6 }); drDust(P.x, P.y, 2, '130,110,85', .6); }
+  M.dust = (M.dust || 0) - dt; if (M.dust <= 0) { M.dust = .09; M.cl = !M.cl; drDust(P.x, P.y, 3, '130,110,85', .7);   // 2026-12-16 사슬 그림 대신: 미끄러지는 자리엔 흙먼지, 앞쪽엔 번갈아 긋는 발톱 자국
+    if (M.cl) { const r = drRot(P.fdx, P.fdy) + (M.side = -(M.side || 1)) * .6; drFx('tm_claw', P.x + P.fdx * .8, P.y + P.fdy * .8, { z: 34, size: 74, rot: r, flip: M.side < 0, alpha: .8, cap: 6 }); } else drFx('fx_dust', P.x - P.fdx * .3, P.y - P.fdy * .3, { z: 2, size: 70, alpha: .55, cap: 6 }); }
   if (M.t >= M.D) { for (const m of M.drag) if (m.alive) applyO(m, { knock: 3, kx: P.x, ky: P.y }); drEnd(); }
   return true;
 }
@@ -11168,7 +11160,7 @@ function druidRework2() {
   try { SK_LINES.mage[1] = LINES; const o = {}; for (const [nm, col, ids] of LINES) { LINE_COL[nm] = col; for (const i of ids) o[S[i].name] = nm; } SK_LINE.mage[1] = o; } catch (_) { }
   // hooks
   // the bear's basic swipe leaves claw marks, not a sword arc
-  const FXD0 = fx; fx = function (key, x, y, o = {}) { if (key === 'fx_slash' && DR.on() && !DR.inFx) { DR.inFx = 1; try { const r = drRot(P.fdx, P.fdy); const fl = P.atkN % 2 === 0; FXD0('tm_claw', x, y, Object.assign({}, o, { size: (o.size || 96) * .8, rot: r, flip: fl, alpha: .85, speed: 1 })); FXD0('fx63_24', x, y, Object.assign({}, o, { size: (o.size || 96) * .85, rot: r, flip: fl, alpha: .5, speed: 1 })); FXD0('sw_impact', x, y, { z: o.z, size: 60, cap: 8 }); if (P.form === 1 && !P.drMove) { stopFrame(.045); shake(5); drShake(4, .12); FXD0('fx_dust', x, y, { z: 4, size: 90, alpha: .55 }); } } finally { DR.inFx = 0; } return; } return FXD0.apply(this, arguments); };
+  const FXD0 = fx; fx = function (key, x, y, o = {}) { if (key === 'fx_slash' && DR.on() && !DR.inFx) { DR.inFx = 1; try { const r = drRot(P.fdx, P.fdy); const fl = P.atkN % 2 === 0; FXD0('tm_claw', x, y, Object.assign({}, o, { size: (o.size || 96) * .58, rot: r, flip: fl, alpha: .85, speed: 1 })); FXD0('fx63_24', x, y, Object.assign({}, o, { size: (o.size || 96) * .6, rot: r, flip: fl, alpha: .5, speed: 1 })); FXD0('sw_impact', x, y, { z: o.z, size: 46, cap: 8 }); if (P.form === 1 && !P.drMove) { stopFrame(.045); shake(5); drShake(4, .12); FXD0('fx_dust', x, y, { z: 4, size: 90, alpha: .55 }); } } finally { DR.inFx = 0; } return; } return FXD0.apply(this, arguments); };
   const SMO0 = skMotion; skMotion = function (sk) { if (DR.on() && sk) { if (sk.tog) { P.skT = 99; return; } const m = DR_MO[sk.name]; if (m) drMo(m); else P.skT = 99; return; } return SMO0.apply(this, arguments); };
   const UA0 = updAllies; updAllies = function (dt) { UA0(dt); try { if (P) { drSumTick(dt); } } catch (e) { console.warn('drSum', e); } };
   const DA0 = drawAlly; drawAlly = function (c, a) { if (a && a.drs) return drDrawSum(c, a); return DA0.apply(this, arguments); };
@@ -11192,6 +11184,18 @@ function druidRework2() {
       return r; }
     return DPA0.apply(this, arguments);
   };
+  // 2026-12-16 스킬 효과가 곰의 동작을 덮어 버리지 않게: 스킬·공격 동작 중에는 효과를 다 그린 뒤 곰을 한 번 더 위에 그린다
+  { let lastPA = null; const DPA1 = drawPlayerAt;
+    drawPlayerAt = function (c) { if (drPl && DR.on()) lastPA = { a: Array.prototype.slice.call(arguments), look: CUR_LOOK, skt: CUR_SKT, ska: CUR_SKA, al: c.globalAlpha }; return DPA1.apply(this, arguments); };
+    window.drOverFx = c => { const L = lastPA; lastPA = null;
+      if (!L || !DR.on() || !P.alive || P.stealth > 0) return;
+      const busy = (P.skT ?? 99) < 1.6 || (P.actT ?? 99) < .7 || P.drMove || P.drBall || P.drGiant > time;
+      if (!busy) return;
+      c.save(); c.globalAlpha = Math.min(L.al, .9); c.shadowBlur = 0; c.shadowColor = 'transparent';
+      const l0 = CUR_LOOK, t0 = CUR_SKT, a0 = CUR_SKA; CUR_LOOK = L.look; CUR_SKT = L.skt; CUR_SKA = L.ska; drPl = 1;
+      try { DPA1.apply(null, L.a); } catch (_) { } finally { drPl = 0; CUR_LOOK = l0; CUR_SKT = t0; CUR_SKA = a0; c.restore(); } };
+    // 곰 몸 바로 위에서 터지는 효과는 조금 옅게 (적에게 맞는 효과는 그대로)
+    const FXB = fx; fx = function (key, x, y, o) { try { if (DR.on() && P && dxy(x, y, P.x, P.y) < .7 && o && !o.ground) { o = Object.assign({}, o); o.alpha = (o.alpha ?? 1) * .6; } } catch (_) { } return FXB.call(this, key, x, y, o); }; }
   // stats for the giant form: hits harder for as long as it burns
   const DM0 = dmgMonster; dmgMonster = function (m, base, o = {}) { if (P && P.drGiant > time && DR.on() && !(o && o.ally)) base *= 1.3; return DM0.call(this, m, base, o); };
   // the old spell book points come back once
@@ -11965,7 +11969,7 @@ function kbInit() {
 @media (max-width:640px){.set2 .kbg{grid-template-columns:1fr}}`;
   document.head.appendChild(css);
   window.addEventListener('keydown', kbKey, true); window.addEventListener('keyup', kbKey, true);
-  const OS0 = openSettings; openSettings = function () { const r = OS0.apply(this, arguments); if (!document.body.classList.contains('mob') || matchMedia('(pointer:fine)').matches) kbCard(); return r; };
+  const OS0 = openSettings; openSettings = function () { const r = OS0.apply(this, arguments); if (!(document.body.classList.contains('mob') || window.MB_BUILD === 'mobile') || matchMedia('(pointer:fine)').matches) kbCard(); return r; };
   const CD0 = closeDialog; closeDialog = function () { KB_LISTEN = null; return CD0.apply(this, arguments); };
   kbApply();
 }
@@ -12803,24 +12807,38 @@ function hudApply() { document.body.classList.toggle('hud1', OPT.hudRow !== 'two
 
 /* ===== 이동 (2026-12-12): the 임무 menu button becomes 이동 — straight to a town or a hunting ground =====
    (the quest stays one tap away in the window at the top right) */
-const TRAVEL_TOWNS = ['c1town', 'city', 'guild', 'minetown', 'huntvil'], TRAVEL_HUNT = ['hills', 'foundry', 'mine', 'idolfane', 'sky', 'spire', 'lake', 'observ', 'grove', 'roots'];
+// 2026-12-16 예전 시험용 지역(하울 변경 숲·루멘·구릉·첨탑·호수 등)은 이동 목록에서 지우고, 지금 이야기의 장별 지역만 보인다.
+// 가 본 곳만 바로 갈 수 있고(전체 지도와 같은 기준), 예전 지역에 저장된 캐릭터는 마지막 장의 마을로 옮겨 준다.
+const OLD_ZONES = ['mist', 'foundry', 'city', 'guild', 'idolfane', 'hills', 'sky', 'spire', 'lake', 'observ', 'grove', 'roots', 'mine', 'minetown', 'huntvil', 'bigtest'];
+const TRAVEL_TOWNS = [], TRAVEL_HUNT = [];
+const TV_CH = [['c1', '1장 · 하울 변경'], ['c2', '2장 · 땅의 심장'], ['c3', '3장 · 본능의 땅'], ['c4', '4장 · 빛의 우상']];
+function tvLatestTown() { const seen = (Q && Q.wvis) || {}; for (const t of ['c4town', 'c3town', 'c2town']) if (seen[t] && ZONES[t]) return t; return 'c1town'; }
 function openTravel() {
   if (!started || !P) return;
-  const btn = (id, town) => { const z = ZONES[id]; if (!z) return ''; const inTown = SAFE && dxy(P.x, P.y, SAFE.x, SAFE.y) < SAFE.r + 1, here = zoneId === id && (id !== 'mist' || (town ? inTown : !inTown)), nm = town ? z.town : z.name, sub = town ? (id === 'city' ? '도시' : id === 'guild' ? '협회' : '마을') : (z.boss && z.boss.lvl ? `보스 Lv ${z.boss.lvl}` : id === 'bigtest' ? '큰 맵 시험' : '사냥터'), nm2 = id === 'c1town' ? '하울 마을 (새)' : nm;
-    return `<button class="tvb${here ? ' here' : ''}" data-tv="${id}" data-town="${town ? 1 : 0}"${here ? ' disabled' : ''}><b>${nm2}</b><small>${here ? '지금 있는 곳' : sub}</small></button>`; };
-  const body = `<style>.tvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:4px 0 10px}.tvh{font-size:12px;color:#ecd08f;margin:2px 0 4px;letter-spacing:.05em}
+  const seen = (typeof wmSeen === 'function' ? wmSeen() : (Q.wvis || {}));
+  const btn = id => { const z = ZONES[id]; if (!z) return ''; const here = zoneId === id, town = /town$/.test(id), dg = /d\d$/.test(id);
+    const sub = here ? '지금 있는 곳' : town ? '마을' : dg ? '던전' : (z.boss && z.boss.lvl ? `보스 Lv ${z.boss.lvl}` : '사냥터');
+    return `<button class="tvb${here ? ' here' : ''}" data-tv="${id}"${here ? ' disabled' : ''}><b>${town ? (z.town || z.name) : z.name}</b><small>${sub}</small></button>`; };
+  const ids = Object.keys((typeof WORLD === 'object' && WORLD.zones) || {});
+  let body = `<style>.tvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:4px 0 10px}.tvh{font-size:12px;color:#ecd08f;margin:2px 0 4px;letter-spacing:.05em}
 .tvb{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px;border-radius:8px;border:1px solid #6a5434;background:linear-gradient(#2d241b,#17120d);color:#efe4cc;text-align:left;cursor:pointer}
-.tvb b{font-size:13px;font-weight:700}.tvb small{font-size:10.5px;color:#b8a888}.tvb:active{filter:brightness(1.25)}.tvb.here{opacity:.45;cursor:default}</style>
-<div class="tvh">1장 · 하울 변경</div><div class="tvg">${['c1saw', 'c1farm', 'c1grave', 'c1seed', 'c1d1', 'c1d2', 'c1d3', 'c1d4'].map(id => btn(id, false)).join('')}</div>
-<div class="tvh">마을</div><div class="tvg">${TRAVEL_TOWNS.map(id => btn(id, true)).join('')}</div>
-<div class="tvh">사냥터</div><div class="tvg">${TRAVEL_HUNT.map(id => btn(id, false)).join('')}</div>`;
+.tvb b{font-size:13px;font-weight:700}.tvb small{font-size:10.5px;color:#b8a888}.tvb:active{filter:brightness(1.25)}.tvb.here{opacity:.45;cursor:default}.tvn{font-size:11px;color:#8a7a60;margin:-2px 0 8px}</style>`;
+  let any = 0;
+  for (const [pre, title] of TV_CH) {
+    const L = ids.filter(id => id.startsWith(pre) && ZONES[id] && (seen[id] || id === zoneId || id === 'c1town'))
+      .sort((a, b) => (/town$/.test(b) - /town$/.test(a)) || (/d\d$/.test(a) - /d\d$/.test(b)) || ids.indexOf(a) - ids.indexOf(b));
+    if (!L.length) continue; any++;
+    body += `<div class="tvh">${title}</div><div class="tvg">${L.map(btn).join('')}</div>`;
+  }
+  body += '<div class="tvn">한 번 가 본 곳만 바로 갈 수 있어요.</div>';
   showDialog('이동', '가고 싶은 곳을 누르면 바로 이동해요', body, [{ label: '닫기', ghost: true, fn: closeDialog }]);
   document.querySelectorAll('#dlgBody .tvb').forEach(b => b.onclick = () => {
     const id = b.dataset.tv; if (!ZONES[id] || b.disabled) return;
     if (!P.alive) { toast('쓰러진 동안에는 이동할 수 없어요'); return; }
-    closeDialog(); const town = id === 'mist' ? (b.dataset.town === '1' ? { x: 24.5, y: 28.5 } : MIST_FIELD) : undefined; travel(id, town);
+    closeDialog(); travel(id);
   });
 }
+{ const lzO = loadZone; loadZone = function (id) { if (OLD_ZONES.includes(id) && id !== 'mist' && !window.__allowOld) { id = tvLatestTown(); setTimeout(() => { try { if (P && ZONE && ZONE.spawn) { P.x = ZONE.spawn.x; P.y = ZONE.spawn.y; P.path = null; P.moveTo = null; } } catch (_) { } }, 0); } return lzO.apply(this, [id].concat(Array.prototype.slice.call(arguments, 1))); }; }
 const MIST_FIELD = { x: 24.5, y: 37.5 };
 
 /* ===== 1장 · 시드는 숲 새 맵 (2026-12-12) =====================================================================
@@ -13447,7 +13465,7 @@ drawMonSprite = function (c, m, x, y, ld, fl) {
   if (Math.abs(vx) + Math.abs(vy) > .02) { m.skx = vx; m.sky = vy; }
   const sdx = m.skx ?? 1, sdy = m.sky ?? .5, t = time;
   let rot = m.stun > 0 ? Math.sin(t * 20) * .05 : 0;
-  const tints = fl && (m.alive || m.dead < .08) ? [['#ffffff', .8]] : [];   // a dead monster's hit flash never wears off (its update stops): only the first instant if (m.chill > 0) tints.unshift(['#9fd8ff', .35]);
+  const tints = fl && (m.alive || m.dead < .08) ? [HIT_TINT] : [];   // a dead monster's hit flash never wears off (its update stops): only the first instant if (m.chill > 0) tints.unshift(['#9fd8ff', .35]);
   if (!tints.length && m.def.tint) tints.push([m.def.tint, .28]);
   const opt = { rot, scale: (m.def.scale || 1) * (m.giant > time ? 1.35 : 1), tints: tints.length ? tints : null };
   if (!m.alive) {
@@ -13747,7 +13765,7 @@ let BT_Z0 = null, BT_PX = null, BT_PY = null;
     if (!m.bt || !m.alive) return dr(c, m, x, y, ld, fl);
     const k = 'mon_btK', B = m.bt; if (B.st !== 'sit' && B.st !== 'cine') shadow(c, x, y, 40);
     if (!A8[k + '_move_S']) { a8Want(k + '_'); a8Kick(k + '_'); return; }
-    const tints = fl ? [['#ffffff', .7]] : []; if (B.ph === 3) tints.push(['#ff2a10', .34 + .12 * Math.sin(time * 6)]); if (B.st === 'groggy') tints.push(['#8fb8ff', .18]);
+    const tints = fl ? [HIT_TINT] : []; if (B.ph === 3) tints.push(['#ff2a10', .34 + .12 * Math.sin(time * 6)]); if (B.st === 'groggy') tints.push(['#8fb8ff', .18]);
     const opt = { scale: 1, tints: tints.length ? tints : null, oy: -(m.lift || 0) };
     let sdx = m.skx ?? 0, sdy = m.sky ?? 1; if (B.st === 'sit' || B.st === 'cine') { sdx = 0; sdy = 1; }
     const SEAT = 55; if (B.st === 'sit') { opt.oy = -SEAT; opt.scale = 1.3; } if (B.st === 'cine' && B.anim) { const e = Math.min(1, (time - B.anim.t0) / B.anim.dur); if (B.anim.k === 'sit') { opt.oy = -SEAT; opt.scale = 1.3; } else if (B.anim.k === 'rise') { opt.oy = -SEAT * (1 - e); opt.scale = 1.3 - .3 * e; } }
@@ -16799,7 +16817,7 @@ setTimeout(() => { Object.assign(A8_MAN, C2_MAN); for (const k in C2_MAN) if (!A
     if (m.def.spr === 'az' && m.alive && m._pose) { const k = 'mon_az', a = m._pose, M = A8[k + '_' + a + '_S'];
       if (!M) a8Want(k + '_' + a + '_');
       else { const D = a8Dur(k + '_' + a + '_S'), t = time - m._poseT;
-        if (t < D) { shadow(c, x, y, Math.max(10, m.def.r * 26)); return drawA8(c, k, a, t / D * M.n, x, y, m.skx ?? 1, m.sky ?? .5, { scale: m.def.scale || 1, tints: fl ? [['#ffffff', .8]] : null }); }
+        if (t < D) { shadow(c, x, y, Math.max(10, m.def.r * 26)); return drawA8(c, k, a, t / D * M.n, x, y, m.skx ?? 1, m.sky ?? .5, { scale: m.def.scale || 1, tints: fl ? [HIT_TINT] : null }); }
         m._pose = null; } }
     return dm.apply(this, arguments); }; }
 
@@ -20063,9 +20081,15 @@ function terraceDraw(c) {
 const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'x', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'claw', mage_1: 'chop' };
 const IMPX_COL = { sword_0: '232,238,246', sword_1: '255,226,176', lance_0: '232,240,176', rogue_1: '255,233,192', mech_0: '191,232,255', mech_1: '255,224,138', tamer_0: '255,220,170', mage_1: '200,180,255' };
 let IMPX = null;
-function cutFx(t, cut, rgb) {
-  const fdx = P.fdx || 1, fdy = P.fdy || 0;
-  pfx({ x: t.x, y: t.y, dur: .32, cut, rgb, fdx, fdy, hh: (t.def && t.def.h || 40) * .5, seed: rnd() * 9, upd: e => e.t >= e.dur, draw: (c, e) => drawCut(c, e) });
+function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 → 실제 효과 그림 (동작 모양은 그대로)
+  const fdx = P.fdx || 1, fdy = P.fdy || 0, z = (t.def && t.def.h || 40) * .5, r = Math.atan2((fdx + fdy) * .5, fdx - fdy), s = (fdx - fdy) >= -.05 ? 1 : -1;
+  const F = (k, o) => { try { fx(k, t.x, t.y, Object.assign({ quiet: true, silent: true, z, cap: 16 }, o)); } catch (_) { } };
+  if (cut === 'diag') F('sw_slash', { size: 96, rot: s > 0 ? .75 : -.75, flip: s < 0, alpha: .95 });
+  else if (cut === 'chop') { F('sw_slash', { size: 100, rot: Math.PI / 2 * s, flip: s < 0, alpha: .95 }); F('sw_impact', { z: 6, size: 64, alpha: .7 }); }
+  else if (cut === 'thrust') F('ln_pierce', { size: 120, rot: r, alpha: .9 });
+  else if (cut === 'x') { F('sw_slash', { size: 86, rot: .75, alpha: .9 }); later(.045, () => F('sw_slash', { size: 86, rot: -.75, flip: true, alpha: .9 })); }
+  else if (cut === 'claw') F('tm_claw', { size: 78, rot: r + .4 * s, flip: s < 0, alpha: .9 });
+  else F('gn_impact', { size: 70, alpha: .85 });
   stopFrame(.045); t.flash = Math.min(t.flash || 0, .05);
 }
 function drawCut(c, e) {
@@ -20150,6 +20174,12 @@ qaDraw = function (c) {
    3) 온몸이 파란 덩어리처럼 칠해지던 것을, 본래 옷·얼굴이 비치는 푸른 거울빛으로 (색 덮기를 줄이고 가장자리에 빛).
    4) 베기 자국은 모션 모양 그대로(사선), 회전 베기의 커다란 반원 그림은 줄임. 5) 계단식 단의 옹벽을 분신이 넘어가지 않게.
    6) 이동: 싸울 적이 없으면 플레이어 둘레를 빙빙 돌며 계속 걷던 것을, 플레이어 뒤·옆 제자리를 지키게. 걸음 동작이 10배 빨라 발이 미끄러지던 것도 이동 거리에 맞춤. */
+// 2026-12-16 분신의 베기·찌르기·회전 베기를 선 대신 실제 효과 그림으로 (푸른 거울빛)
+const lgRot = (dx, dy) => Math.atan2((dx + dy) * .5, dx - dy);
+function lgFx(key, x, y, o) { try { fx(key, x, y, Object.assign({ quiet: true, silent: true }, o)); } catch (_) { } }
+function lgSlashFx(x, y, z, ux, uy) { const r = lgRot(ux, uy) + (rnd() < .5 ? .7 : -.7);
+  lgFx('sw_slash', x, y, { z, size: 112, rot: r, alpha: .9, cap: 14, flip: rnd() < .5 });
+  later(.05, () => lgFx('fx63_24', x, y, { z: z + 2, size: 80, rot: r, alpha: .45, cap: 14 })); }
 const LG_ACT = { slash: ['atk', .42], thrust: ['thrust', .46], spin: ['spin', .34], wave: ['swsonic', .5] };
 function lgDur(e, act) { const A = A8['char_' + e.cls + '_' + e.form + '_' + act + '_SE']; return A ? A.n * A.ms / 1000 : .55; }
 cloneAttack = function (e, t) {
@@ -20162,9 +20192,9 @@ cloneAttack = function (e, t) {
   later(dur * imp, () => {
     if (!e || e.t >= e.dur) return; const pm = SKM; SKM = e.m;
     try {
-      if (kind === 'slash') { if (!t.alive) return; dmgMonster(t, P.power * .9, { color: '#bcd8ff' }); pfx({ x: t.x, y: t.y, dur: .3, cut: 'diag', rgb: '170,205,255', fdx: ux, fdy: uy, hh: (t.def && t.def.h || 40) * .5, upd: q => q.t >= q.dur, draw: (c, q) => drawCut(c, q) }); }
-      else if (kind === 'thrust') { lineHit(e.x, e.y, ux, uy, 3, .5, 1.2, { color: '#cfe0ff' }); SKFX.push({ k: 'beam', x: e.x, y: e.y, dx: ux, dy: uy, len: 3, t: 0, dur: .18, rgb: '200,220,255', w: 5 }); }
-      else if (kind === 'spin') { aoe(e.x, e.y, 1.8, P.power * .75, { color: '#bcd8ff', nofx: true }); ring(e.x, e.y, 1.8, 'rgba(170,210,255,.85)', .3, 3); fx('fx_slash', e.x, e.y, { z: 30, size: 105, speed: .5, cap: 18 }); }
+      if (kind === 'slash') { if (!t.alive) return; dmgMonster(t, P.power * .9, { color: '#bcd8ff' }); lgSlashFx(t.x, t.y, (t.def && t.def.h || 40) * .5, ux, uy); }
+      else if (kind === 'thrust') { lineHit(e.x, e.y, ux, uy, 3, .5, 1.2, { color: '#cfe0ff' }); lgFx('ln_pierce', e.x + ux * 1.4, e.y + uy * 1.4, { z: 30, size: 112, rot: lgRot(ux, uy), alpha: .85, cap: 14 }); }
+      else if (kind === 'spin') { aoe(e.x, e.y, 1.8, P.power * .75, { color: '#bcd8ff', nofx: true }); lgFx('ln_whirl', e.x, e.y, { z: 22, size: 118, alpha: .8, cap: 12 }); }
       else SKFX.push({ k: 'wave', x: e.x + ux * .6, y: e.y + uy * .6, dx: ux, dy: uy, d: 0, len: 5, hit: new Set(), m: e.m, mult: 1.6 });
       if (t.alive) sparks(t.x, t.y, '#e0ecff', 3, 30);
     } finally { SKM = pm; } });
@@ -20888,6 +20918,32 @@ function flMainRefresh() {
 function flToMain() { flMainRefresh(); flSetMode('main'); if (FLM.muted && !FLM.muted()) flMusic(true); }
 { const qb = $('quitBack'); if (qb) qb.addEventListener('click', e => { e.stopImmediatePropagation(); $('quitScr').hidden = true; flToMain(); }, true); }
 { const bs = backToSelect; backToSelect = function () { const r = bs.apply(this, arguments); try { flMainRefresh(); flMainShow(false); flSetMode('cont'); } catch (_) { } return r; }; }
+/* ===== 2026-12-16 닉네임 바꾸기: 설정 창에서 언제든 바꿀 수 있고, 이름 없이 저장된 캐릭터로 들어오면 한 번 물어본다 ===== */
+function flRename(first) {
+  if (document.getElementById('flName')) return;
+  const w = document.createElement('div'); w.id = 'flName';
+  w.innerHTML = `<div class="nb"><h3>${first ? '가디언의 이름' : '닉네임 바꾸기'}</h3><p>${first ? '아직 이름이 없어요. 머리 위와 정보줄에 보일 이름을 정해 주세요.' : '머리 위와 정보줄에 보일 이름을 바꿉니다. (10글자까지)'}</p>`
+    + '<div class="row"><input id="flNm" maxlength="10" autocomplete="off" spellcheck="false"><button class="dice" id="flDice" title="다른 이름">🎲</button></div>'
+    + `<div class="err" id="flErr"></div><button class="flBtn go" id="flGo">${first ? '이 이름으로 하기' : '바꾸기'}</button>${first ? '' : '<button class="flBtn go sub" id="flNo" style="margin-top:6px">취소</button>'}</div>`;
+  document.body.appendChild(w);
+  const inp = w.querySelector('#flNm'); inp.value = (typeof Q === 'object' && Q && Q.pname) || FL_NAMES[Math.floor(Math.random() * FL_NAMES.length)];
+  w.querySelector('#flDice').onclick = () => { let n; do n = FL_NAMES[Math.floor(Math.random() * FL_NAMES.length)]; while (n === inp.value); inp.value = n; inp.focus(); };
+  const go = () => { const n = inp.value.trim().replace(/\s+/g, ' ');
+    if (n.length < 1) { w.querySelector('#flErr').textContent = '이름을 한 글자 이상 적어 주세요.'; return; }
+    if (n.length > 10) { w.querySelector('#flErr').textContent = '이름은 10글자까지예요.'; return; }
+    w.remove(); try { Q.pname = n; persist(); const h = $('hName'); if (h) h.textContent = n; toast(`이제 ${n}(으)로 불려요`); } catch (_) { } };
+  w.querySelector('#flGo').onclick = go; const no = w.querySelector('#flNo'); if (no) no.onclick = () => w.remove();
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); if (e.key === 'Escape' && !first) w.remove(); e.stopPropagation(); };
+  ['keyup', 'keypress'].forEach(t => inp.addEventListener(t, e => e.stopPropagation()));
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+{ const os2 = openSettings; openSettings = function () { const r = os2.apply(this, arguments);
+    try { const box = document.querySelector('#dialog .set2'); if (box && !document.getElementById('stNick')) { const c = document.createElement('div'); c.className = 'card';
+        c.innerHTML = `<div class="r"><div><b>닉네임</b><small>지금 이름: ${(Q && Q.pname) || '(없음)'}</small></div><button class="btn" id="stNick">바꾸기</button></div>`;
+        box.insertBefore(c, box.firstChild); document.getElementById('stNick').onclick = () => { closeDialog(); flRename(false); }; } } catch (e) { console.warn('nick set', e); }
+    return r; }; }
+setInterval(() => { try { if (FL.askedNick || navigator.webdriver) return; const it = $('intro'); if (!it || !it.hidden || !P || !P.alive || typeof Q !== 'object' || !Q || Q.pname) return;
+    if (!$('dialog').hidden || document.getElementById('ivWrap') || document.getElementById('flName')) return; FL.askedNick = true; setTimeout(() => flRename(true), 1500); } catch (_) { } }, 2000);
 
 
 /* ===== 2026-12-15 머리 위 이름표: 캐릭터에 마우스를 대거나(PC) 꾹 누르면(모바일)
@@ -21429,6 +21485,8 @@ function brkShatter(m) {
 } catch (e) { } }; }
 { const lz = loadZone; loadZone = function () { BKS.p = []; return lz.apply(this, arguments); }; }
 
+/* 2026-12-16 몬스터가 맞을 때의 번쩍임: 흰색 대신 반투명 파란 빛 (patch_sg가 몬스터 그리기의 흰 번쩍임을 이 값으로 바꾼다) */
+var HIT_TINT = ['rgb(60,130,255)', .55];
 /* ===== 2026-12-16 모바일: 꾹 누르면 정보 =====
    휴대폰에는 마우스를 올리는 동작이 없어서 아이템·연마석(접두 옵션)·상점 물건·업적 정보를 볼 수 없었다.
    가방·장비·창고·상점·연마 창의 칸을 꾹 누르면(0.4초) 정보 창이 손가락 근처에 뜬다. 아무 곳이나 한 번 누르면 닫힌다. */
@@ -21496,6 +21554,44 @@ function brkShatter(m) {
   { const c0 = rsxClose; rsxClose = function () { close(); return c0.apply(this, arguments); }; }
   // 휴대폰 안내 문구
   { const i0 = rsxInv; rsxInv = function () { const h = i0.apply(this, arguments); return (window.MB_BUILD === 'mobile' || (window.matchMedia && matchMedia('(pointer: coarse)').matches)) ? h.replace('누르면 정보 · 두 번 누르면 장착', '꾹 누르면 정보 · 두 번 누르면 장착') : h; }; }
+})();
+/* ===== 2026-12-16 모바일 최적화: 프레임 제한(배터리 절약) =====
+   설정에서 '30프레임'을 고르면 화면을 1초에 30번만 그린다. 발열·배터리 소모가 크게 준다. (휴대폰 기본은 그대로 60) */
+{ const fs0 = frameStep; let lastF = 0;
+  frameStep = function (now) { if (OPT.fpsCap === 30 && now - lastF < 30) return; lastF = now; return fs0.apply(this, arguments); }; }
+{ const os3 = openSettings; openSettings = function () { const r = os3.apply(this, arguments);
+    try { const box = document.querySelector('#dialog .set2'); if (box && !document.getElementById('stFps')) { const c = document.createElement('div'); c.className = 'card';
+        const on = OPT.fpsCap === 30;
+        c.innerHTML = `<div class="r"><div><b>프레임 제한</b><small>30프레임: 휴대폰 발열·배터리 절약</small></div><div class="seg" id="stFps"><button data-v="60" class="${on ? '' : 'on'}">60</button><button data-v="30" class="${on ? 'on' : ''}">30</button></div></div>`;
+        box.appendChild(c); c.querySelectorAll('#stFps button').forEach(b => b.onclick = () => { OPT.fpsCap = +b.dataset.v === 30 ? 30 : 0; try { saveOpt(); } catch (_) { } openSettings(); }); } } catch (e) { console.warn('fps set', e); }
+    return r; }; }
+
+/* ===== 2026-12-16 몬스터가 맞는 효과: 하얀 섬광 대신 반투명 파란 빛 =====
+   흰색으로 터지던 타격 효과(fx_hit, 검사 sw_impact, 총잡이 gn_impact)를 처음 쓸 때 한 번만 파랗게 물들인 복사본을 만들어 둔다.
+   (캔버스 필터가 없는 브라우저도 있어서 픽셀을 직접 물들인다. 매 프레임 비용 없음) */
+(function () {
+  const HITB = new Set(['fx_hit', 'sw_impact', 'gn_impact']), BUSY = {};
+  function blueCopy(k) {
+    const A = ANIM[k]; if (!A || !A.img || !A.img.naturalWidth) return null;
+    try {
+      const W = A.img.naturalWidth, H = A.img.naturalHeight, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d'); g.drawImage(A.img, 0, 0); const d = g.getImageData(0, 0, W, H), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const L = (p[i] * .3 + p[i + 1] * .55 + p[i + 2] * .15) / 255;
+        if (A.add) { p[i] = 255 * L * L * .5; p[i + 1] = 255 * L * .72; p[i + 2] = 255 * Math.min(1, L * 1.25); }   // 더해 그리는(검은 바탕) 그림: 어두운 곳은 그대로 어둡게
+        else { p[i] = 40 + 150 * L * L; p[i + 1] = 100 + 140 * L; p[i + 2] = 200 + 55 * L; p[i + 3] = p[i + 3] * .85; } }
+      g.putImageData(d, 0, 0);
+      ANIM[k + '_b'] = Object.assign({}, A, { img: cv }); try { FX_TONE[k + '_b'] = '80,150,255'; } catch (_) { }
+      return ANIM[k + '_b'];
+    } catch (e) { BUSY[k] = 1; console.warn('hit tint', k, e); return null; }
+  }
+  const FX0 = fx;
+  fx = function (key, x, y, o) {
+    try {
+      let k2 = key; if (FXC && P && FXMAP[P.cls]) { const m = FXMAP[P.cls][key]; if (m && ANIM[m]) k2 = m; }
+      if (HITB.has(k2) && !BUSY[k2]) { const B = ANIM[k2 + '_b'] || blueCopy(k2); if (B) { o = Object.assign({}, o || {}); o.alpha = (o.alpha ?? 1) * .75; return FX0.call(this, k2 + '_b', x, y, o); } }
+    } catch (_) { }
+    return FX0.apply(this, arguments);
+  };
 })();
 
 function snipe(a) {
@@ -24642,7 +24738,7 @@ function drawMonSprite(c, m, x, y, ld, fl) {
     let sy = 1, sx = 1, rot = 0; const oy = o.float ? -o.float * .4 + Math.sin(t * 2.5 + m.seed) * 3 : 0;
     if (!m.alive) { const q = m.dead / .6; sy = 1 - q * .4; sx = 1 + q * .2; }
     if (m.stun > 0 && !(m.mgFz > time)) rot = Math.sin(t * 20) * .05;
-    const tints = []; if (m.chill > 0) tints.push(['#9fd8ff', .35]); if (m.mgTintT > time) tints.push([m.mgTint, .6 * Math.min(1, (m.mgTintT - time) / .1)]); if (m.mgFz > time && m.alive) { tints.length = 0; tints.push(['rgb(176,224,255)', .74]); } if (fl) tints.push(['#ffffff', .8]);
+    const tints = []; if (m.chill > 0) tints.push(['#9fd8ff', .35]); if (m.mgTintT > time) tints.push([m.mgTint, .6 * Math.min(1, (m.mgTintT - time) / .1)]); if (m.mgFz > time && m.alive) { tints.length = 0; tints.push(['rgb(176,224,255)', .74]); } if (fl) tints.push(HIT_TINT);
     const opt = { sx, sy, rot, oy, scale: (m.def.scale || 1) * (m.giant > time ? 1.35 : 1), tints: tints.length ? tints : (m.def.aura ? [['rgb(' + m.def.aura + ')', .18 + Math.sin(t * 5) * .06]] : m.def.tint ? [[m.def.tint, .38]] : null) };
     if (m.def.aura && m.alive) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5 + Math.sin(t * 4) * .15; const g = c.createRadialGradient(x, y - 50, 10, x, y - 50, 110); g.addColorStop(0, `rgba(${m.def.aura},.45)`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - 110, y - 160, 220, 220); c.restore(); }
     if (A8[k + '_atk_SE'] && m.alive && (m.actT ?? 99) < AD) return drawA8(c, k, 'atk', m.actT / AD * A8[k + '_atk_SE'].n, x, y, sdx, sdy, opt);
@@ -25579,6 +25675,7 @@ function render() {
       ctx.beginPath(); ctx.ellipse(x, y, 60 * (1 - k) + 8, 30 * (1 - k) + 6, 0, 0, TAU); ctx.stroke(); ctx.restore();
     }
   }
+  if (window.drOverFx) try { drOverFx(ctx); } catch (_) { }
   drawStoryMarks(ctx);
   // floaters
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -26086,7 +26183,7 @@ function openSettings() {
   sl('sndSfx', v => { AUD.sfxVol = v; applyVol(); saveAudio(); }); $('sndSfx').onchange = () => sfx('hit', true);
   sl('sndMus', v => { AUD.musVol = v; applyVol(); saveAudio(); });
 }
-const hiDpiOn = () => OPT.hiDpi != null ? OPT.hiDpi : !document.body.classList.contains('mob');
+const hiDpiOn = () => OPT.hiDpi != null ? OPT.hiDpi : !(document.body.classList.contains('mob') || window.MB_BUILD === 'mobile');
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 async function toggleFull() {
   try {
@@ -26273,7 +26370,7 @@ document.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => startGame
 document.querySelectorAll('[data-g]').forEach(e => { e.style.cssText += ';' + stoneCss(e.dataset.g); e.title = (STONES.find(x => x.id === e.dataset.g) || { n: '세븐스톤' }).n; });
 
 function resize() {
-  const hi = OPT.hiDpi != null ? OPT.hiDpi : !document.body.classList.contains('mob');
+  const hi = OPT.hiDpi != null ? OPT.hiDpi : !(document.body.classList.contains('mob') || window.MB_BUILD === 'mobile');
   DPR = Math.min(window.devicePixelRatio || 1, hi ? 2 : 1.5); if (window.__lowDpr) DPR = Math.min(DPR, window.__lowDpr2 ? .8 : 1);
   const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
   cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
@@ -26367,7 +26464,7 @@ function loop(now) {
 let PF_E = 16, PF_T = 0;
 function perfTick(raw) {   // 2026-12-03: 휴대폰이 3초 넘게 느리면(평균 36ms 이상) 화면 해상도를 한 단계 낮춘다
   if (BUILD !== 'mobile' || !started || window.__lowDpr2 || raw > 250 || paused()) return;
-  PF_E += (raw - PF_E) * .05; PF_T = PF_E > 30 ? PF_T + raw / 1000 : 0;
+  PF_E += (raw - PF_E) * .05; PF_T = PF_E > (OPT.fpsCap === 30 ? 46 : 30) ? PF_T + raw / 1000 : 0;
   if (PF_T > 3 && window.__lowDpr) { PF_T = 0; PF_E = 16; window.__lowDpr2 = 1; resize(); return; }
   if (PF_T > 3) { PF_T = 0; PF_E = 16; window.__lowDpr = 1; resize(); }
 }
