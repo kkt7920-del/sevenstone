@@ -21793,10 +21793,11 @@ function shSnap(m) {   // the monster as it stands, drawn into its own canvas at
   const S = DPR * ZOOM, r = m.def.r || 1, h = m.def.h || 60, OW = Math.ceil(Math.max(90, r * 110 + 60)), OH = Math.ceil(h + 70), FX = OW / 2, FY = OH - 22;
   const cv = document.createElement('canvas'); cv.width = Math.ceil(OW * S); cv.height = Math.ceil(OH * S); const g = cv.getContext('2d');
   g.setTransform(S, 0, 0, S, 0, 0); g.translate(FX - isoX(m.x, m.y), FY - isoY(m.x, m.y));
-  const al = m.alive, dd = m.dead, fl = m.flash; m.alive = true; m.dead = 0; m.flash = 0;
-  try { g.save(); drawMonster(g, m); g.restore(); } finally { m.alive = al; m.dead = dd; m.flash = fl; }
+  const fl = m.flash; m.flash = 0; const fade = m.alive ? 1 : Math.max(.12, 1 - (m.dead || 0) / (m.def.deadT || .6));
+  try { g.save(); drawMonster(g, m); g.restore(); } finally { m.flash = fl; }
   // where the picture actually is
-  const W = cv.width, H = cv.height, px = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  const W = cv.width, H = cv.height, id = g.getImageData(0, 0, W, H), px = id.data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  if (fade < .98) { const k = 1 / fade; for (let i = 3; i < px.length; i += 4) if (px[i]) px[i] = Math.min(255, px[i] * k); g.putImageData(id, 0, 0); }   // the body was already fading out: draw it whole again
   for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (px[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return null;
   return { cv, OW, OH, FX, FY, S, W, px, bx0: x0 / S, by0: y0 / S, bx1: (x1 + 2) / S, by1: (y1 + 2) / S };
@@ -21805,6 +21806,12 @@ function shShatter(m) {
   const big = !!(m.def.elite || m.ep || m.c1lord || m.def.sb), h = m.def.h || 60, r = m.def.r || 1;
   if (time - SH_GATE > .3) { SH_GATE = time; SH_N = 0; } SH_N++;
   if (time - dkGate > .14) { dkGate = time; dkN = 0; stopFrame(big ? .09 : .045); shake(big ? 4 : 2); } else if (++dkN < 3) shake(2);
+  m.shPending = 1; m.shBig = big; m.shAt = time;
+  later(.03, () => { if (m.shPending && !m.fly) shCrumbleNow(m); });   // not flung by the blow: it crumbles where it stands
+}
+// it comes to rest (or never flew): now it crumbles
+function shCrumbleNow(m) {
+  if (!m.shPending) return; m.shPending = 0; const big = m.shBig, h = m.def.h || 60;
   try { shCrumble(big); } catch (_) { }
   // dust where it fell, a few grit specks
   for (let i = 0; i < (big ? 10 : 6); i++) { const a = rnd() * TAU, s = .6 + rnd() * 1.4; particle({ x: m.x + Math.cos(a) * .2, y: m.y + Math.sin(a) * .2, z: 4 + rnd() * h * .3, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 10 + rnd() * 30, grav: -8, life: .6 + rnd() * .4, size: 7 + rnd() * 6, color: 'rgba(150,138,120,.35)' }); }
@@ -21816,27 +21823,29 @@ function shShatter(m) {
   for (let y = by0; y < by1; y += G) for (let x = bx0; x < bx1; x += G) { const q = (Math.floor(y * S) * W + Math.floor(x * S)) * 4; if (px[q + 3] < 70) continue;
     const k = .42, er = [104, 82, 58];   // the colours go earthy: part body colour, part dry soil
     gr.push({ x, y, x0: x, y0: y, c: `rgb(${Math.round(px[q] * k + er[0] * (1 - k))},${Math.round(px[q + 1] * k + er[1] * (1 - k))},${Math.round(px[q + 2] * k + er[2] * (1 - k))})`,
-      rel: HOLD + (y - by0) / Math.max(1, by1 - by0) * CR * (.85 + rnd() * .3), vx: (x - FX) * (.5 + rnd() * .7) + (rnd() - .5) * 16, vy: -rnd() * 14, floor: FY - 3 + rnd() * 6 + Math.abs(x - FX) * .08, rest: 0, out: 0 }); }
+      rel: HOLD + (y - by0) / Math.max(1, by1 - by0) * CR * (.85 + rnd() * .3), vx: (x - FX) * (.6 + rnd() * .8) + (rnd() - .5) * 34, vy: -12 - rnd() * 38, floor: FY - 3 + rnd() * 6 + Math.abs(x - FX) * .08, rest: 0, out: 0 }); }
   const DUR = CR + (big ? 1.3 : 1.05);
   pfx({ x: m.x, y: m.y, dur: DUR, sn: snap, gr,
     upd: (e, dt) => { let n = 0;
       for (const g of e.gr) { if (e.t < g.rel || g.rest) continue; if (!g.out) { g.out = 1; if (++n < 4 && rnd() < .22) particle({ x: e.x + (rnd() - .5) * .5, y: e.y + (rnd() - .5) * .3, z: 2 + rnd() * 8, vx: (rnd() - .5) * .9, vy: (rnd() - .5) * .5, vz: 4 + rnd() * 8, grav: -4, life: .7 + rnd() * .4, size: 8 + rnd() * 7, color: 'rgba(150,128,98,.3)' }); }
         g.vy += 560 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= Math.pow(.15, dt);
-        if (g.y >= g.floor) { g.y = g.floor; g.rest = 1; } }
+        if (g.y >= g.floor) { g.y = g.floor; g.rest = 1; g.rt = e.t; } }
       return e.t >= e.dur; },
     top: (c, e) => { const X = isoX(e.x, e.y), Y = isoY(e.x, e.y), n = e.sn, ox = X - n.FX, oy = Y - n.FY, fade = Math.min(1, Math.max(0, (e.dur - e.t) / .5));
       // what is still standing: the body below the crumbling line
       const line = n.by0 + Math.max(0, (e.t - HOLD) / CR) * (n.by1 - n.by0);
       if (line < n.by1) { c.save(); c.beginPath(); c.rect(ox, oy + line, n.OW, n.OH - line); c.clip(); c.drawImage(n.cv, ox, oy, n.OW, n.OH); c.restore(); }
       c.save(); c.globalAlpha = fade; const sz = G * .95;
-      for (const g of e.gr) { if (e.t < g.rel) continue; c.fillStyle = g.c; c.fillRect(ox + g.x - sz / 2, oy + g.y - sz / 2, sz, g.rest ? sz * .7 : sz); }
+      for (const g of e.gr) { if (e.t < g.rel) continue; let k = 1; if (g.rest) { k = 1 - (e.t - g.rt - .2) / .55; if (k <= 0) continue; if (k > 1) k = 1; }   // a grain that has landed sinks into the ground
+        c.globalAlpha = fade * k; c.fillStyle = g.c; c.fillRect(ox + g.x - sz / 2, oy + g.y - sz / 2, sz, g.rest ? sz * .6 : sz); }
       c.restore(); } });
 }
 dkImpact = function (m) { shShatter(m); };
+// flung by the killing blow (hh_body): it flies, lands, skids — and crumbles there. No white burst as it leaves the ground.
+{ const hf = hhFly; hhFly = function (m, dt) { const f = m.fly;
+    if (m.shPending && f && !f.go && f.t + dt >= 0) { const f0 = fx; fx = function (k) { if (k === 'fx_hit') return; return f0.apply(this, arguments); }; try { return hf.apply(this, arguments); } finally { fx = f0; } }
+    const r = hf.apply(this, arguments); if (m.shPending && (!m.fly || time - m.shAt > 2)) shCrumbleNow(m); return r; }; }
 { const dm = drawMonster; drawMonster = function (c, m) { if (m && !m.alive && m.shHide) return; return dm.apply(this, arguments); }; }
-// a body that crumbles is not also flung through the air by the killing blow (hh_body): it falls apart where it stood
-{ const hl = hhLaunch; hhLaunch = function (m) { if (m && m.shHide) return; return hl.apply(this, arguments); }; }
-{ const ss = shShatter; shShatter = function (m) { const r = ss.apply(this, arguments); if (m && m.shHide && m.fly) { m.fly = null; m.hhUntil = 0; } return r; }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
