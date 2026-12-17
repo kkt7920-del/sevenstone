@@ -20089,7 +20089,7 @@ function terraceDraw(c) {
 /* ---------- 근접 기본 공격 임팩트를 모션에 맞추기 (2026-12-16) ----------
    맞는 순간에 휘두른 동작의 모양 그대로 베인 자국이 남는다: 견습기사는 어깨 위에서 내려 긋는 사선, 대검은 내려찍기, 창은 찌르기, 쌍검은 X자, 주먹·망치는 충격파.
    흔한 반원 부채꼴(fx_slash)을 대신하고, 아주 짧은 역경직(0.045초)과 짧은 흰 번쩍임으로 '그 동작에 맞았다'가 읽히게 한다. */
-const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'x', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'claw', mage_1: 'chop' };
+const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'x', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'whip', mage_1: 'chop' };   // 2026-12-18 조련사는 채찍: 할퀴기 자국(드루이드) 대신 채찍 자국
 const IMPX_COL = { sword_0: '232,238,246', sword_1: '255,226,176', lance_0: '232,240,176', rogue_1: '255,233,192', mech_0: '191,232,255', mech_1: '255,224,138', tamer_0: '255,220,170', mage_1: '200,180,255' };
 let IMPX = null;
 function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 → 실제 효과 그림 (동작 모양은 그대로)
@@ -20099,6 +20099,7 @@ function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 
   else if (cut === 'chop') { F('sw_slash', { size: 100, rot: Math.PI / 2 * s, flip: s < 0, alpha: .95 }); F('sw_impact', { z: 6, size: 64, alpha: .7 }); }
   else if (cut === 'thrust') F('ln_pierce', { size: 120, rot: r, alpha: .9 });
   else if (cut === 'x') { F('sw_slash', { size: 86, rot: .75, alpha: .9 }); later(.045, () => F('sw_slash', { size: 86, rot: -.75, flip: true, alpha: .9 })); }
+  else if (cut === 'whip') { F('sw_slash', { size: 80, rot: r + .5 * s, flip: s < 0, alpha: .7 }); F('gn_impact', { size: 40, alpha: .55 }); }   // a thin lash and the crack where it bites
   else if (cut === 'claw') F('tm_claw', { size: 78, rot: r + .4 * s, flip: s < 0, alpha: .9 });
   else F('gn_impact', { size: 70, alpha: .85 });
   stopFrame(.045); t.flash = Math.min(t.flash || 0, .05);
@@ -21765,6 +21766,12 @@ function smCrackDraw(c, e) {
 function smLdropWrap(T) { const u = T && T.ldrop; if (!u || u._sm) return; const w = function (e, dt) { const r = u.apply(this, arguments); return r && (!e.sm || e.t > SM_SCAR); }; w._sm = 1; T.ldrop = w; }
 smLdropWrap(LFX_UPD); setInterval(() => { try { smLdropWrap(LFX_UPD); if (typeof LINE_FX === 'object') smLdropWrap(LINE_FX); } catch (_) { } }, 1000);
 window.smGroundFx = c => { for (const e of SKFX) if (e.k === 'ldrop' && e.sm) smCrackDraw(c, e); };   // drawn with the floor, before anything stands on it
+/* 2026-12-18 직업 효과 그림이 다른 직업에 섞이던 것: 효과 바꿔 끼우기(FXMAP)가 직업마다 한 벌이라 두 번째 형태도 첫 형태의 그림을 썼다.
+   궁수(창술사 둘째)는 화살이 맞을 때 창 찌르기·창 회오리가, 권법가(도적 둘째)는 주먹에 그림자 칼날이, 조련사(채찍·정령)는 모든 타격에
+   드루이드의 곰 발톱 자국이 나왔다 → 형태별로: 첫 형태만 바꿔 끼우고, 조련사는 발톱을 빼고 덩굴 빛(회복·자연)만 남긴다. */
+setTimeout(() => { try { const keep = (cls, form0) => { const M = FXMAP[cls]; if (!M) return; Object.defineProperty(FXMAP, cls, { configurable: true, get: () => (P && P.form === 0) ? form0(M) : {} }); };
+  keep('lance', M => M); keep('rogue', M => M);
+  const T = FXMAP.tamer; if (T) { const vine = {}; for (const k of ['fx_nova', 'fx_dust', 'fx_heal']) if (T[k]) vine[k] = T[k]; FXMAP.tamer = vine; } } catch (e) { console.warn('fxmap', e); } }, 0);
 
 /* ===== 2026-12-18 몬스터가 죽을 때: 폭발 대신 흙처럼 바스러진다 · 맞는 소리와 죽는 소리 =====
    1) 죽는 순간의 몬스터 그림을 그대로 떠서, 머리부터 발끝까지 마른 흙처럼 알갱이로 바스러져 발밑에 쏟아지고 잠깐 흙무더기로 남았다가 사라진다.
@@ -21813,8 +21820,8 @@ function shShatter(m) {
 function shCrumbleNow(m) {
   if (!m.shPending) return; m.shPending = 0; const big = m.shBig, h = m.def.h || 60;
   try { shCrumble(big); } catch (_) { }
-  // dust where it fell, a few grit specks
-  for (let i = 0; i < (big ? 10 : 6); i++) { const a = rnd() * TAU, s = .6 + rnd() * 1.4; particle({ x: m.x + Math.cos(a) * .2, y: m.y + Math.sin(a) * .2, z: 4 + rnd() * h * .3, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 10 + rnd() * 30, grav: -8, life: .6 + rnd() * .4, size: 7 + rnd() * 6, color: 'rgba(150,138,120,.35)' }); }
+  // dust where it fell (kept with the body so a tree in front hides it too)
+  const puffs = []; for (let i = 0; i < (big ? 9 : 6); i++) puffs.push({ dx: (rnd() - .5) * 26, dy: -rnd() * 10, vx: (rnd() - .5) * 18, vy: -6 - rnd() * 10, r: 7 + rnd() * 7, t: 0, life: .7 + rnd() * .5 });
   const snap = SH_N <= 6 ? shSnap(m) : null;
   if (!snap) { m.dkPop = 1; for (let i = 0; i < 8; i++) { const a = rnd() * TAU, s = 1.5 + rnd() * 3; particle({ x: m.x, y: m.y, z: h * (.2 + rnd() * .5), vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: 60 + rnd() * 90, grav: 320, life: .4 + rnd() * .3, size: 2 + rnd() * 2.5, color: '#5d5448' }); } return; }
   m.shHide = 1;
@@ -21825,27 +21832,43 @@ function shCrumbleNow(m) {
     gr.push({ x, y, x0: x, y0: y, c: `rgb(${Math.round(px[q] * k + er[0] * (1 - k))},${Math.round(px[q + 1] * k + er[1] * (1 - k))},${Math.round(px[q + 2] * k + er[2] * (1 - k))})`,
       rel: HOLD + (y - by0) / Math.max(1, by1 - by0) * CR * (.85 + rnd() * .3), vx: (x - FX) * (.6 + rnd() * .8) + (rnd() - .5) * 34, vy: -12 - rnd() * 38, floor: FY - 3 + rnd() * 6 + Math.abs(x - FX) * .08, rest: 0, out: 0 }); }
   const DUR = CR + (big ? 1.3 : 1.05);
-  pfx({ x: m.x, y: m.y, dur: DUR, sn: snap, gr,
-    upd: (e, dt) => { let n = 0;
-      for (const g of e.gr) { if (e.t < g.rel || g.rest) continue; if (!g.out) { g.out = 1; if (++n < 4 && rnd() < .22) particle({ x: e.x + (rnd() - .5) * .5, y: e.y + (rnd() - .5) * .3, z: 2 + rnd() * 8, vx: (rnd() - .5) * .9, vy: (rnd() - .5) * .5, vz: 4 + rnd() * 8, grav: -4, life: .7 + rnd() * .4, size: 8 + rnd() * 7, color: 'rgba(150,128,98,.3)' }); }
+  const E = pfx({ x: m.x, y: m.y, dur: DUR, sn: snap, gr, mon: m, puffs,
+    upd: (e, dt) => { let n = 0; for (const p of e.puffs) { p.t += dt; p.dx += p.vx * dt; p.dy += p.vy * dt; p.vx *= Math.pow(.3, dt); p.vy *= Math.pow(.4, dt); }
+      for (const g of e.gr) { if (e.t < g.rel || g.rest) continue; if (!g.out) { g.out = 1; if (++n < 4 && rnd() < .22) e.puffs.push({ dx: g.x - FX + (rnd() - .5) * 8, dy: -2 - rnd() * 6, vx: (rnd() - .5) * 16, vy: -4 - rnd() * 8, r: 6 + rnd() * 6, t: 0, life: .7 + rnd() * .4 }); }
         g.vy += 560 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= Math.pow(.15, dt);
         if (g.y >= g.floor) { g.y = g.floor; g.rest = 1; g.rt = e.t; } }
-      return e.t >= e.dur; },
-    top: (c, e) => { const X = isoX(e.x, e.y), Y = isoY(e.x, e.y), n = e.sn, ox = X - n.FX, oy = Y - n.FY, fade = Math.min(1, Math.max(0, (e.dur - e.t) / .5));
+      if (e.t >= e.dur) { e.done = 1; return true; } return false; },
+    draw: (c, e) => { const X = isoX(e.x, e.y), Y = isoY(e.x, e.y), n = e.sn, ox = X - n.FX, oy = Y - n.FY, fade = Math.min(1, Math.max(0, (e.dur - e.t) / .5));
       // what is still standing: the body below the crumbling line
       const line = n.by0 + Math.max(0, (e.t - HOLD) / CR) * (n.by1 - n.by0);
       if (line < n.by1) { c.save(); c.beginPath(); c.rect(ox, oy + line, n.OW, n.OH - line); c.clip(); c.drawImage(n.cv, ox, oy, n.OW, n.OH); c.restore(); }
+      for (const p of e.puffs) { const k = p.t / p.life; if (k >= 1) continue; const rr = p.r * (1 + k * 1.6), px = X + p.dx, py = Y + p.dy;   // the dust, in the body's own place in the depth order
+        const g2 = c.createRadialGradient(px, py, 0, px, py, rr); g2.addColorStop(0, `rgba(150,130,100,${.32 * (1 - k)})`); g2.addColorStop(1, 'rgba(150,130,100,0)'); c.fillStyle = g2; c.beginPath(); c.arc(px, py, rr, 0, TAU); c.fill(); }
       c.save(); c.globalAlpha = fade; const sz = G * .95;
       for (const g of e.gr) { if (e.t < g.rel) continue; let k = 1; if (g.rest) { k = 1 - (e.t - g.rt - .2) / .55; if (k <= 0) continue; if (k > 1) k = 1; }   // a grain that has landed sinks into the ground
         c.globalAlpha = fade * k; c.fillStyle = g.c; c.fillRect(ox + g.x - sz / 2, oy + g.y - sz / 2, sz, g.rest ? sz * .6 : sz); }
       c.restore(); } });
+  m.shFx = E;   // drawn where the monster stands in the depth order: a tree or a wall in front of it hides it
 }
 dkImpact = function (m) { shShatter(m); };
 // flung by the killing blow (hh_body): it flies, lands, skids — and crumbles there. No white burst as it leaves the ground.
 { const hf = hhFly; hhFly = function (m, dt) { const f = m.fly;
     if (m.shPending && f && !f.go && f.t + dt >= 0) { const f0 = fx; fx = function (k) { if (k === 'fx_hit') return; return f0.apply(this, arguments); }; try { return hf.apply(this, arguments); } finally { fx = f0; } }
     const r = hf.apply(this, arguments); if (m.shPending && (!m.fly || time - m.shAt > 2)) shCrumbleNow(m); return r; }; }
-{ const dm = drawMonster; drawMonster = function (c, m) { if (m && !m.alive && m.shHide) return; return dm.apply(this, arguments); }; }
+{ const dm = drawMonster; drawMonster = function (c, m) { if (m && !m.alive && m.shHide) { const e = m.shFx; if (e && !e.done) try { e.draw(c, e); } catch (_) { } return; } return dm.apply(this, arguments); }; }
+// the crumbling body stays in the monster list (so it is depth-sorted) until its grains are gone
+{ const um = updMonsterInner; updMonsterInner = function (m, dt) { const r = um.apply(this, arguments); if (m && !m.alive && m.shFx) m.dead = m.shFx.done ? 99 : Math.min(m.dead || 0, .05); else if (m && !m.alive && m.shPending) m.dead = Math.min(m.dead || 0, (m.def.deadT || .6) * .7); return r; }; }
+// a flung body never comes down on a tree, rock or wall: its flight is cut short to the last open ground on its way
+{ const hl = hhLaunch; hhLaunch = function (m) { const r = hl.apply(this, arguments); try { const f = m && m.fly; if (!f) return r;
+      const L = Math.hypot(f.ex, f.ey) * 1.18; if (L < .05) return r; const ux = f.ex / L * 1.18, uy = f.ey / L * 1.18; let ok = 0;
+      for (let s = L; s > 0; s -= .2) { const x = f.x0 + ux * s / 1.18, y = f.y0 + uy * s / 1.18, x2 = f.x0 + ux * s, y2 = f.y0 + uy * s;
+        if (canStand(x, y, false) && canStand(x2, y2, false)) { ok = s / 1.18; break; } }
+      const k = ok / (L / 1.18); f.ex *= k; f.ey *= k; } catch (_) { } return r; }; }
+// the white dust the flung-corpse code (hh_body) throws up is drawn over everything, trees included: a body that crumbles brings its own dust instead
+let SH_NODUST = 0;
+{ const hd = hhDust; hhDust = function () { if (SH_NODUST) return; return hd.apply(this, arguments); }; }
+{ const k0 = kill; kill = function (m) { const crumb = m && m.alive && m.def && !m.def.boss && !m.def.brk && !m.ally && !m.tamed; if (crumb) SH_NODUST++; try { return k0.apply(this, arguments); } finally { if (crumb) SH_NODUST--; } }; }
+{ const hf = hhFly; hhFly = function (m) { if (!(m && m.shPending)) return hf.apply(this, arguments); SH_NODUST++; try { return hf.apply(this, arguments); } finally { SH_NODUST--; } }; }
 
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
