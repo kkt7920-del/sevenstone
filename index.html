@@ -20089,7 +20089,7 @@ function terraceDraw(c) {
 /* ---------- 근접 기본 공격 임팩트를 모션에 맞추기 (2026-12-16) ----------
    맞는 순간에 휘두른 동작의 모양 그대로 베인 자국이 남는다: 견습기사는 어깨 위에서 내려 긋는 사선, 대검은 내려찍기, 창은 찌르기, 쌍검은 X자, 주먹·망치는 충격파.
    흔한 반원 부채꼴(fx_slash)을 대신하고, 아주 짧은 역경직(0.045초)과 짧은 흰 번쩍임으로 '그 동작에 맞았다'가 읽히게 한다. */
-const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'x', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'whip', mage_1: 'chop' };   // 2026-12-18 조련사는 채찍: 할퀴기 자국(드루이드) 대신 채찍 자국
+const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'fist', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'whip', mage_1: 'claw' };   // 2026-12-18 권법가는 주먹 충격(검 X자 대신), 드루이드 곰은 발톱(검 내려베기 대신)   // 2026-12-18 조련사는 채찍: 할퀴기 자국(드루이드) 대신 채찍 자국
 const IMPX_COL = { sword_0: '232,238,246', sword_1: '255,226,176', lance_0: '232,240,176', rogue_1: '255,233,192', mech_0: '191,232,255', mech_1: '255,224,138', tamer_0: '255,220,170', mage_1: '200,180,255' };
 let IMPX = null;
 function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 → 실제 효과 그림 (동작 모양은 그대로)
@@ -20099,6 +20099,7 @@ function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 
   else if (cut === 'chop') { F('sw_slash', { size: 100, rot: Math.PI / 2 * s, flip: s < 0, alpha: .95 }); F('sw_impact', { z: 6, size: 64, alpha: .7 }); }
   else if (cut === 'thrust') F('ln_pierce', { size: 120, rot: r, alpha: .9 });
   else if (cut === 'x') { F('sw_slash', { size: 86, rot: .75, alpha: .9 }); later(.045, () => F('sw_slash', { size: 86, rot: -.75, flip: true, alpha: .9 })); }
+  else if (cut === 'fist') { F('gn_impact', { size: 62, alpha: .85 }); F('fx63_4', { size: 70, alpha: .55 }); }   // a fist: the blow and a short ring of ki
   else if (cut === 'whip') { F('sw_slash', { size: 80, rot: r + .5 * s, flip: s < 0, alpha: .7 }); F('gn_impact', { size: 40, alpha: .55 }); }   // a thin lash and the crack where it bites
   else if (cut === 'claw') F('tm_claw', { size: 78, rot: r + .4 * s, flip: s < 0, alpha: .9 });
   else F('gn_impact', { size: 70, alpha: .85 });
@@ -21772,6 +21773,21 @@ window.smGroundFx = c => { for (const e of SKFX) if (e.k === 'ldrop' && e.sm) sm
 setTimeout(() => { try { const keep = (cls, form0) => { const M = FXMAP[cls]; if (!M) return; Object.defineProperty(FXMAP, cls, { configurable: true, get: () => (P && P.form === 0) ? form0(M) : {} }); };
   keep('lance', M => M); keep('rogue', M => M);
   const T = FXMAP.tamer; if (T) { const vine = {}; for (const k of ['fx_nova', 'fx_dust', 'fx_heal']) if (T[k]) vine[k] = T[k]; FXMAP.tamer = vine; } } catch (e) { console.warn('fxmap', e); } }, 0);
+/* 2026-12-18 직업 전체 점검: 다른 직업의 상징 효과를 쓰던 스킬을 그 스킬에 맞는 효과로
+   · 궁수 폭발 화살·백스텝 샷·그래플 애로우: 총잡이 폭발(gn_blast) → 화살이 터지는 불꽃 폭발(fx_explosion)
+   · 궁수 번개 화살: 기계공 전기 불꽃(mc_spark) → 하늘에서 내리치는 번개(fx_lightning)
+   · 기계공: 총잡이 폭발·타격(gn_blast·gn_impact) → 기계공 자신의 폭발(mc_blast)·금속 불꽃(mc_spark)
+   · 드루이드 정령의 나무: 조련사 덩굴(tm_vine) → 이끼빛 숲의 덩굴(같은 그림을 깊은 숲 초록과 금빛 홀씨로 다시 물들인 것) */
+{ const XR = { lance_1: { gn_blast: 'fx_explosion', mc_spark: 'fx_lightning' }, mech_0: { gn_blast: 'mc_blast', gn_impact: 'mc_spark' }, mech_1: { gn_blast: 'mc_blast', gn_impact: 'mc_spark' }, mage_1: { tm_vine: 'dr_vine' } };
+  function smTint(src, dst, rgbLo, rgbHi) { const A = ANIM[src]; if (!A || !A.img || !(A.img.naturalWidth || A.img.width)) return null;
+    try { const W = A.img.naturalWidth || A.img.width, H = A.img.naturalHeight || A.img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.drawImage(A.img, 0, 0);
+      const d = g.getImageData(0, 0, W, H), p = d.data; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const L = (p[i] * .3 + p[i + 1] * .55 + p[i + 2] * .15) / 255, t = L * L;
+        for (let c = 0; c < 3; c++) p[i + c] = Math.min(255, (rgbLo[c] * (1 - t) + rgbHi[c] * t) * (A.add ? L * 1.15 : (.55 + .45 * L))); }
+      g.putImageData(d, 0, 0); ANIM[dst] = Object.assign({}, A, { img: cv }); return ANIM[dst]; } catch (e) { return null; } }
+  const TINT = { dr_vine: ['tm_vine', [60, 120, 40], [235, 225, 140]] };
+  const F1 = fx; fx = function (key) { try { const xr = P && XR[P.cls + '_' + P.form]; if (xr) { let k2 = key; if (FXC && FXMAP[P.cls] && FXMAP[P.cls][key]) k2 = FXMAP[P.cls][key];
+        const to = xr[k2]; if (to) { if (TINT[to] && !ANIM[to]) smTint(TINT[to][0], to, TINT[to][1], TINT[to][2]); if (ANIM[to]) { const a = [...arguments]; a[0] = to; return F1.apply(this, a); } } } } catch (_) { }
+    return F1.apply(this, arguments); }; }
 
 /* ===== 2026-12-18 몬스터가 죽을 때: 폭발 대신 흙처럼 바스러진다 · 맞는 소리와 죽는 소리 =====
    1) 죽는 순간의 몬스터 그림을 그대로 떠서, 머리부터 발끝까지 마른 흙처럼 알갱이로 바스러져 발밑에 쏟아지고 잠깐 흙무더기로 남았다가 사라진다.
