@@ -22169,6 +22169,22 @@ let FX2_BEAM_N = 0;
     if (FX2_BEAM_N > 0 && FX2_BEAM_N--) for (const e of SKFX) if (e.k === 'beam' && !e.mk && e.t < .2) e.hide = 1;
     return DT.apply(this, arguments); }; }
 
+/* 스킬 효과가 캐릭터를 가리지 않게 (2026-12-18): 효과를 다 그린 뒤 내 캐릭터 그림만 한 번 더 맨 위에 그린다.
+   (그림자·오라·버프 표시는 다시 그리지 않는다. 투명해진 상태 — 은신·사라짐 — 는 그 투명도를 그대로 따른다) */
+let FX2_PL = null, FX2_IN = 0;
+{ const DPA = drawPlayerAt; drawPlayerAt = function (c) {
+    if (FX2_IN === 1) FX2_PL = { a: [...arguments], skt: CUR_SKT, ska: CUR_SKA, look: CUR_LOOK, al: c.globalAlpha };
+    return DPA.apply(this, arguments); }; }
+{ const DP2 = drawPlayer; drawPlayer = function (c) { FX2_IN = 1; FX2_PL = null; try { return DP2.apply(this, arguments); } finally { FX2_IN = 0; } }; }
+{ const DT2 = drawStoryMarks; drawStoryMarks = function (c) {   // runs right after every effect has been drawn
+    const r = DT2.apply(this, arguments);
+    const L = FX2_PL; FX2_PL = null;
+    if (L && P && P.alive && L.al > .05) { const s0 = shadow, k0 = [CUR_SKT, CUR_SKA, CUR_LOOK];
+      shadow = () => { }; CUR_SKT = L.skt; CUR_SKA = L.ska; CUR_LOOK = L.look; FX2_IN = 2;
+      try { c.save(); c.globalAlpha = L.al; c.globalCompositeOperation = 'source-over'; drawPlayerAt.apply(this, [c, ...L.a.slice(1)]); }
+      catch (_) { } finally { c.restore(); shadow = s0; [CUR_SKT, CUR_SKA, CUR_LOOK] = k0; FX2_IN = 0; } }
+    return r; }; }
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
