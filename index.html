@@ -11322,7 +11322,7 @@ function swRework() {
     const SM1 = skMotion; skMotion = function (sk) { if (P && P.cls === 'sword' && P.form === 1 && sk && !CHOP.test(sk.name || '')) swChopUntil = 0; return SM1.apply(this, arguments); };
     // 수평 휘두르기 and 블레이드 웨이브 play their own greatsword sheets (a level two-handed sweep, a diagonal cut); the hit waits for the blade to pass in front
     SK_SHEET.unshift([/^수평 휘두르기$/, 'hsweep'], [/^블레이드 웨이브$/, 'diag']);
-    for (const [nm, d] of [['수평 휘두르기', .26], ['블레이드 웨이브', .2]]) for (const s of F1.s) if (s && s.name === nm && !s.fn.swLateHit) { const f0 = s.fn; const nf = function () { const args = arguments, me = this; later(d, () => { if (!P.alive) return; const at = P.actT, sw = P.swing; f0.apply(me, args); P.actT = at; P.swing = sw; }); }; nf.swLateHit = 1; s.fn = nf; }
+    for (const [nm, d] of [['수평 휘두르기', .2], ['블레이드 웨이브', .2]]) for (const s of F1.s) if (s && s.name === nm && !s.fn.swLateHit) { const f0 = s.fn; const nf = function () { const args = arguments, me = this; later(d, () => { if (!P.alive) return; const at = P.actT, sw = P.swing; f0.apply(me, args); P.actT = at; P.swing = sw; }); }; nf.swLateHit = 1; s.fn = nf; }
     // 허리케인 딜러: each of the four copies swings its own move — chop, chop, the level sweep, the diagonal cut
     for (const s of F1.s) if (s && s.name === '허리케인 딜러' && !s.fn.swHur) { const f0 = s.fn; const nf = function () { for (const a of ['atk', 'hsweep', 'diag']) a8Want('char_sword_1_' + a + '_'); swHurQ = ['atk', 'atk', 'hsweep', 'diag']; later(.4, () => { swHurQ = null; }); return f0.apply(this, arguments); }; nf.swHur = 1; s.fn = nf; }
     const AG0 = addGhost; addGhost = function () { const r = AG0.apply(this, arguments); if (swHurQ && swHurQ.length && P && P.cls === 'sword' && P.form === 1) { const g = GHOSTS[GHOSTS.length - 1]; if (g) g.swAct = swHurQ.shift(); } return r; };
@@ -21802,7 +21802,7 @@ function swBlade3(a) {
     P.fdx = dx; P.fdy = dy; P.skA = 'diag'; P.skT = 0; P.swing = .3; P.actT = 0;
     const st = i === 0 && near && nd > 2.6 ? Math.min(STEP, nd - 1.6) : STEP;   // 걸음마다 적 바로 앞까지, 지나치지 않게
     for (let k = 1; k <= 5; k++) later(k * .022, () => { if (!P.alive) return; if (near && near.alive && (near.x - P.x) * dx + (near.y - P.y) * dy < .9) return; const nx = P.x + dx * st / 5, ny = P.y + dy * st / 5; if (canStand(nx, ny)) { P.x = nx; P.y = ny; } });
-    later(.17, () => { if (!P.alive) return; let n = 0;
+    later(.17 / SW1_RATE, () => { if (!P.alive) return; let n = 0;
       for (const m of monsters) { if (!m.alive) continue; const rx = m.x - P.x, ry = m.y - P.y, al = rx * dx + ry * dy, lat = Math.abs(rx * -dy + ry * dx);
         if (al < -.4 || al > 2.3 || lat > 1.4 + m.def.r * .4) continue; n++; dmgMonster(m, P.power * .8, { color: '#e8f0ff' }); swSparks(m.x, m.y, 6); }
       try { const r = Math.atan2((dx + dy) * .5, dx - dy); fx('sw_slash', P.x + dx * .9, P.y + dy * .9, { z: 30, size: 130, rot: r + (i % 2 ? .6 : -.6), flip: i % 2 === 1, alpha: .9, quiet: true }); } catch (_) { }
@@ -21823,6 +21823,12 @@ const SW1_MO = { '내려치기': 'atk', '딜레이드 임팩트': 'atk', '어스
 { const SMF = skMotion; skMotion = function (sk) { const r = SMF.apply(this, arguments);
     try { if (P && P.cls === 'sword' && P.form === 1 && sk && /^(리프 크래시|운석 낙하)$/.test(sk.name) && A8_MAN.char_sword_1_flip_SE) { P.skA = 'flip'; P.skT = 0; if (!A8.char_sword_1_flip_SE) a8Want('char_sword_1_flip_'); } } catch (_) { }
     return r; }; }
+
+/* 전사 동작 빠르게 (2026-12-18): 스킬 동작 그림을 1.3배 빠르게 넘긴다(대검의 묵직함은 남기고 굼뜨지 않게).
+   휠윈드는 몸이 도는 속도를 초당 2.6바퀴 → 3.8바퀴로, 처음 감아 도는 시간도 0.4초 → 0.25초로. */
+const SW1_RATE = 1.3;
+{ const PR = prSkRate; prSkRate = function () { if (P && P.cls === 'sword' && P.form === 1) return SW1_RATE; return PR.apply(this, arguments); }; }
+swSpinAng = function () { const el = time - (P.swSpin0 || time), R = .25, w = TAU * 3.8; return el < R ? w * el * el / (2 * R) : w * (el - R / 2); };
 
 /* ===== 2026-12-18 몬스터가 죽을 때: 폭발 대신 흙처럼 바스러진다 · 맞는 소리와 죽는 소리 =====
    1) 죽는 순간의 몬스터 그림을 그대로 떠서, 머리부터 발끝까지 마른 흙처럼 알갱이로 바스러져 발밑에 쏟아지고 잠깐 흙무더기로 남았다가 사라진다.
@@ -22219,6 +22225,50 @@ let FX2_PL = null, FX2_IN = 0;
       try { c.save(); c.globalAlpha = L.al; c.globalCompositeOperation = 'source-over'; drawPlayerAt.apply(this, [c, ...L.a.slice(1)]); }
       catch (_) { } finally { c.restore(); shadow = s0; [CUR_SKT, CUR_SKA, CUR_LOOK] = k0; FX2_IN = 0; } }
     return r; }; }
+
+/* 땅 갈라짐 (2026-12-18): 타이탄 브레이커·어스 브레이커의 지그재그 선을 실제로 쪼개진 땅으로 — 칼이 닿은 곳에서 앞으로 뻗어 나가며
+   벌어지는 깊은 틈(안은 어둡고 들린 가장자리는 밝게), 곁가지 금, 틈을 따라 들려 올라간 흙판, 튀는 흙덩이. 바닥과 함께 그려 캐릭터 아래에 깔리고 잠시 남았다가 사라진다. */
+const FX2_SCAR = 2.6;
+function fx2CrackBuild(e) {
+  const L = e.len || 6, dx = e.dx, dy = e.dy, nx = -dy, ny = dx, S = Math.max(8, Math.round(L * 2.2)), main = [];
+  let lat = 0; const w0 = 13 + rnd() * 3;
+  for (let s = 0; s <= S; s++) { const al = L * s / S; lat += (rnd() - .5) * .28; lat *= .8;
+    const w = w0 * (s === 0 ? .55 : Math.pow(1 - s / S, .6) * (.75 + rnd() * .45));   // widest just past the blade, thinning to a hairline
+    main.push([dx * al + nx * lat, dy * al + ny * lat, w, al]); }
+  const R = [main], slabs = [];
+  for (let s = 2; s < S - 1; s++) if (rnd() < .38) { const [x0, y0, w, al] = main[s], sg = rnd() < .5 ? -1 : 1, an = Math.atan2(dy, dx) + sg * (.6 + rnd() * .6), bl = .5 + rnd() * 1.1, n = 4, br = [];
+    for (let k = 0; k <= n; k++) br.push([x0 + Math.cos(an) * bl * k / n + (rnd() - .5) * .08, y0 + Math.sin(an) * bl * k / n + (rnd() - .5) * .08, w * .45 * (1 - k / n), al + bl * k / n * .3]);
+    R.push(br); }
+  for (let s = 1; s < S; s++) if (rnd() < .55) { const [x, y, w, al] = main[s], sg = rnd() < .5 ? -1 : 1, off = .25 + rnd() * .3;
+    slabs.push({ x: x + nx * off * sg, y: y + ny * off * sg, s: 7 + rnd() * 9 * (1 - s / S * .5), rot: rnd() * TAU, z: 2 + rnd() * 6, al }); }
+  e.cr = { R, slabs, L };
+  for (let s = 1; s < S; s += 2) { const [x, y, , al] = main[s]; later(al / L * .28, () => { for (let q = 0; q < 4; q++) { const an = rnd() * TAU, sp = 1 + rnd() * 2.5;
+      particle({ x: e.x + x, y: e.y + y, z: 3, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, vz: 70 + rnd() * 130, grav: 320, life: .6 + rnd() * .5, size: 2 + rnd() * 3, color: rnd() < .5 ? '#5a4330' : '#7b6044' }); }
+      if (rnd() < .6) mgPuff({ x: e.x + x, y: e.y + y, z: 4, vx: 0, vy: 0, vz: 6, life: .9, size: 14, grow: 2.2, col: '150,128,100', a: .35 }); }); }
+}
+function fx2CrackDraw(c, e) {
+  const C = e.cr; if (!C) return; const reach = Math.min(1, e.t / .28) * C.L, ha = e.t < FX2_SCAR - .7 ? 1 : Math.max(0, (FX2_SCAR - e.t) / .7);
+  const X = (u, v) => isoX(e.x + u, e.y + v), Y = (u, v) => isoY(e.x + u, e.y + v);
+  c.save(); c.globalAlpha = ha;
+  for (const pts of C.R) { const vis = pts.filter(p => p[3] <= reach); if (vis.length < 2) continue;
+    const sp = vis.map(([u, v, w, al]) => [X(u, v), Y(u, v), w * Math.min(1, (reach - al) / .8 + .25)]), Lf = [], Rt = [];
+    for (let i = 0; i < sp.length; i++) { const a = sp[Math.max(0, i - 1)], b = sp[Math.min(sp.length - 1, i + 1)]; let ux = b[0] - a[0], uy = b[1] - a[1]; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
+      const w = sp[i][2]; Lf.push([sp[i][0] - uy * w * .5, sp[i][1] + ux * w * .5 * .6]); Rt.push([sp[i][0] + uy * w * .5, sp[i][1] - ux * w * .5 * .6]); }
+    const poly = () => { c.beginPath(); c.moveTo(Lf[0][0], Lf[0][1]); for (const p of Lf) c.lineTo(p[0], p[1]); for (let i = Rt.length - 1; i >= 0; i--) c.lineTo(Rt[i][0], Rt[i][1]); c.closePath(); };
+    c.fillStyle = 'rgba(40,27,15,.45)'; c.save(); c.translate(0, 2); poly(); c.fill(); c.restore();   // the shadowed wall of the gap
+    c.fillStyle = 'rgba(12,8,5,.95)'; poly(); c.fill();
+    c.strokeStyle = 'rgba(28,18,10,.7)'; c.lineWidth = 1.4; c.stroke();
+    c.strokeStyle = 'rgba(196,166,124,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(Lf[0][0], Lf[0][1] - 1); for (const p of Lf) c.lineTo(p[0], p[1] - 1); c.stroke(); }   // the raised, lit lip
+  for (const s of C.slabs) { if (s.al > reach) continue; const k = Math.min(1, (reach - s.al) / .6), x = X(s.x, s.y), y = Y(s.x, s.y) - s.z * k * (1 - Math.max(0, e.t - .9) / 1.5), w = s.s, h = s.s * .55;
+    c.save(); c.translate(x, y); c.rotate(s.rot * .25);
+    c.fillStyle = 'rgba(30,20,12,.9)'; c.beginPath(); c.moveTo(-w * .5, 0); c.lineTo(w * .45, -h * .1); c.lineTo(w * .5, h * .55); c.lineTo(-w * .45, h * .6); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(112,88,60,.95)'; c.beginPath(); c.moveTo(-w * .5, 0); c.lineTo(-w * .1, -h * .55); c.lineTo(w * .5, -h * .45); c.lineTo(w * .45, -h * .1); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(205,180,140,.5)'; c.lineWidth = 1; c.stroke(); c.restore(); }
+  c.restore();
+}
+{ const G1 = window.smGroundFx; window.smGroundFx = c => { if (G1) try { G1(c); } catch (_) { }
+    for (const e of effects) { if (e.type === 'crack') { e.type = 'crack_r'; e.dur = FX2_SCAR; try { fx2CrackBuild(e); } catch (_) { } }   // the old zigzag line is never drawn
+      if (e.type === 'crack_r') try { fx2CrackDraw(c, e); } catch (_) { } } }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
