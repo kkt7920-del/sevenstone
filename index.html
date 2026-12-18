@@ -21814,6 +21814,16 @@ function swBlade3(a) {
       if (sk && sk.name === '블레이드 웨이브' && !sk._bw3) { sk.fn = swBlade3; sk._bw3 = 1; sk.desc = '앞으로 세 걸음 나아가며 세 번 베어 앞쪽 적에게 각 80% 피해, 마지막 베기에 검기가 일직선 6칸을 날아가 110% 피해'; } } catch (_) { }
     return US3.apply(this, arguments); }; }
 
+/* 전사 스킬 모션 맞추기 (2026-12-18): 효과가 '내려찍기'인 스킬이 몸을 빙글 도는 공용 스킬 동작으로 나오던 것을,
+   효과에 맞는 대검 동작으로 바꾼다 — 땅을 내려치는 스킬은 내려찍기, 두 번 부수는 스킬은 이단 내려찍기. */
+const SW1_MO = { '내려치기': 'atk', '딜레이드 임팩트': 'atk', '어스 브레이커': 'atk', '타이탄 브레이커': 'atk', '균열 파동': 'atk', '어스 퀘이크': 'atk',
+  '스파이크 브레이커': 'chop2', '파쇄 일격': 'chop2' };
+{ const SKA2 = skAct; skAct = function (sk) { if (P && P.cls === 'sword' && P.form === 1 && sk && SW1_MO[sk.name]) return SW1_MO[sk.name]; return SKA2.apply(this, arguments); }; }
+// 리프 크래시·운석 낙하: 뛰어오르는 동안 공용 공격 그림 대신 대검을 들고 공중제비 돌아 내려찍는 동작(flip)
+{ const SMF = skMotion; skMotion = function (sk) { const r = SMF.apply(this, arguments);
+    try { if (P && P.cls === 'sword' && P.form === 1 && sk && /^(리프 크래시|운석 낙하)$/.test(sk.name) && A8_MAN.char_sword_1_flip_SE) { P.skA = 'flip'; P.skT = 0; if (!A8.char_sword_1_flip_SE) a8Want('char_sword_1_flip_'); } } catch (_) { }
+    return r; }; }
+
 /* ===== 2026-12-18 몬스터가 죽을 때: 폭발 대신 흙처럼 바스러진다 · 맞는 소리와 죽는 소리 =====
    1) 죽는 순간의 몬스터 그림을 그대로 떠서, 머리부터 발끝까지 마른 흙처럼 알갱이로 바스러져 발밑에 쏟아지고 잠깐 흙무더기로 남았다가 사라진다.
       흰 섬광·불꽃 폭발·불티는 없앴다. 큰 보스와 부서지는 물건은 원래 연출 그대로.
@@ -22137,7 +22147,7 @@ const FX2_REMAP = {
              fx63_33: ['dr_rock', 'g', .6, .95], fx63_3: ['dr_rock', 'g', .6, .95], iq_burst: ['dr_rock', 'g', .55, .95], iq_impact: ['iq_impact', 'g', .6, .85], gn_impact: ['rk_fist', 'g', 1.6, 1] },   // 대지 강타: 갈라지는 땅과 바위
   mech_0:  { mc_spark: ['mc_drill', null, 1.0, 1], mc_blast: ['mc_rocket', 'g', 1.3, 1], fx_explosion: ['mc_rocket', 'g', 1.2, 1] },
   mech_1:  { mc_spark: ['mc_drill', null, 1.0, 1], mc_blast: ['mc_rocket', 'g', 1.3, 1], fx_explosion: ['mc_rocket', 'g', 1.2, 1] },
-  sword_1: { fx_dust: ['sw_slam', 'g', 1.2, 1], fx63_3: ['dr_rock', 'g', .85, .95] },        // 대검 내려찍기: 땅이 쪼개지고 흙기둥
+  sword_1: { fx_dust: ['sw_slam', 'g', .75, .85], fx63_3: ['dr_rock', 'g', .85, .95] },        // 대검 내려찍기: 땅이 쪼개지고 흙기둥
   sword_0: { fx63_24: ['sw_spark', null, .8, 1] },                                          // 견습기사: 칼날 불꽃
 };
 function fx2Fix(e, m) { const A = ANIM[m[0]]; if (!A) return;
