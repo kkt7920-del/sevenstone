@@ -21789,6 +21789,25 @@ setTimeout(() => { try { const keep = (cls, form0) => { const M = FXMAP[cls]; if
         const to = xr[k2]; if (to) { if (TINT[to] && !ANIM[to]) smTint(TINT[to][0], to, TINT[to][1], TINT[to][2]); if (ANIM[to]) { const a = [...arguments]; a[0] = to; return F1.apply(this, a); } } } } catch (_) { }
     return F1.apply(this, arguments); }; }
 
+/* 전사 블레이드 웨이브 (2026-12-18): 앞으로 세 걸음 나아가며 세 번 벤다. 걸음마다 대검 사선 베기 동작이 처음부터 다시 나오고,
+   칼이 앞을 지나는 순간 앞쪽 부채꼴의 적을 벤다(각 80%). 세 번째 베기에서는 검기가 일직선 6칸으로 날아간다(110%). */
+function swBlade3(a) {
+  let dx = a && a.dx != null ? a.dx : P.fdx, dy = a && a.dy != null ? a.dy : P.fdy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  for (let i = 0; i < 3; i++) later(i * .34, () => { if (!P.alive) return;
+    P.fdx = dx; P.fdy = dy; P.skA = 'diag'; P.skT = 0; P.swing = .3; P.actT = 0;
+    for (let k = 1; k <= 5; k++) later(k * .022, () => { if (!P.alive) return; const nx = P.x + dx * .19, ny = P.y + dy * .19; if (canStand(nx, ny)) { P.x = nx; P.y = ny; } });   // a lunge of about one tile
+    later(.17, () => { if (!P.alive) return; let n = 0;
+      for (const m of monsters) { if (!m.alive) continue; const rx = m.x - P.x, ry = m.y - P.y, al = rx * dx + ry * dy, lat = Math.abs(rx * -dy + ry * dx);
+        if (al < -.4 || al > 2.3 || lat > 1.4 + m.def.r * .4) continue; n++; dmgMonster(m, P.power * .8, { color: '#e8f0ff' }); swSparks(m.x, m.y, 6); }
+      try { const r = Math.atan2((dx + dy) * .5, dx - dy); fx('sw_slash', P.x + dx * .9, P.y + dy * .9, { z: 30, size: 130, rot: r + (i % 2 ? .6 : -.6), flip: i % 2 === 1, alpha: .9, quiet: true }); } catch (_) { }
+      if (n) stopFrame(.05); shake(i === 2 ? 5 : 3);
+      if (i === 2) swWindBlade(P.x + dx * .6, P.y + dy * .6, dx, dy, { mult: 1.1 }); }); });
+}
+{ const US3 = useSkill; useSkill = function (i) {
+    try { const sk = P && P.cls === 'sword' && P.form === 1 && curForm().s[i];
+      if (sk && sk.name === '블레이드 웨이브' && !sk._bw3) { sk.fn = swBlade3; sk._bw3 = 1; sk.desc = '앞으로 세 걸음 나아가며 세 번 베어 앞쪽 적에게 각 80% 피해, 마지막 베기에 검기가 일직선 6칸을 날아가 110% 피해'; } } catch (_) { }
+    return US3.apply(this, arguments); }; }
+
 /* ===== 2026-12-18 몬스터가 죽을 때: 폭발 대신 흙처럼 바스러진다 · 맞는 소리와 죽는 소리 =====
    1) 죽는 순간의 몬스터 그림을 그대로 떠서, 머리부터 발끝까지 마른 흙처럼 알갱이로 바스러져 발밑에 쏟아지고 잠깐 흙무더기로 남았다가 사라진다.
       흰 섬광·불꽃 폭발·불티는 없앴다. 큰 보스와 부서지는 물건은 원래 연출 그대로.
