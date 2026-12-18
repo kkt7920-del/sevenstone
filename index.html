@@ -22167,10 +22167,11 @@ function fx2Fix(e, m) { const A = ANIM[m[0]]; if (!A) return;
 const FX2_GROUND = new Set(['dr_claw', 'dr_rock', 'rk_fist', 'iq_impact']);
 { const G0 = window.smGroundFx; window.smGroundFx = c => { if (G0) try { G0(c); } catch (_) { }
     for (const e of effects) { if (e.type !== 'anim_g') continue; const A = ANIM[e.key]; if (!A) continue;
-      const k = e.t / e.dur, fk = Math.min(A.n - 1, k * A.n), fr = Math.floor(fk), s = e.size / A.fw, x = isoX(e.x, e.y), y = isoY(e.x, e.y) - e.z, w = fr < A.n - 1 ? fk - fr : 0;
-      c.save(); c.translate(x, y); if (e.flip) c.scale(-1, 1); if (e.rot) c.rotate(e.rot);
-      c.globalAlpha = e.alpha * (1 - w); c.drawImage(A.img, fr * A.fw, 0, A.fw, A.fh, -A.fw * s / 2, -A.fh * s / 2, A.fw * s, A.fh * s);
-      if (w > .02) { c.globalAlpha = e.alpha * w; c.drawImage(A.img, (fr + 1) * A.fw, 0, A.fw, A.fh, -A.fw * s / 2, -A.fh * s / 2, A.fw * s, A.fh * s); }
+      let k = e.t / e.dur, fade = 1; if (e.d0) { k = Math.min(e.holdK, e.t / e.d0); fade = e.t < e.dur - .8 ? 1 : Math.max(0, (e.dur - e.t) / .8); }
+      const fk = Math.min(A.n - 1, k * A.n), fr = Math.floor(fk), s = e.size / A.fw, x = isoX(e.x, e.y), y = isoY(e.x, e.y) - e.z, w = fr < A.n - 1 ? fk - fr : 0;
+      c.save(); c.translate(x, y); if (e.flip) c.scale(-1, 1); if (e.rot) c.rotate(e.rot); if (e.sy) c.scale(1, e.sy);
+      c.globalAlpha = e.alpha * fade * (1 - w); c.drawImage(A.img, fr * A.fw, 0, A.fw, A.fh, -A.fw * s / 2, -A.fh * s / 2, A.fw * s, A.fh * s);
+      if (w > .02) { c.globalAlpha = e.alpha * fade * w; c.drawImage(A.img, (fr + 1) * A.fw, 0, A.fw, A.fh, -A.fw * s / 2, -A.fh * s / 2, A.fw * s, A.fh * s); }
       c.restore(); } }; }
 { const F2 = fx; fx = function (key, x, y, o) {
     const n0 = effects.length, r = F2.apply(this, arguments);
@@ -22267,8 +22268,19 @@ function fx2CrackDraw(c, e) {
   c.restore();
 }
 { const G1 = window.smGroundFx; window.smGroundFx = c => { if (G1) try { G1(c); } catch (_) { }
-    for (const e of effects) { if (e.type === 'crack') { e.type = 'crack_r'; e.dur = FX2_SCAR; try { fx2CrackBuild(e); } catch (_) { } }   // the old zigzag line is never drawn
-      if (e.type === 'crack_r') try { fx2CrackDraw(c, e); } catch (_) { } } }; }
+    for (const e of effects) if (e.type === 'crack') { e.type = 'gone'; e.dur = 0; try { fx2Rupture(e); } catch (_) { } } }; }   // the old zigzag line is never drawn
+
+/* 땅 갈라짐 v2 (2026-12-18): 선으로 그린 틈 대신, 실사 흙·바위 그림(갈라져 들린 땅)이 칼끝에서부터 줄지어 차례로 터져 나간다.
+   한 칸 남짓 간격으로 깨진 땅 조각이 생기고(바닥에 깔림), 흙덩이·돌조각이 튀고, 깨진 자리는 잠시 남았다가 서서히 사라진다. */
+function fx2Rupture(e) {
+  const L = e.len || 6, dx = e.dx, dy = e.dy, nx = -dy, ny = dx, A = ANIM.dr_rock; if (!A) return;
+  for (let s = .8, i = 0; s <= L; s += .78, i++) { const j = (rnd() - .5) * .22, x = e.x + dx * s + nx * j, y = e.y + dy * s + ny * j, k = s / L;
+    later(s * .032, () => { if (blockedAt(x, y)) return;
+      effects.push({ type: 'anim_g', key: 'dr_rock', x, y, z: 0, t: 0, dur: 2.4 - k * .5, d0: A.n * A.ms / 1000, holdK: .5, size: 118 * (1 - k * .3), sy: .9, flip: rnd() < .5, rot: (rnd() - .5) * .3, alpha: .95 });
+      for (let q = 0; q < 5; q++) { const an = rnd() * TAU, sp = 1 + rnd() * 2.6;
+        particle({ x, y, z: 3, vx: Math.cos(an) * sp + dx * 1.2, vy: Math.sin(an) * sp + dy * 1.2, vz: 90 + rnd() * 150, grav: 340, life: .6 + rnd() * .5, size: 2 + rnd() * 3.2, color: rnd() < .5 ? '#5a4330' : '#77624a' }); }
+      if (i % 2 === 0) shake(2); }); }
+}
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
