@@ -2664,11 +2664,11 @@ function lineRefund() {
 const preMiss = (f, s) => (s.pre || []).filter(([j, l]) => skLv(f, j) < l);
 const skLvRaw = (f, i) => (P && P.skills && P.skills[`${f}:${i}`]) || 0, skEff = r => r > 0 ? 1 + (r - 1) * 9 / (SKILL_MAX - 1) : 0, skLv = (f, i) => { const r = skLvRaw(f, i); return skEff(r > 0 ? r + ((P && P.skAll) || 0) : 0); }, skRawOf = l => l > 0 ? Math.ceil(1 + (l - 1) * (SKILL_MAX - 1) / 9 - 1e-9) : 0;
 const skMul = lv => 1 + .12 * (lv - 1);
-const skCd = (s, lv) => s.cd * (1 - .02 * (lv - 1));
+const skCd = (s, lv) => s.cd * (1 - .02 * (lv - 1)) * skTierCd(s);
 // mana: casters get bigger pools but pay more per skill, physical classes pay less
 const MP_GROW = { sword: 5, lance: 5, rogue: 5, gun: 5, mech: 7, tamer: 7, mage: 9, priest: 9 };
 const MP_COST = { sword: .8, lance: .85, rogue: .8, gun: .85, mech: 1, tamer: 1, mage: 1.25, priest: 1.25 };
-const skMp = (s, lv) => Math.round(s.mp * (1 + .06 * (lv - 1)) * ((P && MP_COST[P.cls]) || 1));
+const skMp = (s, lv) => Math.round(s.mp * (1 + .06 * (lv - 1)) * ((P && MP_COST[P.cls]) || 1) * skTierMp(s));
 // skills follow the character's stats: when magic attack (INT) is higher than attack (STR/AGI), skills hit with magic attack
 function routeOf(f, key) { return P && P.mpow > P.power ? 'mag' : 'phys'; }
 const routeMul = (f, i) => routeOf(f, i) === 'mag' ? (P.mpow || P.power) / Math.max(1, P.power) : 1;
@@ -7482,7 +7482,7 @@ function useSkill(i, auto, at) {
   const freeC = hasStone('sapphire') && cost > 0 && rnd() < .15; if (freeC) floater(P.x, P.y, '청류', '#8cc8ff', 13, 70);
   P.mp -= freeC ? 0 : cost; P.skillCd[i] = skCd(sk, lv) * (1 - (P.cdr || 0)) * (ssc >= 3 ? .5 : 1);
   const a = at ? aimAt(at, sk.rng || 5) : aimPoint(sk.rng || 5, auto); setFace(a.dx, a.dy);
-  SKM = skMul(lv) * (1 + (P.skillP || 0)) * (ssc >= 2 ? 1.25 : 1) * routeMul(P.form, i); if (routeOf(P.form, i) === 'mag') ring(P.x, P.y, .9, 'rgba(170,120,255,.85)', .3, 3); let ok; FXC = 1; HOLY = holyNow(); const bv0 = BUFF_VARS.map(k => P[k] || 0), gF = gaugeFin(sk); if (gF) SKM *= gF.mul; if (sk.bal) SKM *= sk.bal; SKM *= spiritSkMul(); const skm0 = SKM; try { ok = sk.fn(a, lv); } finally { FXC = 0; SKM = 1; HOLY = 0; } noteBuffIcons(i, bv0); if (ok !== false) gaugeAfter(sk, i, gF, skm0, a, lv); if (ok !== false) { skMotion(sk); if (!sk.tog) legSkill(); } if (ok === false) { P.mp += cost; P.skillCd[i] = .4; return; } spiritEcho(sk, i, a); castSnd();
+  SKM = skMul(lv) * (1 + (P.skillP || 0)) * (ssc >= 2 ? 1.25 : 1) * routeMul(P.form, i); if (routeOf(P.form, i) === 'mag') ring(P.x, P.y, .9, 'rgba(170,120,255,.85)', .3, 3); let ok; FXC = 1; HOLY = holyNow(); const bv0 = BUFF_VARS.map(k => P[k] || 0), gF = gaugeFin(sk); if (gF) SKM *= gF.mul; if (sk.bal) SKM *= sk.bal; SKM *= spiritSkMul() * skTierDmg(P.form, i); const skm0 = SKM; try { ok = sk.fn(a, lv); } finally { FXC = 0; SKM = 1; HOLY = 0; } noteBuffIcons(i, bv0); if (ok !== false) gaugeAfter(sk, i, gF, skm0, a, lv); if (ok !== false) { skMotion(sk); if (!sk.tog) legSkill(); } if (ok === false) { P.mp += cost; P.skillCd[i] = .4; return; } spiritEcho(sk, i, a); castSnd();
 }
 // signature skill motion: big skills (cooldown 3s+) play the class's own 'skill' sheet instead of the plain attack swing
 // directed skills (shots, thrusts, throws, punches) play the 'skill2' sheet; area, self and summoning skills play the signature 'skill' sheet
@@ -8478,10 +8478,10 @@ function wmGlide(dt) { const w = P.wm; if (!w) return; if (!P.alive || w.t >= w.
   for (let i = 0; i < n; i++) { const u = (w.t + h * .5) / w.D, d = WM_V(u) / WM_I * w.len / w.D * h; moveEntity(P, w.dx * d, w.dy * d, false); w.t += h; }
   P.fdx = w.dx; P.fdy = w.dy; }
 function rgWindmill(a) {   // ground windmill: spin along the floor, glide forward, drag nearby enemies in, burst at the end
-  const D = 1.27, dx = a.dx, dy = a.dy; setFace(dx, dy); P.target = null; P.moveTo = null;
+  const DM = 1 + ((P && P.durP) || 0), D = 1.27 * DM, dx = a.dx, dy = a.dy; setFace(dx, dy); P.target = null; P.moveTo = null;
   P.rgSpin = { until: time + D - .08, tick: .1, dust: 0, m: SKM };
-  P.wm = { dx, dy, t: 0, D, len: 4 };   // the glide itself runs every frame in update (wmGlide)
-  for (let k = 0; k < 5; k++) later(.1 + k * .24, () => { if (!P.alive) return; for (const m of monsters) if (m.alive && !m.def.boss && dist(P, m) < 3.2) { const ex = P.x - m.x, ey = P.y - m.y, l = Math.hypot(ex, ey) || 1; if (l > .7) { m.kx = ex / l * 4; m.ky = ey / l * 4; } } });
+  P.wm = { dx, dy, t: 0, D, len: 4 * DM };   // the glide itself runs every frame in update (wmGlide)
+  for (let k = 0; k < Math.round(5 * DM); k++) later(.1 + k * .24, () => { if (!P.alive) return; for (const m of monsters) if (m.alive && !m.def.boss && dist(P, m) < 3.2 * (P.areaMul || 1)) { const ex = P.x - m.x, ey = P.y - m.y, l = Math.hypot(ex, ey) || 1; if (l > .7) { m.kx = ex / l * 4; m.ky = ey / l * 4; } } });
   later(D - .06, () => { if (!P.alive) return; aoe(P.x, P.y, 2.1, P.power * 1.2, { knock: 4, color: '#e8d8b0' }); rgDust(P.x, P.y, 1.1, 12); rgBlow(P.x, P.y, 10, rang(dx, dy), true); sfx('boom'); });
 }
 /* ===== 레인저 FX: every shot leaves the gun the sheet is drawing, in the direction that barrel points.
@@ -8738,7 +8738,7 @@ function rgFlare(x, y, z) {
 }
 /* ----- 특수 ----- */
 function rgHawk(a, lv) {   // 건호크: both revolvers are thrown; each swings out on its own side, pushes them away, then loops back dragging them in
-  rgPlan('hawk', [[7, () => { [1, -1].forEach(sd => rgHawkGun(a.dx, a.dy, sd)); sfx('dash'); }]]);
+  rgHawkPlan(a, 0);
 }
 function rgHawkGun(dx, dy, sd) {
   const px = -dy * sd, py = dx * sd, x0 = P.x + dx * .4 + px * .25, y0 = P.y + dy * .4 + py * .25;
@@ -8748,7 +8748,7 @@ function rgHawkGun(dx, dy, sd) {
       else { const f = Math.min(1, (k - e.out) / e.back), ox = e.x0 + e.dx * e.len, oy = e.y0 + e.dy * e.len, g = f * f, b = Math.sin(Math.PI * f) * e.bow * .8;
         x = ox + (P.x - ox) * g - e.px * b; y = oy + (P.y - oy) * g - e.py * b; }   // comes home on the far side: each gun draws a loop
       const vx = x - e.x, vy = y - e.y; e.x = x; e.y = y; e.tick -= dt; const back = k > e.out;
-      for (const m of monsters) if (m.alive && !m.def.boss && dxy(e.x, e.y, m.x, m.y) < m.def.r + .8) { if (!back) { m.kx = e.dx * 7; m.ky = e.dy * 7; } else e.hold.add(m); }
+      for (const m of monsters) if (m.alive && !m.def.boss && dxy(e.x, e.y, m.x, m.y) < m.def.r + .8 * (P.areaMul || 1)) { if (!back) { m.kx = e.dx * 7; m.ky = e.dy * 7; } else e.hold.add(m); }
       if (back) for (const m of e.hold) if (m.alive && dxy(e.x, e.y, m.x, m.y) < 2.2) { let nx = m.x + vx * .85, ny = m.y + vy * .85; const rx = nx - P.x, ry = ny - P.y, rl = Math.hypot(rx, ry), R0 = 1.25 + m.def.r * .5;
         if (rl < R0) { let ux = (rl > .05 ? rx / rl : 0) + e.dx * 1.2, uy = (rl > .05 ? ry / rl : 0) + e.dy * 1.2; const ul = Math.hypot(ux, uy) || 1; nx = P.x + ux / ul * R0; ny = P.y + uy / ul * R0; }   // they pile up in front of him
         if (canStand(nx, ny, m)) { m.x = nx; m.y = ny; } }
@@ -11337,7 +11337,7 @@ function swPoseDraw(c, k, x, y) {
   return pose(a0, { sy: .96, rot: .04 * Math.sin(a0 * 2) });
 }
 // the blade's path while spinning: a thin crescent of moving steel round the body, a ring of dust torn up at the feet
-function swSpinFx() { const R = () => (P.spinR || 2.2) * .62;
+function swSpinFx() { const R = () => (P.spinR || 2.2) * .62 * (P.areaMul || 1);
   // the back half of the tornado goes under the warrior, the front half over him
   if (P.form === 1) pfx({ x: P.x, y: P.y, dur: 99, ground: true, upd: (e, dt) => { e.x = P.x; e.y = P.y; if (!(P.spin > 0) || !P.alive) { e.end = (e.end || 0) + dt; return e.end > .3; } return false; },
     draw: (c, e) => { const fade = e.end ? 1 - e.end / .3 : 1; if (fade > 0) swTornado(c, e, fade, 1); } });
@@ -22441,7 +22441,7 @@ function rgSpray(act, fr, side, mult, spreads) { const e = rgMe(), M = rgMuz(e, 
   const N = RG_N + ((P && P.proj) || 0);   // 한 번에 나가는 총알 수: 기본 2발 + 스킬 레벨 구간(+0~3) + 발사체 접두사
   for (let k = 1; k < N; k++) { const an = (k % 2 ? 1 : -1) * .24 * Math.ceil(k / 2), [dx, dy] = RGR.rot(ax, ay, an); rgShot(M.x, M.y, dx, dy, mult, { z: M.z }); } }
 let RG_N = 2, RG_TIER = 0;
-function rgTierOf(name) { const F = curForm(), i = F.s.findIndex(q => q && q.name === name); const raw = i >= 0 ? skLvRaw(P.form, i) + ((P && P.skAll) || 0) : 1; return (raw >= 10) + (raw >= 25) + (raw >= 40); }
+function rgTierOf(name) { const F = curForm(), i = F.s.findIndex(q => q && q.name === name); const raw = i >= 0 ? skLvRaw(P.form, i) + ((P && P.skAll) || 0) : 1; return Math.min(5, Math.floor(raw / 10)); }
 function rgRing(n, mult, z, off = 0) { for (let i = 0; i < n; i++) { const an = off + i / n * TAU; rgShot(P.x, P.y, Math.cos(an), Math.sin(an), mult, { z }); } }
 function rgUpgrade(name) {
   RG_TIER = rgTierOf(name); RG_N = 2 + RG_TIER;
@@ -22514,33 +22514,33 @@ let REP_ON = 0;
     return r; }; }
 // 발사체 수 · 연사 — 투사체가 생기는 순간(projs에 들어갈 때) 처리하므로 직업·기술마다 쏘는 방식이 달라도 똑같이 적용됨
 let DIRS_T = -1;
-{ const D0 = dirs; dirs = function () { DIRS_T = time; return D0.apply(this, arguments); }; }
+{ const D0 = dirs; dirs = function (a, n, spread) { DIRS_T = time; return D0.call(this, a, n + (inSkill() ? SK_PT : 0), spread); }; }
 const PF_N = {};
-function pfOk(key) { if (!P || !(P.proj > 0) || DIRS_T === time || !inSkill()) return false; const c = PF_N[key] || (PF_N[key] = { t: -1, n: 0 }); if (c.t !== time) { c.t = time; c.n = 0; } return ++c.n <= 2; }
+function pfOk(key) { if (!P || !(PJN() > 0) || DIRS_T === time || !inSkill()) return false; const c = PF_N[key] || (PF_N[key] = { t: -1, n: 0 }); if (c.t !== time) { c.t = time; c.n = 0; } return ++c.n <= 2; }
 const rot = (dx, dy, k) => { const an = (k % 2 ? 1 : -1) * .16 * Math.ceil(k / 2), c = Math.cos(an), s = Math.sin(an); return [dx * c - dy * s, dx * s + dy * c]; };
 function pjClone(q, ex) { const c = Object.assign({}, q, ex); for (const k in c) if (c[k] instanceof Set) c[k] = new Set(); else if (Array.isArray(c[k]) && k === 'trail') c[k] = []; return c; }
 const PJ_N = { t: -1, n: 0, f: 0 };
 const ARR_PUSH = Array.prototype.push; let PJ_CNT = 0;   // 점검용: 플레이어 투사체가 몇 발 생겼는지
 function pjPush(...arr) { const r = ARR_PUSH.apply(this, arr); for (const q of arr) if (q && !q.hostile) PJ_CNT++;
-  try { if (!P || !(P.proj > 0 || P.rep > 0)) return r;
+  try { if (!P || !(PJN() > 0 || P.rep > 0)) return r;
     for (const q of arr) { if (!q || q.hostile || q.basic || q.__pj) continue; const mk = q.ally && P.cls === 'mech'; if (!mk && (!inSkill() || Math.hypot(q.x - P.x, q.y - P.y) > 1.4)) continue;
       if (PJ_N.t !== time) { PJ_N.t = time; PJ_N.n = 0; } PJ_N.n++;
       const md = (q.dmg || 0) * .7;
       // 발사체 수: 한 번에 나가는 갈래 (갈래 계산을 이미 거친 기술은 제외, 한 프레임 처음 2발까지만)
-      if (P.proj > 0 && DIRS_T !== time && PJ_N.n <= 2 && !(P.cls === 'gun' && P.form === 0)) for (let k = 1; k <= P.proj; k++) {
+      if (PJN() > 0 && DIRS_T !== time && PJ_N.n <= 2 && !(P.cls === 'gun' && P.form === 0)) for (let k = 1; k <= PJN(); k++) {
         if (q.target && q.homing) { const others = monsters.filter(m => m.alive && m !== q.target && dist(m, q.target) < 6).sort((a, b) => dist(a, q.target) - dist(b, q.target)); const t = others[k - 1] || q.target; ARR_PUSH.call(this, pjClone(q, { target: t, dmg: md, __pj: 1 })); PJ_CNT++; }
         else if (q.vx || q.vy) { const [vx, vy] = rot(q.vx, q.vy, k); ARR_PUSH.call(this, pjClone(q, { vx, vy, dmg: md, __pj: 1, ...(q.dx != null ? { dx: rot(q.dx, q.dy, k)[0], dy: rot(q.dx, q.dy, k)[1] } : {}) })); PJ_CNT++; } }
       // 연사: 같은 발을 0.1초 간격으로 다시 (플레이어가 움직였으면 따라 옮김), 한 프레임 12발까지
-      if (P.rep > 0 && PJ_N.n <= 12) { const px = mk ? 0 : P.x, py = mk ? 0 : P.y, snap = pjClone(q, {}), fr = PJ_N.n <= 2 && P.proj > 0 && DIRS_T !== time && !(P.cls === 'gun' && P.form === 0);
+      if (P.rep > 0 && PJ_N.n <= 12) { const px = mk ? 0 : P.x, py = mk ? 0 : P.y, snap = pjClone(q, {}), fr = PJ_N.n <= 2 && PJN() > 0 && DIRS_T !== time && !(P.cls === 'gun' && P.form === 0);
         for (let k = 1; k <= P.rep; k++) later(.1 * k, () => { if (!P.alive) return; const ox = mk ? 0 : P.x - px, oy = mk ? 0 : P.y - py;
           const c = pjClone(snap, { x: snap.x + ox, y: snap.y + oy, dmg: (snap.dmg || 0) * .75, __pj: 1 }); if (c.ox != null) { c.ox = c.x; c.oy = c.y; }
           if (c.target && !c.target.alive) { const t = nearestMon(c.x, c.y, 8); if (!t) return; c.target = t; }
-          const list = [c]; if (fr) for (let j = 1; j <= P.proj; j++) { if (c.vx || c.vy) { const [vx, vy] = rot(c.vx, c.vy, j); list.push(pjClone(c, { vx, vy, dmg: c.dmg * .7 })); } }
+          const list = [c]; if (fr) for (let j = 1; j <= PJN(); j++) { if (c.vx || c.vy) { const [vx, vy] = rot(c.vx, c.vy, j); list.push(pjClone(c, { vx, vy, dmg: c.dmg * .7 })); } }
           ARR_PUSH.apply(projs, list); PJ_CNT += list.length; }); } } } catch (_) { }
   return r; }
 { const R3 = render; render = function () { try { if (projs.push !== pjPush) projs.push = pjPush; } catch (_) { } return R3.apply(this, arguments); }; }
 { const MP = mgProj; mgProj = function (o) { const r = MP.apply(this, arguments);
-    if (o && o.dx != null && !o.__pf && pfOk('mg')) for (let k = 1; k <= P.proj; k++) { const [a, b] = rot(o.dx, o.dy, k); MP.call(this, Object.assign({}, o, { dx: a, dy: b, __pf: 1, trail: [], hit: new Set() })); }
+    if (o && o.dx != null && !o.__pf && pfOk('mg')) for (let k = 1; k <= PJN(); k++) { const [a, b] = rot(o.dx, o.dy, k); MP.call(this, Object.assign({}, o, { dx: a, dy: b, __pf: 1, trail: [], hit: new Set() })); }
     return r; }; }
 
 
@@ -22552,16 +22552,16 @@ function mkOther(t, k, x, y) { const c = t && t.alive ? t : nearestMon(x, y, 8);
   const o = monsters.filter(m => m.alive && m !== c && !(m.def && m.def.npc) && dist(m, c) < 6).sort((a, b) => dist(a, c) - dist(b, c)); return o[k - 1] || c; }
 { const push0 = Array.prototype.push;
   MKM2.push = function (...arr) { const r = push0.apply(this, arr);
-    try { if (!P || P.cls !== 'mech' || !(P.proj > 0 || P.rep > 0)) return r;
+    try { if (!P || P.cls !== 'mech' || !(PJN() > 0 || P.rep > 0)) return r;
       for (const q of arr) { if (!q || q.__pj) continue; const n = mkCnt(), snap = Object.assign({}, q, { trail: [] }), src = q.src, sx0 = src ? src.x : 0, sy0 = src ? src.y : 0;
-        if (P.proj > 0 && n <= 4) for (let k = 1; k <= P.proj; k++) { const t = mkOther(q.tg, k, q.x, q.y); if (!t) break;
+        if (PJN() > 0 && n <= 4) for (let k = 1; k <= PJN(); k++) { const t = mkOther(q.tg, k, q.x, q.y); if (!t) break;
           push0.call(MKM2, Object.assign({}, snap, { tg: t, tx: t.x, ty: t.y, trail: [], dmg: (q.dmg || 0) * .7, x: q.x + (rnd() - .5) * .5, y: q.y + (rnd() - .5) * .5, vz: (q.vz || 0) * (.85 + rnd() * .3), __pj: 1 })); }
         if (P.rep > 0 && n <= 8) for (let k = 1; k <= P.rep; k++) later(.12 * k, () => { if (!P.alive || (src && src.dead)) return; const t = snap.tg && snap.tg.alive ? snap.tg : nearestMon(snap.x, snap.y, 8); if (!t) return;
           const ox = src ? src.x - sx0 : 0, oy = src ? src.y - sy0 : 0;
           push0.call(MKM2, Object.assign({}, snap, { x: snap.x + ox, y: snap.y + oy, tg: t, tx: t.x, ty: t.y, t: 0, trail: [], dmg: (snap.dmg || 0) * .75, __pj: 1 })); }); } } catch (_) { }
     return r; };
   IB.shots.push = function (...arr) { const r = push0.apply(this, arr);
-    try { if (!P || P.cls !== 'mech' || !(P.proj > 0 || P.rep > 0) || !inSkill()) return r;
+    try { if (!P || P.cls !== 'mech' || !(PJN() > 0 || P.rep > 0) || !inSkill()) return r;
       for (const q of arr) { if (!q || q.__pj) continue; const n = mkCnt(), snap = Object.assign({}, q, { trail: [] }), px = P.x, py = P.y;
         const fdx = P.fdx || 1, fdy = P.fdy || 0, l = Math.hypot(fdx, fdy) || 1, nx = -fdy / l, ny = fdx / l;
         const variant = (b, k) => { const sd = (k % 2 ? 1 : -1) * Math.ceil(k / 2);
@@ -22569,12 +22569,12 @@ function mkOther(t, k, x, y) { const c = t && t.alive ? t : nearestMon(x, y, 8);
           if (b.k === 'bolt') { const [vx, vy] = rot(b.vx, b.vy, k); return Object.assign({}, b, { vx, vy, trail: [] }); }
           if (b.tx != null) return Object.assign({}, b, { tx: b.tx + nx * sd * 1.3, ty: b.ty + ny * sd * 1.3, trail: [] });   // 포탄 · 클러스터: 떨어지는 자리를 옆으로 벌림
           return null; };
-        if (P.proj > 0 && n <= 4) for (let k = 1; k <= P.proj; k++) { const v = variant(snap, k); if (v) push0.call(IB.shots, Object.assign(v, { dmg: (snap.dmg || 0) * .7, __pj: 1 })); }
+        if (PJN() > 0 && n <= 4) for (let k = 1; k <= PJN(); k++) { const v = variant(snap, k); if (v) push0.call(IB.shots, Object.assign(v, { dmg: (snap.dmg || 0) * .7, __pj: 1 })); }
         if (P.rep > 0 && n <= 8) for (let k = 1; k <= P.rep; k++) later(.11 * k, () => { if (!P.alive) return; const ox = P.x - px, oy = P.y - py;
           const b = Object.assign({}, snap, { x: snap.x + ox, y: snap.y + oy, t: 0, trail: [], dmg: (snap.dmg || 0) * .75, __pj: 1 });
           if (b.sx != null) { b.sx += ox; b.sy += oy; }
           if (b.k === 'laser' && !(b.tg && b.tg.alive)) { const t = nearestMon(b.x, b.y, 8.5); if (!t) return; b.tg = t; b.tx = t.x; b.ty = t.y; }
-          const list = [b]; if (P.proj > 0 && n <= 4) for (let j = 1; j <= P.proj; j++) { const v = variant(b, j); if (v) list.push(Object.assign(v, { dmg: b.dmg * .7 })); }
+          const list = [b]; if (PJN() > 0 && n <= 4) for (let j = 1; j <= PJN(); j++) { const v = variant(b, j); if (v) list.push(Object.assign(v, { dmg: b.dmg * .7 })); }
           push0.apply(IB.shots, list); if (b.k === 'laser' || b.k === 'bolt') ibHeat(b.x, b.y, b.z || 50, 7, '140,210,255', .08, .5); }); } } catch (_) { }
     return r; }; }
 
@@ -22594,7 +22594,7 @@ function mgMiniMeteor(x, y, delay, loud) {
       mgFireBoom(x, y, 1.6); mgCrater(x, y, .8, 3, true); shake(loud ? 7 : 4); if (loud) { sfx('boom'); mgSnd('boom', 1.2); }
       for (let i = 0; i < 6; i++) { const an = rnd() * TAU, sp = 1.5 + rnd() * 2.5; particle({ x, y, z: 8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * .7, vz: 90 + rnd() * 110, grav: 320, life: .5 + rnd() * .4, size: 2 + rnd() * 2, color: '#5a3a28' }); } }); }); }
 function mgMeteorRain(a) {
-  const per = 1 + (P.proj || 0), waves = 1 + (P.rep || 0);
+  const per = 1 + PJN(), waves = 1 + (P.rep || 0);
   let ux = a.x - P.x, uy = a.y - P.y, l = Math.hypot(ux, uy); if (l < .5) { ux = P.fdx || 1; uy = P.fdy || 0; l = Math.hypot(ux, uy) || 1; } ux /= l; uy /= l;
   const nx = -uy, ny = ux, cx = l < .5 ? P.x + ux * 4 : a.x, cy = l < .5 ? P.y + uy * 4 : a.y;
   for (let w = 0; w < waves; w++) for (let j = 0; j < per; j++) { let x, y, tries = 0;
@@ -22622,6 +22622,107 @@ setTimeout(() => {
       if (sk && (sk.name === '윙 레이저' || sk.name === '클러스터 봄') && !sk._ibSync) { const f0 = sk.fn;
         sk.fn = function (a, lv) { const self = this; later(.3, () => { if (P.alive) f0.call(self, a, lv); }); }; sk._ibSync = 1; } } catch (_) { }
     return UI.apply(this, arguments); }; }
+
+/* ===== 2026-12-18 스킬 레벨 10마다 한 단계 강화 (최종 레벨 = 배운 레벨 + 장비의 '모든 스킬 레벨')
+   단계마다: 피해 +8% · 발사체가 있는 기술은 한 번에 +1발 · 재사용 대기 -5% · 정신력 -8% (5단계 = 레벨 50) ===== */
+let SK_PT = 0;
+function skFinal(f, i) { const r = skLvRaw(f, i); return r > 0 ? r + ((P && P.skAll) || 0) : 0; }
+function skTier(f, i) { return Math.min(5, Math.floor(skFinal(f, i) / 10)); }
+function PJN() { return ((P && P.proj) || 0) + (inSkill() ? SK_PT : 0); }
+function skTierOfSk(s) { try { if (!P || !s) return 0; const C = CLASSES[P.cls]; for (let f = 0; f < 2; f++) { const F = C.forms ? C.forms[f] : null, L = F && F.s; const i = L ? L.indexOf(s) : -1; if (i >= 0) return skTier(f, i); } } catch (_) { } return 0; }
+function skTierCd(s) { return 1 - .05 * skTierOfSk(s); }
+function skTierMp(s) { return 1 - .08 * skTierOfSk(s); }
+function skTierDmg(f, i) { return 1 + .08 * skTier(f, i); }
+{ const UT = useSkill; useSkill = function (i) { const prev = SK_PT; try { if (P) SK_PT = skTier(P.form, i); } catch (_) { }
+    const cd0 = P && P.skillCd ? P.skillCd[i] || 0 : 0, r = UT.apply(this, arguments);
+    try { if (!(P && P.skillCd && (P.skillCd[i] || 0) > cd0 + .01)) SK_PT = prev; } catch (_) { SK_PT = prev; } return r; }; }
+function skTierTxt(f, i) { const t = skTier(f, i); if (!t) return ''; const s = curFormOf(f).s[i]; const proj = s && /(\d\s*발|화살|단검|투척|미사일|레이저|포탄|폭탄|구체|총알|에너지탄|탄환|산탄|불덩이|운석)/.test(s.desc || '') ? ` · 발사체 +${t}` : '';
+  return ` <b style="color:#8fdcff">★${t}단계</b><span style="color:#9fb8c8;font-weight:400"> 피해 +${t * 8}%${proj} · 재사용 -${t * 5}% · 정신력 -${t * 8}%</span>`; }
+function curFormOf(f) { const C = CLASSES[P.cls]; return (C.forms && C.forms[f]) || curForm(); }
+
+/* ===== 2026-12-18 접두사: 스킬 범위 % (aoeP) · 스킬 지속시간 % (durP) — 마법(파랑) 등급부터 =====
+   범위: 광역 피해(aoe)·회오리·휠윈드 반경·윈드밀이 끌어모으는 거리·건호크 판정이 넓어짐
+   지속시간: 버프·휠윈드 등 회전기·윈드밀 미끄러지는 시간과 거리·성역 같은 지대가 길어지고, 건호크는 +10%에 2번, +25%에 3번까지 던짐 */
+setTimeout(() => {
+  Object.assign(PFX, { aoeP: { n: ['넓은', '광역의', '휩쓰는', '폭풍권의', '천지의'], v: [.05, .08, .12, .16], pk: 'aoeP', pv: [.2, .3] },
+    durP: { n: ['끈질긴', '지속의', '오래가는', '영속의', '영원의'], v: [.06, .1, .15, .2], pk: 'durP', pv: [.25, .35] } });
+  for (const k of ['aoeP', 'durP']) { for (const n of PFX[k].n) ALL_PFX.add(n); PCT.add(k); if (!STAT_ORDER.includes(k)) STAT_ORDER.splice(2, 0, k); }
+  Object.assign(STAT_LABEL, { aoeP: '스킬 범위', durP: '스킬 지속시간' });
+  for (const sl of ['weapon', 'offhand', 'head', 'neck', 'ring']) if (PFX_POOL[sl] && !PFX_POOL[sl].includes('aoeP')) PFX_POOL[sl].push('aoeP');
+  for (const sl of ['weapon', 'offhand', 'belt', 'ear', 'feet', 'trinket']) if (PFX_POOL[sl] && !PFX_POOL[sl].includes('durP')) PFX_POOL[sl].push('durP');
+  { const rp = rollPrefixes; rollPrefixes = function (slot, ilvl, rar) { const pool = PFX_POOL[slot] || PFX_POOL.trinket, keep = pool.slice();
+      if (rar < 1) for (let q = pool.length - 1; q >= 0; q--) if (pool[q] === 'aoeP' || pool[q] === 'durP') pool.splice(q, 1);
+      try { return rp.apply(this, arguments); } finally { pool.length = 0; pool.push(...keep); } }; }
+  { const rc = recalc; recalc = function () { rc.apply(this, arguments); if (!P) return; const G = gearSum(); P.aoeP = Math.min(.5, G.aoeP || 0); P.durP = Math.min(.6, G.durP || 0); P.areaMul = (P.areaMul || 1) * (1 + P.aoeP); }; }
+}, 0);
+{ const S0 = setTb; setTb = function (name, dur, mods, lv) { return S0.call(this, name, dur * (1 + ((P && P.durP) || 0)), mods, lv); }; }
+{ const UD = useSkill; useSkill = function (i) { const s0 = (P && P.spin) || 0, z0 = zones.length, zs = zones;
+    const r = UD.apply(this, arguments);
+    try { const d = P.durP || 0; if (d > 0) { if ((P.spin || 0) > s0 + .05) P.spin *= 1 + d; if (zones === zs) for (let k = z0; k < zones.length; k++) { zones[k].t *= 1 + d; zones[k].max = (zones[k].max || zones[k].t) * (1 + d); } } } catch (_) { }
+    return r; }; }
+function rgHawkThrowsN() { const d = (P && P.durP) || 0; return 1 + (d >= .1 ? 1 : 0) + (d >= .25 ? 1 : 0); }
+function rgHawkPlan(a, k) {
+  rgPlan('hawk', [[7, () => { const dx = k ? P.fdx : a.dx, dy = k ? P.fdy : a.dy; [1, -1].forEach(sd => rgHawkGun(dx, dy, sd)); sfx('dash');
+    if (k + 1 < rgHawkThrowsN()) later(1.05, () => { if (!P.alive || P.cls !== 'gun' || P.form !== 0) return; const t = nearestMon(P.x, P.y, 7);
+      if (t) { const ex = t.x - P.x, ey = t.y - P.y, l = Math.hypot(ex, ey) || 1; setFace(ex / l, ey / l); }
+      rgMo('hawk'); rgHawkPlan({ dx: P.fdx, dy: P.fdy }, k + 1); }); }]]); }
+
+/* ===== 2026-12-18 모든 보스 3단계 (1장 바르톨처럼) =====
+   방패 게이지(파란 막대)가 먼저 깎이고(그동안 체력은 35%만), 부서지면 4초 그로기(받는 피해 150%) → 포효와 함께 다음 단계.
+   체력 67% · 34%에서 단계가 넘어가기 전까지 더 깎이지 않음(바닥). 2단계부터 부하 소환, 3단계는 붉게 달아올라 빨라지고 더 아프게 침.
+   바르톨(m.bt)은 원래 방식 그대로. */
+const BP_LINE = {
+  azar: ['비가 오지 않는 건 제물이 모자란 탓이다! 더 바쳐라!', '땅이여, 내 딸까지 바치마! 나를 버리지 마라!'],
+  rakan: ['보이느냐? 아니, 너는 나를 볼 수 없다!', '루비여… 더 깊이, 나를 삼켜라!'],
+  helel: ['나는 대언자다! 거스르는 자는 심판을 받으리라!', '엘의 음성은… 바로 내 목소리다!'],
+  idolking: ['빛을 우러러라! 무릎을 꿇어라!', '우상은 무너지지 않는다!'],
+  beastking: ['크르르… 피 냄새가 짙어진다!', '본능대로… 모두 찢어 주마!']
+};
+const BP_GEN = ['아직… 끝나지 않았다!', '모두… 쓸어버리겠다!'];
+function bpInit(m) { if (m.bp || m.bt) return m.bp; m.bp = { ph: 1, st: 'fight', t: 0, armMax: 0, arm: 0, dmg0: m.dmg }; bpArmFill(m); return m.bp; }
+function bpArmFill(m) { const B = m.bp; B.armMax = Math.round(m.maxhp * [0, .12, .14, .16][B.ph]); B.arm = B.armMax; }
+function bpBreak(m) { const B = m.bp; B.st = 'groggy'; B.t = 0; B.arm = 0; m.stun = Math.max(m.stun || 0, 4);
+  floater(m.x, m.y, '방패 파괴! 그로기', '#9fd0ff', 20, 190); flash(.18, '160,200,255'); shake(8); sfx('crack'); ring(m.x, m.y, 2.4, 'rgba(160,210,255,.9)', .45, 5); }
+function bpNext(m) { const B = m.bp; if (B.ph >= 3) { B.st = 'fight'; return; }
+  B.ph++; B.st = 'trans'; B.t = 0; m.stun = Math.max(m.stun || 0, 1.8);
+  const L = BP_LINE[m.type] || BP_GEN; try { bossSay(m, L[B.ph - 2], B.ph === 3 ? '#ff9a7a' : '#ffd890'); } catch (_) { }
+  floater(m.x, m.y, B.ph === 3 ? '3단계 · 분노' : '2단계', '#ff7a5a', 20, 200); shake(10); sfx('boom'); flash(.25, B.ph === 3 ? '255,90,50' : '255,220,160');
+  ring(m.x, m.y, 3.2, B.ph === 3 ? 'rgba(255,90,50,.9)' : 'rgba(255,220,160,.9)', .6, 6);
+  later(1.8, () => { if (!m.alive) return; bpArmFill(m); B.st = 'fight'; if (B.ph === 3) m.dmg = B.dmg0 * 1.25; bpSummon(m); }); }
+function bpSummon(m) {   // 그 지역의 일반 몬스터 2~3마리를 불러냄
+  const cnt = {}; for (const q of monsters) if (q.alive && !q.def.boss && !q.def.npc && !q.ally && !q.bpAdd && q.def.dmg > 0 && !/^brk_/.test(q.type) && dist(q, m) < 30) cnt[q.type] = (cnt[q.type] || 0) + 1;
+  let ty = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  if (!ty) { const pre = ({ azar: 'c2', rakan: 'c3', helel: 'c4' })[m.type] || (/^c\d/.test(m.type) ? m.type.slice(0, 2) : ''); const pool = pre ? Object.keys(MT).filter(k => k.startsWith(pre) && !MT[k].boss && !MT[k].npc && !MT[k].elite && !MT[k].ally && MT[k].dmg > 0 && !/^brk_/.test(k)) : []; ty = pool[Math.floor(rnd() * pool.length)]; }
+  if (!ty) return;
+  const n = m.bp.ph === 3 ? 3 : 2; for (let k = 0; k < n; k++) { let x, y, ok = false; for (let tr = 0; tr < 10 && !ok; tr++) { const an = rnd() * TAU, rr = 1.6 + rnd() * 1.8; x = m.x + Math.cos(an) * rr; y = m.y + Math.sin(an) * rr; ok = canStand(x, y, false); } if (!ok) continue;
+    const s = spawnMonster(ty, x, y, Math.max(1, (m.lvl || 1) - 2)); if (s) { s.aggro = true; s.bpAdd = 1; fx('fx_dark', x, y, { z: 10, size: 120 }); } } }
+{ const dm = dmgMonster; dmgMonster = function (m, base, o = {}) {
+    if (!m || !m.alive || !m.def || !m.def.boss || m.bt || m.def.npc) return dm(m, base, o);
+    const B = bpInit(m), BIG = 1e9, h0 = m.hp; m.hp = h0 + BIG; const r = dm(m, base, o); if (!m.alive) return r; const got = Math.max(0, h0 + BIG - m.hp); m.hp = h0;
+    if (B.st === 'trans') { if (got > 0 && rnd() < .3) floater(m.x, m.y, '무적', '#ffcf80', 12, 160); return r; }
+    if (B.st === 'groggy') m.hp = h0 - got * 1.5;
+    else if (B.arm > 0) { B.arm -= got; m.hp = h0 - got * .35; if (B.arm <= 0) bpBreak(m); }
+    else m.hp = h0 - got;
+    const floor = B.ph === 1 ? m.maxhp * .67 : B.ph === 2 ? m.maxhp * .34 : 0;
+    if (B.ph < 3 && m.hp < floor) { m.hp = floor; if (B.st === 'fight') bpBreak(m); }
+    if (m.hp <= 0) { m.hp = 0; kill(m); }
+    return r; }; }
+{ const um = updMonsterInner; updMonsterInner = function (m, dt) {
+    const B = m && m.bp; if (!B || !m.alive) return um(m, dt);
+    B.t += dt;
+    if (B.st === 'groggy') { m.stun = Math.max(m.stun || 0, .2); if (B.t > 4) bpNext(m); return um(m, dt); }
+    if (B.st === 'trans') { m.stun = Math.max(m.stun || 0, .2); return um(m, dt); }
+    return um(m, B.ph === 3 ? dt * 1.25 : dt); }; }
+{ const dr = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
+    const B = m && m.alive && m.bp;
+    if (B && (B.ph === 3 || B.st === 'groggy')) { c.save(); c.globalCompositeOperation = 'lighter';
+      if (B.ph === 3) rgGlow(c, x, y - 40, 70, '255,70,30', .22 + .1 * Math.sin(time * 6)); if (B.st === 'groggy') rgGlow(c, x, y - 50, 60, '140,190,255', .3); c.restore(); c.globalAlpha = 1; }
+    return dr.apply(this, arguments); }; }
+function bpHud() { const bb = $('bossbar'); if (!bb || bb.hidden) return; const m = monsters.find(q => q.alive && q.def.boss && q.aggro); if (!m || m.bt) return;
+  const B = bpInit(m); let a = document.getElementById('btArm'); if (!a) { a = document.createElement('div'); a.id = 'btArm'; a.innerHTML = '<i></i>'; bb.appendChild(a); const p = document.createElement('span'); p.id = 'btPh'; $('bossName').after(p); }
+  a.hidden = !(B.armMax > 0 && B.arm > 0); a.firstChild.style.transform = `scaleX(${Math.max(0, B.arm) / (B.armMax || 1)})`;
+  const ph = document.getElementById('btPh'); if (ph) ph.textContent = (B.ph === 3 ? '· 3단계 · 분노' : `· ${B.ph}단계`) + (B.st === 'groggy' ? ' · 그로기!' : ''); }
+{ const R4 = render; render = function () { const r = R4.apply(this, arguments); try { bpHud(); } catch (_) { } return r; }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
@@ -25004,7 +25105,7 @@ function openSkills(tab) {
   const c = CLASSES[P.cls]; if (tab != null) skTab = tab; if (skTab == null) skTab = P.form;
   const F = c.forms[skTab];
   const row = (kind, idx, s) => {
-    const key = kind === 'a' ? idx : 'p' + idx, lvR = skLvRaw(skTab, key), lv = skEff(lvR), max = SKILL_MAX, locked = P.lvl < s.req;
+    const key = kind === 'a' ? idx : 'p' + idx, lvR = skLvRaw(skTab, key), lvB = lvR > 0 ? (P.skAll || 0) : 0, lv = skEff(lvR > 0 ? lvR + lvB : 0), max = SKILL_MAX, locked = P.lvl < s.req;
     let info;
     if (kind === 'a' && s.bmods) {
       const cur = lv ? `효과 ${modTxt(s.bmods, lv)} · ${s.dur}초 · 정신력 ${skMp(s, lv)} · 재사용 ${skCd(s, lv).toFixed(1)}초` : '아직 배우지 않음';
@@ -25034,7 +25135,7 @@ function openSkills(tab) {
     const ssc = kind === 'a' ? (setCounts()[`sk:${P.cls}:${skTab}:${idx}`] || 0) : 0, ssHtml = ssc ? `<div class="pre" style="color:#5ad080">${s.name} 세트 ${ssc}/4${ssc >= 4 ? ' · 메인 공격으로 사용 중' : ssc >= 3 ? ' · 재사용 절반' : ' · 피해 +25%'}</div>` : '';
     const ic = kind === 'a' ? ICONS[`${P.cls}:${skTab}:${idx}`] : ICONS['pas:' + s.t], bar = curBar(skTab), sj = kind === 'a' ? bar.indexOf(idx) : -1;
     const pick = '', drag = kind === 'a' && lv;
-    return `<div class="skrow ${kind === 'p' ? 'passive' : ''} ${locked ? 'off' : ''}"><span class="ic${ic != null ? ' img' : ''}${drag ? ' drag' : ''}" ${drag ? `data-drag="${idx}" title="끌어서 단축칸에 놓기"` : ''} style="${ic != null ? icoCss(ic) : ''}">${ic != null ? '' : s.name[0]}</span><div class="t"><b>${s.name}</b><span class="lvl">Lv ${lvR}/${max}</span><span class="tag">${kind === 'a' && SK_LINE[P.cls] && SK_LINE[P.cls][skTab] && SK_LINE[P.cls][skTab][s.name] ? `<b style="color:${LINE_COL[SK_LINE[P.cls][skTab][s.name]]}">${SK_LINE[P.cls][skTab][s.name]} 계열</b> · ` : ''}${kind === 'a' ? (s.tog ? '토글 · 켜고 끄기' : '액티브') + (sj >= 0 ? ' · 단축키 ' + SLOT_LBL[sj] : '') : '패시브'}${locked ? ` · 캐릭터 Lv ${s.req}부터` : ''}</span>${hasRoute(kind, s) ? `<div class="pre">피해 기준 · <span class="rt ${routeOf(skTab, key)}">${routeOf(skTab, key) === 'mag' ? '✦ 지능 · 마법 공격력 ' + Math.round(P.mpow) : '⚔ 힘 · 공격력 ' + Math.round(P.power)}</span> <small>(능력치가 높은 쪽을 따름)</small></div>` : ''}${info}${preHtml}${ssHtml}${pick}</div>${kind === 'a' && s.tog && lv ? `<button class="togc${P.tog && P.tog[skTab + ':' + idx] ? ' on' : ''}" data-togc="${idx}" title="${skTab === P.form ? '켜기 / 끄기' : '지금 모습에서만 켤 수 있어요'}">${P.tog && P.tog[skTab + ':' + idx] ? 'ON' : 'OFF'}</button>` : ''}${`<button class="add${via != null ? ' via' : ''}" data-sk="${via != null ? via : key}" aria-label="${s.name} 올리기" title="${via != null ? '선행 스킬 ' + FS[via].name + ' 먼저 배우기' : miss.length ? '선행 스킬을 먼저 배우세요' : ''}" ${can || via != null ? '' : 'disabled'}>${via != null ? '↑' : '+'}</button>`}</div>`;
+    return `<div class="skrow ${kind === 'p' ? 'passive' : ''} ${locked ? 'off' : ''}"><span class="ic${ic != null ? ' img' : ''}${drag ? ' drag' : ''}" ${drag ? `data-drag="${idx}" title="끌어서 단축칸에 놓기"` : ''} style="${ic != null ? icoCss(ic) : ''}">${ic != null ? '' : s.name[0]}</span><div class="t"><b>${s.name}</b><span class="lvl">Lv ${lvR}/${max}${lvB ? ` <b style="color:#ffd84a">+${lvB} → ${lvR + lvB}</b>` : ''}${kind === 'a' && lvR ? skTierTxt(skTab, idx) : ''}</span><span class="tag">${kind === 'a' && SK_LINE[P.cls] && SK_LINE[P.cls][skTab] && SK_LINE[P.cls][skTab][s.name] ? `<b style="color:${LINE_COL[SK_LINE[P.cls][skTab][s.name]]}">${SK_LINE[P.cls][skTab][s.name]} 계열</b> · ` : ''}${kind === 'a' ? (s.tog ? '토글 · 켜고 끄기' : '액티브') + (sj >= 0 ? ' · 단축키 ' + SLOT_LBL[sj] : '') : '패시브'}${locked ? ` · 캐릭터 Lv ${s.req}부터` : ''}</span>${hasRoute(kind, s) ? `<div class="pre">피해 기준 · <span class="rt ${routeOf(skTab, key)}">${routeOf(skTab, key) === 'mag' ? '✦ 지능 · 마법 공격력 ' + Math.round(P.mpow) : '⚔ 힘 · 공격력 ' + Math.round(P.power)}</span> <small>(능력치가 높은 쪽을 따름)</small></div>` : ''}${info}${preHtml}${ssHtml}${pick}</div>${kind === 'a' && s.tog && lv ? `<button class="togc${P.tog && P.tog[skTab + ':' + idx] ? ' on' : ''}" data-togc="${idx}" title="${skTab === P.form ? '켜기 / 끄기' : '지금 모습에서만 켤 수 있어요'}">${P.tog && P.tog[skTab + ':' + idx] ? 'ON' : 'OFF'}</button>` : ''}${`<button class="add${via != null ? ' via' : ''}" data-sk="${via != null ? via : key}" aria-label="${s.name} 올리기" title="${via != null ? '선행 스킬 ' + FS[via].name + ' 먼저 배우기' : miss.length ? '선행 스킬을 먼저 배우세요' : ''}" ${can || via != null ? '' : 'disabled'}>${via != null ? '↑' : '+'}</button>`}</div>`;
   };
   const body = `<div class="sktabs"><button data-tab="0" class="${skTab === 0 ? 'on' : ''}">${c.name}</button><button data-tab="1" class="${skTab === 1 ? 'on' : ''}">${c.alt}</button></div>
     <div class="skpts"><span>남은 스킬 포인트</span><b>${P.spts}</b></div>
