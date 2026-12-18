@@ -20521,6 +20521,340 @@ function c4twSpawn() {
 } catch (e) { } }; }
 { const lz = loadZone; loadZone = function () { C4TW.on = false; C4TW.sp = []; C4TW.said = 0; C4TW.glow = 0; return lz.apply(this, arguments); }; }
 
+/* ===== 5장 · 하늘의 절망 (2026-12-18, 1단계: 이야기·퀘스트·지역 15곳 · 그림은 다른 장 것을 임시로 빌려 씀) ==========
+   4장 바못 북쪽 젖은 갱도 → 잿빛 구름 산맥 → 절벽 마을 미그달 → 하늘에 닿으려는 탑. 마을 1 · 필드 8 · 지하 6.
+     [12,2] 바람의 능선   [13,2] 구름 계단   [14,2] 낙석 고개   [15,2] 탑 내부(지하)     [16,2] 탑 꼭대기(지하·최종)
+     [12,3] 잿빛 비탈     [13,3] 미그달      [14,3] 탑 기슭 공사장 [15,3] 하늘 기사단 납골당 [16,3] 젖은 갱도(4장에서 오는 길)
+     [12,4] 안개 계곡     [13,4] 밧줄 다리 협곡 [14,4] 채석 절벽  [15,4] 잿빛 잠의 동굴   [16,4] 첫 탑 기초
+   이야기: 우상이 무너진 뒤의 절망. 해가 뜨지 않는 산맥의 사람들은 "구름 위에 엘이 계신다"며 탑을 쌓고, 탑이 높아질수록 구름은 짙어진다.
+   탑돌의 기도 7개를 모으며 기다림이 절망으로 바뀐 과정을 보고, 탑 꼭대기에서 처음으로 회색 망토의 사내를 직접 만난 뒤 청옥에 삼켜진 건축장 니므를 막는다. */
+const C5_TOWN = 'c5town';
+try { const b5 = WORLD.chapters.find(c => c.n === 5); b5.name = '5장 · 하늘의 절망'; } catch (_) { }
+Object.assign(C1_GATES.c4town, { A: [100, W_, 'c5d0', 'T'] });
+Object.assign(C1_GATES, {
+  c5d0: { T: [W_, 64, 'c4town', 'A'], E: [E_, 64, 'c5mist', 'T'] },
+  c5mist: { T: [64, E_, 'c5d0', 'E'], E: [E_, 64, 'c5rope', 'W'] },
+  c5rope: { W: [W_, 64, 'c5mist', 'E'], N: [64, W_, 'c5town', 'T'], E: [E_, 64, 'c5quarry', 'T'] },
+  c5quarry: { T: [W_, 64, 'c5rope', 'E'], N: [64, W_, 'c5site', 'S'] },
+  c5town: { T: [64, E_, 'c5rope', 'N'], W: [W_, 64, 'c5ash', 'T'], E: [E_, 64, 'c5site', 'T'], N: [64, W_, 'c5stair', 'S'] },
+  c5ash: { T: [E_, 64, 'c5town', 'W'], N: [64, W_, 'c5ridge', 'T'], A: [30, E_, 'c5d1', 'T'] },
+  c5site: { T: [W_, 64, 'c5town', 'E'], S: [64, E_, 'c5quarry', 'N'], N: [64, W_, 'c5fall', 'T'], A: [E_, 40, 'c5d3', 'E'] },
+  c5ridge: { T: [64, E_, 'c5ash', 'N'], E: [E_, 64, 'c5stair', 'W'], A: [100, W_, 'c5d3', 'T'] },
+  c5stair: { S: [64, E_, 'c5town', 'N'], W: [W_, 64, 'c5ridge', 'E'], E: [E_, 64, 'c5fall', 'W'], N: [64, W_, 'c5d4', 'T'] },
+  c5fall: { T: [64, E_, 'c5site', 'N'], W: [W_, 64, 'c5stair', 'E'] },
+  c5d1: { T: [W_, 64, 'c5ash', 'A'], E: [E_, 64, 'c5d2', 'T'] },
+  c5d2: { T: [W_, 64, 'c5d1', 'E'] },
+  c5d3: { T: [W_, 64, 'c5ridge', 'A'], E: [E_, 64, 'c5site', 'A'] },
+  c5d4: { T: [64, E_, 'c5stair', 'N'], N: [64, W_, 'c5d5', 'T'] },
+  c5d5: { T: [64, E_, 'c5d4', 'N'] }
+});
+const C5_IDS = ['c5town', 'c5mist', 'c5rope', 'c5quarry', 'c5site', 'c5ash', 'c5ridge', 'c5fall', 'c5stair', 'c5d0', 'c5d1', 'c5d2', 'c5d3', 'c5d4', 'c5d5'];
+for (const k of C5_IDS) C1_SIZE[k] = 128;
+
+// ground: wet slate and moss under low cloud (grey-blue), dark caves
+const C5_HIGH = { 0: 'tex_g_path', 1: 'tex_d_path', 4: 'tex_crag', 9: 'tex_g_grass' };
+const C5_STONE = { 0: 'tex_g_path', 1: 'tex_d_path', 4: 'tex_crag', 9: 'tex_g_dirt' };
+const C5_CTINT = { 0: '#3e444c', 1: '#383e46', 9: '#343a40', 4: '#0a0c10', 3: '#28343c' };
+
+/* ---------- 몬스터 10종 · 보스 6 (임시 몸은 2~4장 3D 그림) ---------- */
+(function () {
+  const mk = (id, base, o) => { if (!MT[base]) base = 'raider'; if (!MT[base]) return; MT[id] = Object.assign({}, MT[base], o); };
+  mk('c5mason', MT.c3mob ? 'c3mob' : 'raider', { name: '광신 석공' });
+  mk('c5sleep', MT.c2run ? 'c2run' : 'zom1', { name: '잿빛 몽유자', spd: .9 });
+  mk('c5watch', MT.c3xbow ? 'c3xbow' : 'raider', { name: '탑 감시병', ranged: true, range: 6, cd: 1.6 });
+  mk('c5whip', MT.c3whip ? 'c3whip' : 'raider', { name: '채찍 감독' });
+  mk('c5crow', MT.c2jack ? 'c2jack' : 'wolf1', { name: '폭풍 까마귀', spd: 2.4 });
+  mk('c5spider', MT.c3rat ? 'c3rat' : 'dog1', { name: '절벽 거미', spd: 2 });
+  mk('c5mist', MT.c4wraith ? 'c4wraith' : 'ghost', { name: '안개 망령' });
+  mk('c5golem', MT.c3glad2 ? 'c3glad2' : 'raider', { name: '낙석 골렘', spd: .85, armor: .3 });
+  mk('c5knight', MT.c2guard ? 'c2guard' : 'skl3', { name: '몰락한 하늘 기사', range: 2 });
+  mk('c5yak', MT.c3hyena ? 'c3hyena' : 'wolf1', { name: '짐 끄는 산양소' });
+  const lord = (id, base, o) => mk(id, base, Object.assign({ boss: true, elite: true, deadT: 2, scale: (MT[base] && MT[base].scale || 1) * 1.5 }, o));
+  lord('c5mbQ', MT.c3mbM ? 'c3mbM' : 'raider', { name: '채석 감독 바르갈', hp: 210000, dmg: 380, spd: 1.2, range: 2.2, cd: 1.2, xp: 3400, r: .95, sb: 'c5quarry' });
+  lord('c5mbS', MT.c2mbW ? 'c2mbW' : 'raider', { name: '잠의 파수꾼', hp: 222000, dmg: 395, spd: 1.1, range: 2, cd: 1.2, xp: 3600, r: .95, sb: 'c5sleep' });
+  lord('c5mbK', MT.c4mbG ? 'c4mbG' : 'raider', { name: '꺾인 날개의 하늘 기사', hp: 236000, dmg: 410, spd: 1.35, range: 2.3, cd: 1.1, xp: 3800, r: 1, sb: 'c5knight' });
+  lord('c5mbD', MT.c4mbJ ? 'c4mbJ' : 'raider', { name: '구름 계단 문지기', hp: 248000, dmg: 425, spd: 1.2, range: 2, cd: 1.15, xp: 4000, r: 1, sb: 'c5door' });
+  lord('c5mbM', MT.c4mbS ? 'c4mbS' : 'raider', { name: '첫 탑의 석공', hp: 260000, dmg: 440, spd: 1.15, range: 2.2, cd: 1.2, xp: 4200, r: 1, sb: 'c5mason' });
+  lord('nimr', MT.c4mbF ? 'c4mbF' : 'raider', { name: '탑 건축장 니므', hp: 330000, dmg: 470, spd: 1.3, range: 2.3, cd: 1.0, xp: 11000, r: 1.05, sb: 'c5nimr', aura: '120,170,255', deadT: 2.6 });
+  Object.assign(STORY_BOSS, {
+    c5quarry: { col: '170,170,190', fx: 'fx_dust', strike: '쉬는 자는 엘을 멀리하는 자다!', wave: '돌덩이를 굴려라!', call: '일꾼들, 더 빨리 깨라!', adds: ['c5mason', 'c5whip'], lv: 50, rage: '돌이 모자라면 너를 쌓겠다!' },
+    c5sleep: { col: '150,150,160', fx: 'fx_dark', strike: '눈을 감아라…', wave: '잿빛 안개가 내려온다…', call: '잠든 자들아, 일어나 걸어라…', adds: ['c5sleep', 'c5sleep'], lv: 52, rage: '모두 잠들면 아무도 절망하지 않는다!' },
+    c5knight: { col: '190,210,255', fx: 'fx_lightning', strike: '하늘은 닫혔다!', wave: '날개가 없어도 내려찍을 수는 있다!', call: '기사단이여, 무덤에서 일어나라!', adds: ['c5knight', 'c5crow'], lv: 54, rage: '날지 못한다면 함께 떨어져라!' },
+    c5door: { col: '160,170,190', fx: 'fx_dust', strike: '이 계단은 일하는 자만 오른다!', wave: '방패벽을 세워라!', call: '감시병, 쏘아라!', adds: ['c5watch', 'c5watch'], lv: 55, rage: '아무도 꼭대기를 어지럽히지 못한다!' },
+    c5mason: { col: '150,160,175', fx: 'fx_explosion', strike: '우리도… 닿을 줄 알았다', wave: '돌기둥이 무너진다!', call: '무너진 자들아, 다시 쌓아라…', adds: ['c5golem', 'c5mist'], lv: 56, rage: '또 무너질 것이다! 전부!' },
+    c5nimr: { col: '120,170,255', fx: 'fx_lightning', strike: '한 층만 더!', wave: '구름이여, 내려와 덮어라!', call: '석공들아, 하늘을 쌓아라!', adds: ['c5mason', 'c5watch', 'c5golem'], lv: 57, rage: '하늘이 우리를 덮었다면, 나는 하늘을 덮겠다!' }
+  });
+  try { Object.assign(BOSS_LINES, {
+    c5quarry: { sp1: '그 자리로 돌덩이를 굴린다!', sp3: '채찍이 사방을 휘감는다!', sp2: '일꾼들, 더 빨리 깨라!' },
+    c5sleep: { sp1: '네 발밑에 잿빛 잠을 내린다…', sp3: '안개가 사방으로 퍼진다…', sp2: '잠든 자들아, 일어나 걸어라…' },
+    c5knight: { sp1: '하늘에서 그 자리로 내리꽂힌다!', sp3: '창이 사방을 휩쓴다!', sp2: '기사단이여, 무덤에서 일어나라!' },
+    c5door: { sp1: '그 자리에 방패를 내리찍는다!', sp3: '방패로 사방을 밀어낸다!', sp2: '감시병, 쏘아라!' },
+    c5mason: { sp1: '네 머리 위로 탑돌이 떨어진다!', sp3: '돌기둥이 사방으로 쓰러진다!', sp2: '무너진 자들아, 다시 쌓아라…' },
+    c5nimr: { sp1: '네가 선 곳에 벼락을 내린다!', sp3: '구름이 사방을 덮친다!', sp2: '석공들아, 하늘을 쌓아라!' }
+  }); } catch (_) { }
+  setTimeout(() => { try { Object.assign(BP_LINE, {
+    c5mbQ: ['쉬는 자는 엘을 멀리하는 자다!', '돌이 모자라면 너를 쌓겠다!'],
+    c5mbS: ['자거라… 깨어나면 아프다', '모두 잠들면 아무도 절망하지 않는다!'],
+    c5mbK: ['하늘은… 닫혔다!', '날지 못한다면 함께 떨어져라!'],
+    c5mbD: ['이 계단은 일하는 자만 오른다!', '아무도 꼭대기를 어지럽히지 못한다!'],
+    c5mbM: ['우리도… 닿을 줄 알았다', '또 무너질 것이다! 전부!'],
+    nimr: ['조금만 더… 한 층만 더 쌓으면 닿는다!', '하늘이 우리를 덮었다면, 나는 하늘을 덮겠다!']
+  }); } catch (_) { } }, 0);
+})();
+Object.assign(C1X_LORD, {
+  c5quarry: { type: 'c5mbQ', x: 64, y: 54, lv: 50 },
+  c5d1: { type: 'c5mbS', x: 64, y: 62, lv: 52 },
+  c5d3: { type: 'c5mbK', x: 64, y: 62, lv: 54 },
+  c5stair: { type: 'c5mbD', x: 64, y: 40, lv: 55 },
+  c5d4: { type: 'c5mbM', x: 64, y: 60, lv: 56 }
+});
+
+/* ---------- 5장 지형 (기존 3D 소품 중 회색 바위·절벽·소나무·마른 나무·돌무더기·비계로) ---------- */
+{ const P3 = (w, ...ks) => ks.map(k => [w / ks.length, 'prop3_' + k]), L = (...g) => [].concat(...g);
+  const RK = w => P3(w, 'grockA', 'grockA_b', 'grockB', 'grockB_b'), CL = w => P3(w, 'gcliffA', 'gcliffA_b', 'gcliffB', 'gcliffB_b'), PN = w => P3(w, 'pineA', 'pineA_b', 'pineB', 'pineB_b');
+  const DD = w => P3(w, 'deadA', 'deadA_b', 'deadB', 'deadB_b'), CR = w => P3(w, 'cairn', 'cairn_b'), BL = w => P3(w, 'blocksA', 'blocksA_b');
+  const T5 = (edge, far, o) => Object.assign({ edge, far, farD: 3, deep: 0, edgeP: .62 }, o || {});
+  C1_THEME.mtn5 = T5(L(PN(.3), RK(.26), DD(.14), CR(.08), P3(.1, 'stumpA', 'stumpA_b'), P3(.12, 'mrockA', 'mrockA_b')), L(CL(.55), PN(.3), RK(.15)));
+  C1_THEME.ash5 = T5(L(DD(.34), RK(.22), CR(.14), P3(.14, 'debrisA', 'debrisA_b'), P3(.16, 'bonesA', 'bonesA_b')), L(CL(.6), DD(.4)));
+  C1_THEME.site5 = T5(L(BL(.3), P3(.16, 'logA', 'logA_b'), P3(.12, 'junkA', 'junkA_b'), RK(.2), CR(.1), P3(.12, 'cart', 'cart_b')), L(CL(.6), RK(.25), BL(.15)), { edgeP: .55 });
+  C1_THEME.ridge5 = T5(L(RK(.34), DD(.22), CR(.16), P3(.14, 'totemA', 'totemA_b'), P3(.14, 'wreck', 'wreck_b')), L(CL(.75), RK(.25)), { edgeP: .55 });
+}
+
+/* ---------- 지역 ---------- */
+const C5W = (o) => c1Web(Object.assign({ walkTile: 0, base: 0, alt: 9, dirt: .45, lake: 2, gap: 15, blob: [4.5, 8], corr: [3.2, 4.4], maxE: 32, deg: 4, wither: [0, 0] }, o));
+function genC5Town() {   // 미그달: 절벽에 붙은 계단식 마을, 북쪽 끝에서 탑이 구름 속으로 올라간다
+  c1Web({ seed: 5505, theme: 'mtn5', walkTile: 0, peace: 1, nofire: 1, base: 0, alt: 9, dirt: .35, lake: 2, gap: 19, blob: [6.5, 9.5], corr: [3.8, 4.8], maxE: 34, deg: 3, wither: [0, 0], lv: [1, 1], root: 'T',
+    spots: [{ id: 'square', name: '탑 아래 광장', x: 64, y: 60, r: 12, t: 0 }, { id: 'tower', name: '구름으로 오르는 탑', x: 64, y: 22, r: 9, t: 0 },
+      { id: 'porters', name: '짐꾼들의 쉼터', x: 32, y: 82, r: 7, t: 0 }, { id: 'store', name: '돌 쌓는 마당', x: 98, y: 82, r: 8, t: 9 }],
+    mons: [[]],
+    decor: ({ R, put }) => {
+      const near = (k, x, y, w, d, o) => { for (let r = 0; r <= 8; r++) for (let a = 0; a < Math.max(1, r * 8); a++) { const t = a / Math.max(1, r * 8) * TAU; if (put(k, x + Math.round(Math.cos(t) * r), y + Math.round(Math.sin(t) * r), w, d, 1, o)) return true; } return false; };
+      near(ART_MAN.prop4_towerA ? 'prop4_towerA' : 'bld_watchtower_w', 62, 18, 3, 3, { sc: 2.2 }); near('prop_scaffold', 54, 24, 2, 2); near('prop_scaffold', 72, 24, 2, 2, { flip: true });
+      for (const [x, y] of [[56, 52], [72, 52], [56, 68], [72, 68]]) near('prop3_cairn', x, y, 1, 1, { flip: x > 64 });
+      near('bld_u_inn', 26, 76, 4, 4); near('prop_tent', 38, 86, 2, 2);
+      for (let k = 0; k < 6; k++) near(k % 2 ? 'prop3_blocksA' : 'prop3_blocksA_b', 92 + (k % 3) * 5, 78 + Math.floor(k / 3) * 6, 1, 1, { flip: k % 2 === 0 });
+      for (const [x, y] of [[8, 56], [8, 70], [118, 56], [118, 70], [56, 118], [70, 118]]) near('bld_watchtower_w', x, y, 2, 2, { flip: x > 64 });
+    } });
+}
+function genC5Mist() {   // 안개 계곡: 바못에서 올라오는 젖은 계곡, 무너진 첫 번째 탑 터
+  C5W({ seed: 5511, theme: 'mtn5', dirt: .5, lv: [47, 49], root: 'T',
+    mons: [['c5mist', 'c5yak'], ['c5mist', 'c5spider'], ['c5mist', 'c5yak', 'c5mason']],
+    spots: [{ id: 'ruin', name: '무너진 첫 번째 탑 터', x: 64, y: 50, r: 9, t: 9 }, { id: 'ford', name: '안개 낀 여울', x: 34, y: 92, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 8; k++) put(k % 2 ? 'prop3_blocksA' : 'prop3_debrisA', 64 + (R() - .5) * 18, 50 + (R() - .5) * 14, 1, 1, 1, { flip: R() < .5 }); put('prop3_cairn', 64, 46, 1, 1, 1, { sc: 1.4 }); } });
+}
+function genC5Rope() {   // 밧줄 다리 협곡: 깎아지른 협곡을 잇는 밧줄 다리들
+  C5W({ seed: 5522, theme: 'mtn5', dirt: .45, gap: 14, blob: [4, 7], corr: [3, 4], lv: [48, 50], root: 'W',
+    mons: [['c5spider', 'c5crow'], ['c5spider', 'c5mason'], ['c5crow', 'c5spider', 'c5yak']],
+    spots: [{ id: 'bridge', name: '밧줄 다리 기둥', x: 60, y: 64, r: 7, t: 9 }, { id: 'nest', name: '까마귀 둥지 바위', x: 96, y: 30, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { put('prop3_logA', 58, 62, 1, 1, 1); put('prop3_logA_b', 62, 66, 1, 1, 1, { flip: true }); put('prop3_totemA', 60, 60, 1, 1, 1); } });
+}
+function genC5Quarry() {   // 채석 절벽: 탑에 쓸 돌을 깨는 절벽, 끌려온 일꾼들
+  C5W({ seed: 5533, theme: 'site5', dirt: .4, gap: 15, blob: [5.5, 9], lv: [49, 51],
+    mons: [['c5mason', 'c5whip'], ['c5mason', 'c5golem'], ['c5whip', 'c5mason', 'c5golem']],
+    spots: [{ id: 'face', name: '돌 깨는 절벽', x: 64, y: 50, r: 10, t: 9 }, { id: 'pray', name: '돌 깨는 자리', x: 96, y: 92, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 8; k++) put(k % 2 ? 'prop3_blocksA' : 'prop3_blocksA_b', 64 + (R() - .5) * 18, 54 + (R() - .5) * 14, 1, 1, 1, { flip: R() < .5 }); put('prop_scaffold', 30, 30, 2, 2, 1); } });
+}
+function genC5Site() {   // 탑 기슭 공사장: 비계와 도르래, 돌 수레, 바못에서 온 순례자들
+  C5W({ seed: 5544, theme: 'site5', dirt: .35, gap: 15, blob: [5.5, 9], lv: [50, 52],
+    mons: [['c5mason', 'c5watch'], ['c5mason', 'c5whip'], ['c5watch', 'c5mason', 'c5yak']],
+    spots: [{ id: 'yard', name: '돌 수레 마당', x: 64, y: 64, r: 10, t: 9 }, { id: 'pulley', name: '큰 도르래', x: 30, y: 36, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { for (const [x, y] of [[58, 58], [70, 58], [58, 70], [70, 70]]) put('prop_scaffold', x, y, 2, 2, 1, { flip: x > 64 }); put('prop3_cart', 64, 64, 1, 1, 1); put('prop3_cart_b', 30, 38, 1, 1, 1); } });
+}
+function genC5Ash() {   // 잿빛 비탈: 잿빛 잠에 빠진 사람들, 구름이 땅까지 내려옴
+  C5W({ seed: 5555, theme: 'ash5', dirt: .55, lv: [51, 53], root: 'T',
+    mons: [['c5sleep', 'c5mist'], ['c5sleep', 'c5crow'], ['c5sleep', 'c5mist', 'c5mason']],
+    spots: [{ id: 'sleepers', name: '잠든 사람들의 담요', x: 64, y: 64, r: 9, t: 9 }, { id: 'cave', name: '잿빛 잠의 동굴 입구', x: 30, y: 116, r: 5, t: 9 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 6; k++) put('prop3_campruin', 58 + (k % 3) * 5, 60 + Math.floor(k / 3) * 6, 1, 1, 1, { flip: R() < .5 }); } });
+}
+function genC5Ridge() {   // 바람의 능선: 강풍, 하늘 기사단의 옛 초소와 꺾인 깃발
+  C5W({ seed: 5566, theme: 'ridge5', dirt: .5, gap: 14, blob: [4.5, 7.5], corr: [3, 4], lv: [52, 54], root: 'T',
+    mons: [['c5crow', 'c5knight'], ['c5crow', 'c5mist'], ['c5knight', 'c5crow', 'c5golem']],
+    spots: [{ id: 'post', name: '하늘 기사단 옛 초소', x: 64, y: 54, r: 8, t: 9 }, { id: 'flag', name: '꺾인 깃발', x: 36, y: 30, r: 6, t: 9, pack: 1 }],
+    decor: ({ R, put }) => { put('prop3_palisA', 60, 50, 1, 1, 1); put('prop3_palisA_b', 68, 50, 1, 1, 1, { flip: true }); put('prop3_totemA', 36, 28, 1, 1, 1); put('prop3_wreck', 64, 58, 1, 1, 1); } });
+}
+function genC5Fall() {   // 낙석 고개: 탑에서 떨어진 돌이 쌓인 고개, 탑으로 가는 옆길
+  C5W({ seed: 5577, theme: 'ridge5', dirt: .5, gap: 14, blob: [4.5, 7.5], lv: [53, 55], root: 'T',
+    mons: [['c5golem', 'c5crow'], ['c5golem', 'c5watch'], ['c5golem', 'c5watch', 'c5knight']],
+    spots: [{ id: 'pile', name: '떨어진 탑돌 무더기', x: 64, y: 54, r: 9, t: 9 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 10; k++) put(['prop3_blocksA', 'prop3_debrisA', 'prop3_blocksA_b'][k % 3], 64 + (R() - .5) * 22, 54 + (R() - .5) * 16, 1, 1, 1, { flip: R() < .5 }); } });
+}
+function genC5Stair() {   // 구름 계단: 탑 문으로 오르는 마지막 돌계단, 구름 속을 걸음
+  C5W({ seed: 5588, theme: 'ridge5', dirt: .3, gap: 15, blob: [5, 8], lv: [54, 56], root: 'S',
+    mons: [['c5watch', 'c5knight'], ['c5watch', 'c5golem'], ['c5watch', 'c5knight', 'c5golem']],
+    spots: [{ id: 'gate', name: '탑 문', x: 64, y: 30, r: 9, t: 0 }, { id: 'steps', name: '구름 속 돌계단', x: 64, y: 80, r: 7, t: 0 }],
+    decor: ({ R, put }) => { for (let k = 0; k < 6; k++) { put('prop3_cairn', 58, 70 + k * 5, 1, 1, 1); put('prop3_cairn_b', 70, 70 + k * 5, 1, 1, 1, { flip: true }); } } });
+}
+const C5_CAVE = typeof C3_CAVE !== 'undefined' ? C3_CAVE : C5_STONE;
+const C5D = (id, name, gen, o) => Object.assign({ name, town: name, cave: 1, dark: true, big: true, size: 128, bg: 'tex_g_dirt', tex: C5_CAVE, tint: C5_CTINT, ch1: 1, ch2: 1, gen }, o || {});
+const C5Z = {
+  c5town: { name: '미그달', town: '미그달', big: true, size: 128, bg: 'tex_g_path', tex: C5_STONE, tint: { 4: '#2c3238' }, gen: genC5Town, safe: { x: 64, y: 62, r: 34 }, spawn: { x: 64, y: 70 }, peaceful: true, ch1: 1, ch2: 1 },
+  c5mist: { name: '안개 계곡', town: '안개 계곡', big: true, size: 128, bg: 'tex_g_path', tex: C5_HIGH, tint: { 4: '#2e343a' }, gen: genC5Mist, ch1: 1, ch2: 1 },
+  c5rope: { name: '밧줄 다리 협곡', town: '밧줄 다리 협곡', big: true, size: 128, bg: 'tex_g_path', tex: C5_STONE, tint: { 4: '#262c32' }, gen: genC5Rope, ch1: 1, ch2: 1 },
+  c5quarry: { name: '채석 절벽', town: '채석 절벽', big: true, size: 128, bg: 'tex_g_path', tex: C5_STONE, tint: { 4: '#3a4046' }, gen: genC5Quarry, ch1: 1, ch2: 1 },
+  c5site: { name: '탑 기슭 공사장', town: '탑 기슭 공사장', big: true, size: 128, bg: 'tex_g_path', tex: C5_STONE, tint: { 4: '#343a40' }, gen: genC5Site, ch1: 1, ch2: 1 },
+  c5ash: { name: '잿빛 비탈', town: '잿빛 비탈', big: true, size: 128, bg: 'tex_g_dirt', tex: C5_STONE, tint: { 4: '#2a2e32' }, gen: genC5Ash, ch1: 1, ch2: 1 },
+  c5ridge: { name: '바람의 능선', town: '바람의 능선', big: true, size: 128, bg: 'tex_g_path', tex: C5_HIGH, tint: { 4: '#2e343a' }, gen: genC5Ridge, ch1: 1, ch2: 1 },
+  c5fall: { name: '낙석 고개', town: '낙석 고개', big: true, size: 128, bg: 'tex_g_path', tex: C5_STONE, tint: { 4: '#30363c' }, gen: genC5Fall, ch1: 1, ch2: 1 },
+  c5stair: { name: '구름 계단', town: '구름 계단', big: true, size: 128, bg: 'tex_g_path', tex: C5_HIGH, tint: { 4: '#363c44' }, gen: genC5Stair, ch1: 1, ch2: 1 },
+  c5d0: C5D('c5d0', '젖은 갱도', () => dgBuild({ seed: 5600, style: 'procession', lv: [47, 48], floor: 9, mons: [['c5spider'], ['c5spider', 'c5mist']], edge: [[.5, 'prop3_crockA'], [.3, 'prop_timbers'], [.2, 'prop3_stalA']], edgeP: .4,
+    spots: [{ id: 'drip', name: '물이 떨어지는 굴', x: 64, y: 64, r: 6, t: 9 }] })),
+  c5d1: C5D('c5d1', '잿빛 잠의 동굴', () => dgBuild({ seed: 5611, style: 'cellar', lv: [50, 52], floor: 9, mons: [['c5sleep'], ['c5sleep', 'c5mist']], edge: [[.4, 'prop3_crockA'], [.35, 'prop3_stalA'], [.25, 'prop_timbers']], edgeP: .4,
+    spots: [{ id: 'beds', name: '옮겨진 잠든 사람들', x: 64, y: 64, r: 7, t: 9 }] })),
+  c5d2: C5D('c5d2', '첫 탑 기초', () => dgBuild({ seed: 5622, style: 'rings', lv: [51, 53], floor: 9, mons: [['c5mist', 'c5golem'], ['c5mist']], edge: [[.4, 'prop3_crockA'], [.3, 'prop_orepile'], [.3, 'prop_timbers']], edgeP: .4,
+    spots: [{ id: 'base', name: '무너진 기초석', x: 64, y: 62, r: 8, t: 9 }] })),
+  c5d3: C5D('c5d3', '하늘 기사단 납골당', () => dgBuild({ seed: 5633, style: 'catacomb', lv: [52, 54], floor: 9, mons: [['c5knight', 'c5mist'], ['c5knight']], edge: [[.4, 'prop3_crockA'], [.3, 'prop3_stalA'], [.3, 'prop_grave']], edgeP: .35,
+    spots: [{ id: 'tomb', name: '기사단장의 관', x: 64, y: 62, r: 7, t: 9 }] })),
+  c5d4: C5D('c5d4', '탑 내부', () => dgBuild({ seed: 5644, style: 'rings', lv: [54, 56], floor: 9, mons: [['c5mason', 'c5watch'], ['c5golem', 'c5watch']], edge: [[.5, 'prop3_crockA'], [.5, 'pillar']], edgeP: .4,
+    spots: [{ id: 'floor3', name: '탑 3층 · 쓰러진 일꾼의 자리', x: 64, y: 60, r: 8, t: 9 }] })),
+  c5d5: C5D('c5d5', '탑 꼭대기', () => dgBuild({ seed: 5655, style: 'rings', lv: [56, 57], floor: 9, mons: [['c5watch', 'c5mason']], edge: [[.5, 'prop3_crockA'], [.5, 'pillar']], edgeP: .4,
+    spots: [{ id: 'top', name: '구름 바로 아래 난간', x: 64, y: 60, r: 9, t: 9 }], decor: ({ put }) => { put('prop3_cairn', 63, 52, 2, 2, 1, { sc: 1.6 }); } }),
+    { boss: { type: 'nimr', x: 64, y: 58, lvl: 57 }, bossAt: 19, stone: 'sapphire', down: '탑 건축장 니므가 무릎을 꿇었습니다. 구름이 갈라집니다!' })
+};
+for (const [id, z] of Object.entries(C5Z)) { C1Z[id] = z; if (!z.safe) { const a = c1Arrive(id, Object.keys(C1_GATES[id])[0]); z.safe = { x: a.x, y: a.y, r: 3.6 }; z.spawn = { x: a.x, y: a.y }; } if (!z.spawn) z.spawn = { x: 64, y: 66 }; ZONES[id] = z; }
+try { Object.assign(WORLD.zones, { c5ridge: [12, 2], c5stair: [13, 2], c5fall: [14, 2], c5d4: [15, 2], c5d5: [16, 2], c5ash: [12, 3], c5town: [13, 3], c5site: [14, 3], c5d3: [15, 3], c5d0: [16, 3],
+  c5mist: [12, 4], c5rope: [13, 4], c5quarry: [14, 4], c5d1: [15, 4], c5d2: [16, 4] }); WORLD.towns.c5town = 1; } catch (_) { }
+try { const B = {}; for (const k of C5_IDS) B[k] = k === 'c5town' ? 'c4town' : C5Z[k].cave ? 'c4cave' : 'c4field'; Object.assign(BGM_ZONE, B); } catch (_) { }   // 5장 곡이 나오기 전까지 4장 곡
+try { const t = STONES.find(s => s.id === 'sapphire'); if (t) { t.where = '잿빛 구름 산맥 · 미그달의 탑 꼭대기'; t.foe = '절망의 가디언 · 탑 건축장 니므'; } } catch (_) { }
+try { if (!TV_CH.some(c => c[0] === 'c5')) TV_CH.push(['c5', '5장 · 하늘의 절망']); } catch (_) { }
+
+/* ---------- 미그달 사람들 (그림은 예전 5장·4장 3D 사람을 빌려 씀) ---------- */
+setTimeout(() => {
+  const N5 = (id, name, spr, x, y, fx, lines) => { NPC_NAME[id] = name; return { id, name, spr, x, y, reach: 1.6, fx, lines }; };
+  npcList(C5_TOWN, [
+    N5('c5bar', '늙은 짐꾼 바르', 'npc_bar', 58.6, 70.4, 1, () => Q.stage >= 20 ? '<p>짐을 내려놓으니 허리가 펴지는구먼. 하늘이 이렇게 넓은 줄 몰랐네.</p>' : '<p>탑이 다 되면 해가 뜬다네. 다들 그렇게 믿고 돌을 지지. 나도… 믿고 싶어서 지는 거라네.</p>'),
+    N5('c5teo', '탑 감독관 테오', 'npc_teo', 66.4, 56.4, -1, () => Q.stage >= 20 ? '<p>쌓는 소리가 멎으니 처음으로 바람 소리가 들리오.</p>' : '<p>일꾼이 모자라오. 다들 잿빛 잠에 빠져 버리니까. 쉬면 끝이오. 쉬면 하늘이 비었다는 걸 인정해야 하니까.</p>'),
+    N5('c5mika', '깨어 있는 아이 미카', 'npc_mika', 70.4, 66.4, -1, () => Q.stage >= 20 ? '<p>엄마가 깼어요! 일어나서 제일 먼저 하늘을 봤어요.</p>' : '<p>다들 잠들었어요. 엄마도요. 저는… 무서워서 못 자요. 잠들면 안 깨어날까 봐요.</p>'),
+    N5('c5nathan', '바못에서 온 순례자 나단', 'npc_c4nathan', 60.4, 54.4, 1, () => '<p>대언자가 거짓이었다면, 이제 우리 손으로 올라가야 하지 않겠소? …그렇게 생각하고 왔는데, 여기도 똑같구려.</p>')
+  ]);
+  npcList('c5d5', [N5('c5grey', '회색 망토의 사내', 'npc_bel', 64.4, 56.4, 1, () => '<p>(대답이 없다. 두건 그늘 속에서 시선만 느껴진다.)</p>')].map(n => Object.assign(n, { show: () => !Q.c5bel })));
+}, 0);
+
+/* ---------- 5장 이야기 (제17~20단계) ---------- */
+setTimeout(() => {
+  const T = C5_TOWN, H = C1_TOWN, PR = (n, txt) => `<p class="lore">— 탑돌의 기도 ${n} —</p>${txt}`;
+  STORY[17] = [
+    { t: 'talk', npc: 'orna', zone: H, title: '길잡이 오르나에게 아벨의 마지막 일지 받기', hint: '하울 마을 광장 · 제단 옆',
+      d: `<p>바못의 남은 신자들이 대신전 성소를 치우다가 이걸 찾아 보냈네. 아벨의 일지… 마지막 한 장일세.</p><p class="lore">— 아벨의 일지 8 —</p><p class="lore">회색 망토의 그가 북쪽 구름 끝으로 간다 했다. 그곳 사람들은 대언자 없이도 하늘에 닿겠다고 한다. 나는… 따라가지 않겠다. 나는 이미 너무 높이 올라왔다.</p><p>대언자가 무너지자 바못 사람들 몇이 북쪽으로 떠났다더군. "엘이 침묵한다면 우리 손으로 올라가자"며. 하늘의 청옥… 둘째 날 지어진 하늘이 덮이면, 사람은 위를 보지 않고 쌓기 시작하지. 바못 북쪽 젖은 갱도로 가 보게.</p>` },
+    { t: 'go', zone: 'c5d0', x: 64, y: 64, r: 10, title: '바못 북쪽 젖은 갱도로 들어가기', hint: '바못(4장 마을) 북쪽 끝 동편 갱도 입구' },
+    { t: 'read', zone: 'c5mist', x: 64, y: 50, name: '무너진 첫 번째 탑 터', title: '안개 계곡의 무너진 첫 번째 탑 터 살펴보기', hint: '젖은 갱도 동쪽 → 안개 계곡 · 빛기둥',
+      d: `<p>안개 속에 거대한 돌무더기가 있다. 탑이었던 것이다. 돌마다 이름이 새겨져 있고, 맨 아래 큰 돌에 기도 한 줄이 남아 있다.</p>` + PR(1, '<p class="lore">엘이여, 비가 그치고 해가 뜨게 하소서. 저희가 기다리겠습니다.</p>') },
+    { t: 'kill', zone: 'c5mist', n: 20, title: '안개 계곡의 망령과 짐승 쫓아내기', hint: '안개 계곡 어디서든' },
+    { t: 'read', zone: 'c5rope', x: 60, y: 64, name: '밧줄 다리 기둥', title: '밧줄 다리 협곡의 다리 기둥 살펴보기', hint: '안개 계곡 동쪽 → 밧줄 다리 협곡 · 빛기둥',
+      d: `<p>밧줄 다리를 붙든 굵은 나무 기둥. 칼로 새긴 글씨가 빗물에 번져 있다.</p>` + PR(2, '<p class="lore">기다려도 해가 뜨지 않는다. 우리가 올라가 여쭤보자. 구름 위에 계실 것이다.</p>') },
+    { t: 'talk', npc: 'c5bar', zone: T, title: '미그달 입구의 늙은 짐꾼 바르 만나기', hint: '밧줄 다리 협곡 북쪽 → 미그달',
+      d: `<p>순례자인가? 아니, 짐을 안 졌구먼. …여기 오는 사람은 다 돌을 지러 오지. 저 탑 보이나? 구름 속으로 들어간 저 끝 말일세.</p><p>탑이 다 되면 해가 뜬다네. 다들 그렇게 믿고 돌을 지지. 나는 마흔 해째 지고 있네. 아직 해는 안 떴어. …그래도 오늘도 지고 올라가야지. 멈추면 지금까지 진 게 다 헛것이 되니까.</p>`,
+      ch: [{ label: '해가 마지막으로 뜬 게 언제였나요?', reply: `<p>…기억이 안 나는구먼. 아니, 기억하기 싫은 건지도. 그날 우리는 하늘을 올려다보는 대신 처음으로 돌을 쌓기 시작했지.</p>` }] },
+    { t: 'talk', npc: 'c5teo', zone: T, title: '탑 감독관 테오 만나기', hint: '미그달 · 탑 아래 광장',
+      d: `<p>일꾼이 모자라오. 반은 잿빛 잠에 빠졌고, 나머지 반은 채석 절벽에서 돌을 깨다 쓰러지오. 감독 바르갈은 쉬는 자를 채찍으로 깨우지.</p><p>당신이 정말 가디언이라면, 채석 절벽부터 가 보시오. 거기 끌려간 사람들이… 아니, 돌이 더 필요하단 뜻이오. 돌이.</p>`,
+      done: () => { Q.stage = 18; $('quest').dataset.sig = ''; persist(); toast('임무: 채석 절벽의 감독 바르갈 막기', 'gold'); } }
+  ];
+  STORY[18] = [
+    { t: 'kill', zone: 'c5quarry', n: 1, only: 'c5mbQ', title: '채석 절벽에서 채석 감독 바르갈 쓰러뜨리기', hint: '밧줄 다리 협곡 동쪽 → 채석 절벽 · 돌 깨는 절벽' },
+    { t: 'read', zone: 'c5quarry', x: 96, y: 92, name: '돌 깨는 자리', title: '일꾼들이 돌 깨던 자리 살펴보기', hint: '채석 절벽 남동쪽 · 빛기둥',
+      d: `<p>쇠사슬이 풀린 일꾼들이 주저앉아 숨을 고른다. 그들이 앉아 있던 돌에 끌로 판 글이 있다.</p>` + PR(3, '<p class="lore">돌을 하나 쌓을 때마다 엘께 한 걸음 가까워진다. 쉬는 자는 엘을 멀리하는 자다.</p>') },
+    { t: 'talk', npc: 'c5nathan', zone: T, title: '바못에서 온 순례자 나단 만나기', hint: '미그달 · 탑 아래 광장 서쪽',
+      d: `<p>가디언! 바못에서 보았지요. 나단이오, 빵 팔던. …대언자가 쓰러진 날, 우리는 엘이 침묵한다고 생각했소. 거짓 대언자를 믿은 우리를 엘이 버리셨다고.</p><p>그래서 몇이 이리 올라왔소. 대언자 없이 우리 손으로 하늘에 닿겠다고. 그런데… 여기 사람들도 똑같은 눈을 하고 있구려. 다들 위를 보는 게 아니라 손에 든 돌만 보고 있소.</p>` },
+    { t: 'kill', zone: 'c5site', n: 20, title: '탑 기슭 공사장의 감시병과 석공 쫓아내기', hint: '미그달 동쪽 → 탑 기슭 공사장 어디서든' },
+    { t: 'talk', npc: 'c5mika', zone: T, title: '깨어 있는 아이 미카의 부탁 듣기', hint: '미그달 · 탑 아래 광장 동쪽',
+      d: `<p>엄마가 잠들었어요. 잿빛 비탈에서 돌을 지다가요. 잠든 사람들은 다 비탈 아래 동굴로 옮겨졌어요. 파수꾼이 지킨대요. "자는 게 낫다, 깨어나면 아프니까" 그런대요.</p><p>…저는 무서워서 못 자요. 잠들면 안 깨어날까 봐요. 엄마를 깨워 주세요.</p>` },
+    { t: 'kill', zone: 'c5d1', n: 1, only: 'c5mbS', title: '잿빛 잠의 동굴에서 잠의 파수꾼 쓰러뜨리기', hint: '미그달 서쪽 → 잿빛 비탈 → 남쪽 동굴 입구' },
+    { t: 'read', zone: 'c5d1', x: 64, y: 64, name: '옮겨진 잠든 사람들', title: '잠든 사람들 곁 살펴보기', hint: '잿빛 잠의 동굴 · 빛기둥',
+      d: `<p>담요를 덮은 사람들이 줄지어 누워 있다. 숨은 쉬지만 눈을 뜨지 않는다. 한 사람의 손에 쥔 돌조각에 글이 있다.</p>` + PR(6, '<p class="lore">올라갈수록 하늘은 그만큼 멀다. 아무도 듣지 않는다. 아무도 오지 않는다.</p>') },
+    { t: 'read', zone: 'c5d2', x: 64, y: 62, name: '무너진 기초석', title: '동굴 동쪽 첫 탑 기초 살펴보기', hint: '잿빛 잠의 동굴 동쪽 → 첫 탑 기초 · 빛기둥',
+      d: `<p>지금 탑보다 훨씬 오래된 기초석. 첫 번째 탑의 밑동이다. 무너질 때 묻힌 사람들의 연장이 그대로 흩어져 있다. 지금 탑이 처음이 아니었다. 그 전에도 사람들은 쌓았고, 무너졌고, 다시 쌓았다.</p>` },
+    { t: 'read', zone: 'c5ridge', x: 36, y: 30, name: '꺾인 깃발', title: '바람의 능선 하늘 기사단 옛 초소 살펴보기', hint: '잿빛 비탈 북쪽 → 바람의 능선 · 북서쪽 빛기둥',
+      d: `<p>강풍에 꺾인 깃대. 하늘 기사단의 날개 문장이 찢어진 채 펄럭인다. 깃대 아래 돌에 새긴 글.</p>` + PR(5, '<p class="lore">회색 망토의 손님이 푸른 돌을 주었다. 이 돌을 꼭대기에 박으면 하늘이 열린다고 했다.</p>') },
+    { t: 'kill', zone: 'c5d3', n: 1, only: 'c5mbK', title: '하늘 기사단 납골당에서 꺾인 날개의 하늘 기사 쓰러뜨리기', hint: '바람의 능선 북동쪽 → 하늘 기사단 납골당',
+      done: () => { Q.stage = 19; $('quest').dataset.sig = ''; persist(); toast('임무: 구름 계단을 올라 탑으로', 'gold'); } }
+  ];
+  STORY[19] = [
+    { t: 'kill', zone: 'c5fall', n: 20, title: '낙석 고개의 골렘과 감시병 쫓아내기', hint: '탑 기슭 공사장 북쪽 → 낙석 고개 어디서든' },
+    { t: 'kill', zone: 'c5stair', n: 1, only: 'c5mbD', title: '구름 계단의 문지기 쓰러뜨리기', hint: '미그달 북쪽 → 구름 계단 · 탑 문' },
+    { t: 'kill', zone: 'c5d4', n: 1, only: 'c5mbM', title: '탑 내부에서 첫 탑의 석공 쓰러뜨리기', hint: '구름 계단 북쪽 → 탑 내부' },
+    { t: 'read', zone: 'c5d4', x: 64, y: 60, name: '쓰러진 일꾼의 자리', title: '탑 3층 쓰러진 일꾼의 자리 살펴보기', hint: '탑 내부 · 빛기둥',
+      d: `<p>계단참 구석, 돌가루 위에 작은 신발 한 짝. 벽돌에 서툰 글씨가 깊게 파여 있다.</p>` + PR(4, '<p class="lore">아이가 돌에 깔렸다. 그래도 쌓는다. 멈추면 지금까지 쌓은 것이 헛것이 된다.</p>') },
+    { t: 'read', zone: 'c5d5', x: 64, y: 60, r: 3, name: '구름 바로 아래 난간', title: '탑 꼭대기에 오르기', hint: '탑 내부 북쪽 → 탑 꼭대기', d: c5Top() },
+    { t: 'boss', zone: 'c5d5', type: 'nimr', title: '탑 꼭대기에서 탑 건축장 니므 막기', hint: '탑 꼭대기' }
+  ];
+  STORY[20] = [...PURIFY_STEPS('sapphire'),
+    { t: 'talk', npc: 'c5mika', zone: T, title: '미그달의 미카에게 돌아가기', hint: '미그달 · 탑 아래 광장 동쪽',
+      d: `<p>엄마가 깼어요! 일어나서 제일 먼저 뭘 했는지 아세요? 하늘을 봤어요. 돌이 아니라 하늘을요.</p><p>테오 아저씨는 탑을 허물어서 무너진 집들을 고친대요. 바르 할아버지는 짐을 내려놓고 하루 종일 하늘만 봐요. 하늘이 이렇게 넓은 줄 몰랐대요.</p>` }
+  ];
+  const ot = ornaTalk;
+  ornaTalk = function () {
+    if (Q.stage < 17 || Q.stage > 20) return ot();
+    if (storyOrna()) return;
+    DLG_MODE = 'npc'; const sub = '하울 마을 · 엘의 길잡이';
+    if (Q.stage === 20) showDialog('길잡이 오르나', sub, `<p>하늘의 청옥이 맑아졌구먼. 미그달 사람들은 오래 기다렸지. 그런데 기다림이 길어지자, 기다리는 대신 쌓기 시작했어. 하늘이 대답하지 않는 게 아니라, 쌓는 소리에 아무것도 듣지 못했던 게지.</p><p>하늘은 올라가서 닿는 곳이 아니라, 내려오는 것을 받는 곳일세. …받게. 그리고 기억하게. 절망은 하늘이 닫혀서가 아니라, 위를 보지 않아서 오는 거라네.</p>`,
+      [{ label: '받기', fn: () => { P.gold += 3800; P.pots.hp += 6; P.pots.mp += 6; Q.stage = 21; persist(); toast('제5장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); } }]);
+    else ot();
+  };
+}, 80);
+
+/* ---------- 탑 꼭대기: 회색 망토의 첫 등장 → 건축장 니므 (보스는 이 장면이 끝나야 나타남) ---------- */
+function c5Top() {
+  return `<p>구름이 바로 머리 위까지 내려앉은 탑 꼭대기. 바람 소리뿐이다. 난간 끝에 회색 망토의 사내가 등을 돌린 채 서 있다.</p>`
+    + `<p><b>회색 망토의 사내</b>: "여기까지 올라왔군. 가디언."</p>`
+    + `<p>(그가 돌아선다. 얼굴은 두건 그늘에 가려 보이지 않는다.)</p>`
+    + `<p><b>회색 망토의 사내</b>: "보석을 다섯 개나 모았지. 그래서, 세상은 나아졌나?"</p>`
+    + `<p><b>회색 망토의 사내</b>: "바르톨은 백성을 지키려 했고, 아벨은 사람들을 살리려 했다. 이들은 그저 하늘에 닿고 싶었을 뿐이다. 나는 그들에게 원하는 것을 주었을 뿐이야."</p>`
+    + `<p><b>회색 망토의 사내</b>: "그는 스스로 높아지려 했고, 이들은 스스로 올라가려 한다. …너는 어디로 가고 있지?"</p>`
+    + `<p>(당신이 다가서자, 그는 구름 속으로 한 걸음 물러나 사라진다. 그 자리에 푸른빛이 스민 깃털 하나가 떨어져 있다.)</p>`
+    + PR7() + `<p><b>건축장 니므</b>(탑 안쪽에서 걸어 나오며): "손님은 떠났소. 이제 마지막 돌만 남았지. 하늘을… 덮어야 하오."</p>`;
+}
+function PR7() { return `<p class="lore">— 탑돌의 기도 7 —</p><p class="lore">하늘이 우리를 덮었다. 그렇다면 나는 하늘을 덮겠다. 아무도 위를 보지 않도록. (글이 끊김)</p>`; }
+{ const bw = bossWanted; bossWanted = function () { if (zoneId === 'c5d5' && !Q.c5bel) return false; return bw.apply(this, arguments); }; }
+// 탑 꼭대기 장면을 읽고 나면 회색 망토는 사라지고 건축장이 나타난다
+{ const sc = storyCur; let fired = 0;
+  setInterval(() => { try { if (zoneId !== 'c5d5' || Q.stage !== 19 || Q.c5bel) { fired = 0; return; } const s = sc(); if (s && s.t === 'boss' && s.zone === 'c5d5' && !fired) { fired = 1; Q.c5bel = 1; persist(); flash(.3, '160,190,255'); shake(6);
+      later(1.2, () => { try { if (!monsters.some(m => m.alive && m.type === 'nimr')) spawnBoss(); } catch (_) { } }); } } catch (_) { } }, 300); }
+// 니므의 마지막 말 (청옥이 빠지고 제 모습으로 돌아와 쓰러진다)
+let C5_LAST = 0;
+{ const k0 = kill; kill = function (m) { if (m && m.type === 'nimr' && zoneId === 'c5d5' && Q.stage === 19) C5_LAST = 1; return k0.apply(this, arguments); }; }
+{ const sg = stoneGain; stoneGain = function (id) {
+    if (!(id === 'sapphire' && C5_LAST)) return sg.apply(this, arguments); C5_LAST = 0;
+    DLG_MODE = 'npc'; showDialog('니므', '탑 꼭대기', `<p>(푸른 보석이 그의 가슴에서 떨어져 구른다. 그를 감싸던 구름이 걷히며, 돌가루를 뒤집어쓴 늙은 석공이 무릎을 꿇는다.)</p><p>…가디언이오? 나는 이 탑을 마흔 해 동안 쌓았소. 처음엔 기다렸지. 엘이 해를 다시 띄우시길. 그런데 기다림이 너무 길었소.</p><p>그래서 쌓았소. 한 층, 또 한 층. 쌓는 동안에는 기다리지 않아도 되니까. 그러다 손님이 그 돌을 주었고… 나는 하늘을 덮어 버렸소. 아무도 위를 보지 못하게.</p><p>하늘이 멀어진 게 아니었소… 우리가 고개를 숙이고, 돌만 보고 있었지. (그가 고개를 든다. 구름이 갈라진 틈으로 하늘이 보인다.) 저기… 하늘이 보이는구려.</p>`,
+      [{ label: '…', fn: () => { closeDialog(); toast('니므가 숨을 거두었습니다 · 하늘의 청옥을 손에 넣었습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+{ const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c5d5') msg = '하울 마을 제단으로 돌아가 하늘의 청옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
+
+/* ---------- 비와 낮은 구름 (5장 바깥 지역) ---------- */
+const C5RAIN = []; for (let i = 0; i < 110; i++) C5RAIN.push([Math.random(), Math.random(), .6 + Math.random() * .6]);
+{ const R5 = render; render = function () { const r = R5.apply(this, arguments);
+    try { if (zoneId && /^c5/.test(zoneId) && !(ZONE && ZONE.cave) && typeof ctx !== 'undefined') { const W = ctx.canvas.width, H = ctx.canvas.height, t = (typeof time === 'number' ? time : 0);
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .1; ctx.fillStyle = '#5a6878'; ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = .28; ctx.strokeStyle = '#c8d4e0'; ctx.lineWidth = 1; ctx.beginPath();
+        for (const [a, b, s] of C5RAIN) { const x = ((a * W + t * 90 * s) % (W + 60)) - 30, y = ((b * H + t * 620 * s) % (H + 40)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 5 * s, y + 16 * s); }
+        ctx.stroke(); ctx.restore(); } } catch (_) { }
+    return r; }; }
+
+/* ===== 2026-12-18 장마다 마지막 선택: 엘의 길 / 회색 망토의 길 =====
+   보석을 엘의 제단에 올리면 두 길 중 하나를 고른다(되돌릴 수 없음).
+   엘의 길: 보석을 엘께 맡겨 정화 — 은혜 +1 (최대 생명력 +5%).
+   회색 망토의 길: 보석의 속삭임을 받아들여 그 힘을 제 것으로 — 그림자 +1 (공격력 +8%, 최대 생명력 -3%).
+   쌓인 은혜·그림자는 마지막 장의 결말을 가른다. */
+PURIFY.sapphire = PURIFY.sapphire || { w: '하늘은 닫혔다. 아무도 오지 않는다. 그러니 네 손으로 올라가라.', good: '저는 올라갈 수 없습니다. 엘이여, 내려오소서', bad: '그래, 내 손으로 하늘에 닿겠다', ok: '올라갈 수 없다는 고백에 보석을 덮은 구름이 걷히고, 맑은 하늘빛이 돌아옵니다.' };
+function pathCount(k) { const p = (Q && Q.path) || {}; return Object.values(p).filter(v => v === k).length; }
+{ const pd = purifyDialog; purifyDialog = function (id) {
+    const st = STONES.find(x => x.id === id), p = PURIFY[id]; if (!st || !p) return pd.apply(this, arguments);
+    Q.path = Q.path || {};
+    DLG_MODE = 'npc';
+    showDialog('엘의 제단 · 마지막 선택', st.n0, `<div class="stoneGot"><span class="gem corrupt" style="${stoneCss(id)}"></span><div><p>제단 위에 보석을 올려놓자, 보석 속에서 ${st.sin}이 속삭입니다.</p><p class="q">"${p.w}"</p><p>당신 앞에 두 길이 있습니다. 이 선택은 되돌릴 수 없습니다.</p>
+      <p style="font-size:12px;color:#b8a888">엘의 길 · 은혜 +1 (최대 생명력 +5%)<br>회색 망토의 길 · 그림자 +1 (공격력 +8%, 최대 생명력 -3%)<br>쌓인 은혜와 그림자는 마지막 장의 결말을 가릅니다.</p></div></div>`,
+      [{ label: `엘의 길 — ${p.good}`, fn: () => { Q.path[id] = 'el'; purifyOk(id); try { recalc(); } catch (_) { } } },
+       { label: `회색 망토의 길 — ${p.bad}`, fn: () => showDialog('회색 망토의 길', st.n0, `<p>보석의 속삭임이 커집니다. 손안의 보석이 따뜻하게 맥박칩니다. 이 힘이면 무엇이든 할 수 있을 것 같습니다.</p><p class="lore">정말 이 길을 따르겠습니까? 되돌릴 수 없습니다.</p>`,
+           [{ label: '이 힘을 내 것으로 삼는다', fn: () => pathBel(id) }, { label: '다시 생각한다', ghost: true, fn: () => purifyDialog(id) }]) }]);
+  }; }
+function pathBel(id) {
+  const st = STONES.find(x => x.id === id), p = PURIFY[id]; Q.path = Q.path || {}; Q.path[id] = 'bel';
+  purifyOk(id); try { recalc(); } catch (_) { }
+  flash(.4, '90,90,110'); sfx('boom');
+  showDialog('회색 망토의 길', `${st.ch} · ${st.el}의 보석`, `<div class="stoneGot"><span class="gem" style="${stoneCss(id)};filter:grayscale(.7) brightness(.75)"></span><div><p class="lore">보석의 속삭임이 잦아들지 않은 채 당신 손안으로 스며듭니다. 빛 대신 회색 안개가 보석을 감쌉니다. 어디선가 낮은 웃음소리가 들린 것 같습니다.</p><h3 style="color:#a8a8b8">${st.n}</h3>
+    <p><b>보석의 힘</b> · ${st.bt}</p><p><b>그림자 +1</b> · 공격력 +8% · 최대 생명력 -3% (지금까지 그림자 ${pathCount('bel')} · 은혜 ${pathCount('el')})</p><p class="res">엘의 인장에 끼워야 힘이 깨어납니다.</p></div></div>`,
+    [{ label: '확인', fn: closeDialog }]);
+}
+{ const rc = recalc; recalc = function () { rc.apply(this, arguments); try { if (!P || !Q || !Q.path) return; const el = pathCount('el'), bel = pathCount('bel'); if (!el && !bel) return;
+      const f = 1 + .05 * el - .03 * bel; P.maxhp = Math.max(1, Math.round(P.maxhp * f)); if (P.hp > P.maxhp) P.hp = P.maxhp; P.power = P.power * (1 + .08 * bel); } catch (_) { } }; }
+
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
    그래서 칸마다 다리가 크게 건너뛰고(뚝뚝 끊김) 다리가 세 배 빨리 움직였다. 16칸을 걸음의 같은 순간끼리
