@@ -9768,8 +9768,8 @@ function mgFireball(a, lv) {   // 파이어볼 (2026-12-18 실사: 진짜 불덩
     mgSnd('fire'); sfx('shoot'); const ang = Math.atan2((ux + uy) * 16, (ux - uy) * 32);
     mgProj({ x: T.x, y: T.y, z: T.z, dx: ux, dy: uy, spd: 13, life: d / 13 + .05, r: .45, zf: 30, tl: 4,
       look: (c, q, X, Y) => { const A = ANIM.fb_proj;
-        c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y, 40, MGC.fire, .45); c.globalCompositeOperation = 'source-over';
-        if (A) { const fi = Math.floor(q.t * 1000 / A.ms) % A.n, sc = 100 / A.fw; c.globalAlpha = 1; c.save(); c.translate(X, Y); c.rotate(ang); c.drawImage(A.img, fi * A.fw, 0, A.fw, A.fh, -A.bx * sc, -A.by * sc, A.fw * sc, A.fh * sc); c.restore(); }
+        c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y, 26, MGC.fire, .45); c.globalCompositeOperation = 'source-over';
+        if (A) { const fi = Math.floor(q.t * 1000 / A.ms) % A.n, sc = 62 / A.fw; c.globalAlpha = 1; c.save(); c.translate(X, Y); c.rotate(ang); c.drawImage(A.img, fi * A.fw, 0, A.fw, A.fh, -A.bx * sc, -A.by * sc, A.fw * sc, A.fh * sc); c.restore(); }
         else { rgGlow(c, X, Y, 34, MGC.fire, .95); rgGlow(c, X, Y, 15, MGC.fire2, 1); }
         if (rnd() < .5) particle({ x: q.x, y: q.y, z: q.z, vx: (rnd() - .5) * .8 - ux * 1.5, vy: (rnd() - .5) * .8 - uy * 1.5, vz: 20 + rnd() * 30, grav: -20, life: .3 + rnd() * .25, size: 1.5 + rnd() * 2, color: rnd() < .5 ? '#ffd27a' : '#ff8a3a', glow: true }); },
       onEnd: q => { const bx = q.x, by = q.y; aoe(bx, by, 1.7, P.power * 2.2, { color: '#ffb070', burn: P.power * .35, knock: 2.5, kx: bx, ky: by, nofx: true }); for (const m of mgNear(bx, by, 1.7)) mgHitFx(m, MGC.fire, true);
@@ -9780,12 +9780,12 @@ function mgFireball(a, lv) {   // 파이어볼 (2026-12-18 실사: 진짜 불덩
 function mgFireBoom(x, y, r) {
   const A0 = ANIM.fb_boom;
   pfx({ x, y, dur: A0 ? A0.n * A0.ms / 1000 : .8, top: (c, q) => { const A = ANIM.fb_boom, X = mgSX(q.x, q.y), Y = mgSY(q.x, q.y), k = q.t / q.dur;
-    if (k < .25) { c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y - 30, mgRX(r) * 1.1, MGC.fire, .7 * (1 - k / .25)); }
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (!A) return; const fi = Math.min(A.n - 1, Math.floor(q.t * 1000 / A.ms)), w = mgRX(r) * 2.4, h = w * A.fh / A.fw;
+    if (k < .25) { c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y - 22, mgRX(r) * (r < 2.5 ? .7 : 1.1), MGC.fire, .6 * (1 - k / .25)); }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (!A) return; const fi = Math.min(A.n - 1, Math.floor(q.t * 1000 / A.ms)), w = mgRX(r) * (r < 2.5 ? 1.35 : 2.4), h = w * A.fh / A.fw;
     c.drawImage(A.img, fi * A.fw, 0, A.fw, A.fh, X - w / 2, Y - h * .82, w, h); } });
   for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + rnd() * .8, rr = (.25 + rnd() * .65) * r * .75, fx2 = x + Math.cos(an) * rr, fy2 = y + Math.sin(an) * rr; if (solidAt(fx2, fy2)) continue;   // 바닥에 남아 타오르는 불길
-    pfx({ x: fx2, y: fy2, dur: 2.2 + rnd() * 1.2, sd: rnd() * 9, h: 34 + rnd() * 18, dl: .08 + rnd() * .2, draw: (c, q) => { const t = q.t - q.dl; if (t < 0) return; const a2 = Math.min(1, t / .25, (q.dur - q.t) / .6), X = mgSX(q.x, q.y), Y = mgSY(q.x, q.y); mgFlame(c, X, Y, q.h * Math.min(1, t / .3 + .3), 7, t + q.sd, .95 * a2); } }); }
-  mgCrater(x, y, r * .55, 4.5, true); mgEmbers(x, y, 18, MGC.fire, 14 + r * 4, 3.4, 140); shake(5); flash(.08, MGC.fire);
+    pfx({ x: fx2, y: fy2, dur: 2.2 + rnd() * 1.2, sd: rnd() * 9, h: (r < 2.5 ? 24 : 34) + rnd() * (r < 2.5 ? 12 : 18), dl: .08 + rnd() * .2, draw: (c, q) => { const t = q.t - q.dl; if (t < 0) return; const a2 = Math.min(1, t / .25, (q.dur - q.t) / .6), X = mgSX(q.x, q.y), Y = mgSY(q.x, q.y); mgFlame(c, X, Y, q.h * Math.min(1, t / .3 + .3), 7, t + q.sd, .95 * a2); } }); }
+  mgCrater(x, y, r * (r < 2.5 ? .42 : .55), 4.5, true); mgEmbers(x, y, 18, MGC.fire, 10 + r * 3, 2.6, 110); shake(r < 2.5 ? 3 : 5); flash(r < 2.5 ? .05 : .08, MGC.fire);
 }
 // a tongue of flame standing on the ground
 // fire built from soft overlapping tongues of colour: deep red and orange bodies stacked normally (so they stay saturated, never wash to white), a hot yellow heart added on top, soft smoke above
