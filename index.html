@@ -22402,6 +22402,10 @@ function fx2Rupture(e) {
         if (X + sw < 0 || X - sw > c.canvas.width || Y + oy + 24 < 0 || Y + oy - sh - 24 > c.canvas.height) return true; } } catch (_) { }
     return DS.apply(this, arguments); }; }
 
+/* 2026-12-18 모든 직업: 지금 직업·형태의 동작 그림을 미리 전부 불러옴. 처음 쓰는 방향의 스킬 동작이 아직 안 불러와져서
+   서 있는 모습으로 나오던 문제 (레인저 스킬 동작이 안 나옴) */
+setInterval(() => { try { if (P && P.cls && started) { a8Want('char_' + P.cls + '_' + (P.form || 0) + '_'); } } catch (_) { } }, 600);
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
