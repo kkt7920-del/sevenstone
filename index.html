@@ -22523,7 +22523,7 @@ const PJ_N = { t: -1, n: 0, f: 0 };
 const ARR_PUSH = Array.prototype.push; let PJ_CNT = 0;   // 점검용: 플레이어 투사체가 몇 발 생겼는지
 function pjPush(...arr) { const r = ARR_PUSH.apply(this, arr); for (const q of arr) if (q && !q.hostile) PJ_CNT++;
   try { if (!P || !(P.proj > 0 || P.rep > 0)) return r;
-    for (const q of arr) { if (!q || q.hostile || q.basic || q.__pj || !inSkill() || Math.hypot(q.x - P.x, q.y - P.y) > 1.4) continue;
+    for (const q of arr) { if (!q || q.hostile || q.basic || q.__pj) continue; const mk = q.ally && P.cls === 'mech'; if (!mk && (!inSkill() || Math.hypot(q.x - P.x, q.y - P.y) > 1.4)) continue;
       if (PJ_N.t !== time) { PJ_N.t = time; PJ_N.n = 0; } PJ_N.n++;
       const md = (q.dmg || 0) * .7;
       // 발사체 수: 한 번에 나가는 갈래 (갈래 계산을 이미 거친 기술은 제외, 한 프레임 처음 2발까지만)
@@ -22531,8 +22531,8 @@ function pjPush(...arr) { const r = ARR_PUSH.apply(this, arr); for (const q of a
         if (q.target && q.homing) { const others = monsters.filter(m => m.alive && m !== q.target && dist(m, q.target) < 6).sort((a, b) => dist(a, q.target) - dist(b, q.target)); const t = others[k - 1] || q.target; ARR_PUSH.call(this, pjClone(q, { target: t, dmg: md, __pj: 1 })); PJ_CNT++; }
         else if (q.vx || q.vy) { const [vx, vy] = rot(q.vx, q.vy, k); ARR_PUSH.call(this, pjClone(q, { vx, vy, dmg: md, __pj: 1, ...(q.dx != null ? { dx: rot(q.dx, q.dy, k)[0], dy: rot(q.dx, q.dy, k)[1] } : {}) })); PJ_CNT++; } }
       // 연사: 같은 발을 0.1초 간격으로 다시 (플레이어가 움직였으면 따라 옮김), 한 프레임 12발까지
-      if (P.rep > 0 && PJ_N.n <= 12) { const px = P.x, py = P.y, snap = pjClone(q, {}), fr = PJ_N.n <= 2 && P.proj > 0 && DIRS_T !== time && !(P.cls === 'gun' && P.form === 0);
-        for (let k = 1; k <= P.rep; k++) later(.1 * k, () => { if (!P.alive) return; const ox = P.x - px, oy = P.y - py;
+      if (P.rep > 0 && PJ_N.n <= 12) { const px = mk ? 0 : P.x, py = mk ? 0 : P.y, snap = pjClone(q, {}), fr = PJ_N.n <= 2 && P.proj > 0 && DIRS_T !== time && !(P.cls === 'gun' && P.form === 0);
+        for (let k = 1; k <= P.rep; k++) later(.1 * k, () => { if (!P.alive) return; const ox = mk ? 0 : P.x - px, oy = mk ? 0 : P.y - py;
           const c = pjClone(snap, { x: snap.x + ox, y: snap.y + oy, dmg: (snap.dmg || 0) * .75, __pj: 1 }); if (c.ox != null) { c.ox = c.x; c.oy = c.y; }
           if (c.target && !c.target.alive) { const t = nearestMon(c.x, c.y, 8); if (!t) return; c.target = t; }
           const list = [c]; if (fr) for (let j = 1; j <= P.proj; j++) { if (c.vx || c.vy) { const [vx, vy] = rot(c.vx, c.vy, j); list.push(pjClone(c, { vx, vy, dmg: c.dmg * .7 })); } }
@@ -22543,6 +22543,68 @@ function pjPush(...arr) { const r = ARR_PUSH.apply(this, arr); for (const q of a
     if (o && o.dx != null && !o.__pf && pfOk('mg')) for (let k = 1; k <= P.proj; k++) { const [a, b] = rot(o.dx, o.dy, k); MP.call(this, Object.assign({}, o, { dx: a, dy: b, __pf: 1, trail: [], hit: new Set() })); }
     return r; }; }
 
+
+/* ===== 2026-12-18 메카닉 · 아이언봇 · 합체 로봇 투사체에도 발사체 수 · 연사 =====
+   설치 기체·합체 로봇의 유도탄/미사일(MKM2), 아이언봇의 손바닥 탄·날개 배기 레이저·어깨 포탄·클러스터 봄(IB.shots) */
+const MKC = { t: -1, n: 0 };
+function mkCnt() { if (MKC.t !== time) { MKC.t = time; MKC.n = 0; } return ++MKC.n; }
+function mkOther(t, k, x, y) { const c = t && t.alive ? t : nearestMon(x, y, 8); if (!c) return null;
+  const o = monsters.filter(m => m.alive && m !== c && !(m.def && m.def.npc) && dist(m, c) < 6).sort((a, b) => dist(a, c) - dist(b, c)); return o[k - 1] || c; }
+{ const push0 = Array.prototype.push;
+  MKM2.push = function (...arr) { const r = push0.apply(this, arr);
+    try { if (!P || P.cls !== 'mech' || !(P.proj > 0 || P.rep > 0)) return r;
+      for (const q of arr) { if (!q || q.__pj) continue; const n = mkCnt(), snap = Object.assign({}, q, { trail: [] }), src = q.src, sx0 = src ? src.x : 0, sy0 = src ? src.y : 0;
+        if (P.proj > 0 && n <= 4) for (let k = 1; k <= P.proj; k++) { const t = mkOther(q.tg, k, q.x, q.y); if (!t) break;
+          push0.call(MKM2, Object.assign({}, snap, { tg: t, tx: t.x, ty: t.y, trail: [], dmg: (q.dmg || 0) * .7, x: q.x + (rnd() - .5) * .5, y: q.y + (rnd() - .5) * .5, vz: (q.vz || 0) * (.85 + rnd() * .3), __pj: 1 })); }
+        if (P.rep > 0 && n <= 8) for (let k = 1; k <= P.rep; k++) later(.12 * k, () => { if (!P.alive || (src && src.dead)) return; const t = snap.tg && snap.tg.alive ? snap.tg : nearestMon(snap.x, snap.y, 8); if (!t) return;
+          const ox = src ? src.x - sx0 : 0, oy = src ? src.y - sy0 : 0;
+          push0.call(MKM2, Object.assign({}, snap, { x: snap.x + ox, y: snap.y + oy, tg: t, tx: t.x, ty: t.y, t: 0, trail: [], dmg: (snap.dmg || 0) * .75, __pj: 1 })); }); } } catch (_) { }
+    return r; };
+  IB.shots.push = function (...arr) { const r = push0.apply(this, arr);
+    try { if (!P || P.cls !== 'mech' || !(P.proj > 0 || P.rep > 0) || !inSkill()) return r;
+      for (const q of arr) { if (!q || q.__pj) continue; const n = mkCnt(), snap = Object.assign({}, q, { trail: [] }), px = P.x, py = P.y;
+        const fdx = P.fdx || 1, fdy = P.fdy || 0, l = Math.hypot(fdx, fdy) || 1, nx = -fdy / l, ny = fdx / l;
+        const variant = (b, k) => { const sd = (k % 2 ? 1 : -1) * Math.ceil(k / 2);
+          if (b.k === 'laser') { const t = mkOther(b.tg, k, b.x, b.y); return t ? Object.assign({}, b, { tg: t, tx: t.x, ty: t.y, vx: b.vx + nx * sd * 2, vy: b.vy + ny * sd * 2, trail: [] }) : null; }
+          if (b.k === 'bolt') { const [vx, vy] = rot(b.vx, b.vy, k); return Object.assign({}, b, { vx, vy, trail: [] }); }
+          if (b.tx != null) return Object.assign({}, b, { tx: b.tx + nx * sd * 1.3, ty: b.ty + ny * sd * 1.3, trail: [] });   // 포탄 · 클러스터: 떨어지는 자리를 옆으로 벌림
+          return null; };
+        if (P.proj > 0 && n <= 4) for (let k = 1; k <= P.proj; k++) { const v = variant(snap, k); if (v) push0.call(IB.shots, Object.assign(v, { dmg: (snap.dmg || 0) * .7, __pj: 1 })); }
+        if (P.rep > 0 && n <= 8) for (let k = 1; k <= P.rep; k++) later(.11 * k, () => { if (!P.alive) return; const ox = P.x - px, oy = P.y - py;
+          const b = Object.assign({}, snap, { x: snap.x + ox, y: snap.y + oy, t: 0, trail: [], dmg: (snap.dmg || 0) * .75, __pj: 1 });
+          if (b.sx != null) { b.sx += ox; b.sy += oy; }
+          if (b.k === 'laser' && !(b.tg && b.tg.alive)) { const t = nearestMon(b.x, b.y, 8.5); if (!t) return; b.tg = t; b.tx = t.x; b.ty = t.y; }
+          const list = [b]; if (P.proj > 0 && n <= 4) for (let j = 1; j <= P.proj; j++) { const v = variant(b, j); if (v) list.push(Object.assign(v, { dmg: b.dmg * .7 })); }
+          push0.apply(IB.shots, list); if (b.k === 'laser' || b.k === 'bolt') ibHeat(b.x, b.y, b.z || 50, 7, '140,210,255', .08, .5); }); } } catch (_) { }
+    return r; }; }
+
+/* ===== 메테오: 발사체·연사가 붙으면 작은 불덩이들이 전방 하늘에서 다발로 쏟아짐 (없으면 원래의 큰 메테오 그대로) ===== */
+function mgMiniMeteor(x, y, delay, loud) {
+  const FALL = .72, sk = .62;
+  later(delay, () => { if (!P.alive) return;
+    pfx({ x, y, dur: FALL, ground: 1, draw: (c, q) => { const k = q.t / q.dur, X = mgSX(q.x, q.y), Y = mgSY(q.x, q.y); c.globalCompositeOperation = 'source-over';
+      c.fillStyle = `rgba(20,10,5,${.12 + .3 * k * k})`; mgEll(c, X, Y, .3 + .75 * k * k); c.fill();
+      c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y, mgRX(1.5) * (.4 + .8 * k), '255,110,30', .12 + .45 * k * k); c.globalCompositeOperation = 'source-over'; } });
+    pfx({ x, y, dur: FALL, top: (c, q) => { const k = q.t / q.dur, e = k * (.45 + .55 * k), X = mgSX(q.x, q.y), Y = mgSY(q.x, q.y), mx = X - 230 * sk * (1 - e), my = Y - 470 * sk * (1 - e) - 10, R = 22 + 9 * e, A = ANIM.fb_proj;
+      c.globalCompositeOperation = 'lighter'; rgGlow(c, mx, my, R * 4, '255,110,30', .45); rgGlow(c, mx, my, R * 1.7, '255,200,120', .3); c.globalCompositeOperation = 'source-over';
+      if (A) { const fi = Math.floor(q.t * 1000 / A.ms) % A.n, sc = R * 3.3 / A.fw; c.globalAlpha = 1; c.save(); c.translate(mx, my); c.rotate(Math.atan2(470, 230)); c.drawImage(A.img, fi * A.fw, 0, A.fw, A.fh, -A.bx * sc, -A.by * sc, A.fw * sc, A.fh * sc); c.restore(); }
+      else rgGlow(c, mx, my, R, '255,160,60', .9); },
+      upd: q => { const k = q.t / q.dur, e = k * (.45 + .55 * k); if (rnd() < .5) particle({ x: q.x - (1 - e) * 3.2 * sk, y: q.y - (1 - e) * 2 * sk, z: 470 * sk * (1 - e) * .9, vx: -1 + rnd() * 2, vy: -1 + rnd() * 2, vz: 30 + rnd() * 50, grav: 200, life: .45, size: 2.5, color: rnd() < .5 ? '#ffb050' : '#ff7030', glow: true, streak: true }); } });
+    later(FALL, () => { aoe(x, y, 1.6, P.power * 2.6, { color: '#ff9a50', burn: P.power * .35, knock: 1.6, kx: x, ky: y, nofx: true }); for (const m of mgNear(x, y, 1.6)) mgHitFx(m, MGC.fire, true);
+      mgFireBoom(x, y, 1.6); mgCrater(x, y, .8, 3, true); shake(loud ? 7 : 4); if (loud) { sfx('boom'); mgSnd('boom', 1.2); }
+      for (let i = 0; i < 6; i++) { const an = rnd() * TAU, sp = 1.5 + rnd() * 2.5; particle({ x, y, z: 8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * .7, vz: 90 + rnd() * 110, grav: 320, life: .5 + rnd() * .4, size: 2 + rnd() * 2, color: '#5a3a28' }); } }); }); }
+function mgMeteorRain(a) {
+  const per = 2 + (P.proj || 0), waves = 1 + (P.rep || 0);
+  let ux = a.x - P.x, uy = a.y - P.y, l = Math.hypot(ux, uy); if (l < .5) { ux = P.fdx || 1; uy = P.fdy || 0; l = Math.hypot(ux, uy) || 1; } ux /= l; uy /= l;
+  const nx = -uy, ny = ux, cx = l < .5 ? P.x + ux * 4 : a.x, cy = l < .5 ? P.y + uy * 4 : a.y;
+  for (let w = 0; w < waves; w++) for (let j = 0; j < per; j++) { let x, y, tries = 0;
+    do { const al = (w - (waves - 1) / 2) * 1.1 + (rnd() - .5) * 1.4, sd = (j - (per - 1) / 2) * 1.35 + (rnd() - .5) * .5; x = cx + ux * al + nx * sd; y = cy + uy * al + ny * sd; } while (solidAt(x, y) && ++tries < 6);
+    mgMiniMeteor(x, y, .32 + w * .3 + j * .07 + rnd() * .05, j === 0); }
+  later(.32, () => mgSnd('fire', 1.3)); }
+{ const UM = useSkill; useSkill = function (i) {
+    try { const sk = P && P.cls === 'mage' && P.form === 0 && curForm().s[i];
+      if (sk && sk.name === '메테오' && !sk._mrain) { const f0 = sk.fn; sk.fn = function (a, lv) { return (P.proj > 0 || P.rep > 0) ? mgMeteorRain(a, lv) : f0.apply(this, arguments); }; sk._mrain = 1; } } catch (_) { }
+    return UM.apply(this, arguments); }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
