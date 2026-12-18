@@ -22594,7 +22594,7 @@ function mgMiniMeteor(x, y, delay, loud) {
       mgFireBoom(x, y, 1.6); mgCrater(x, y, .8, 3, true); shake(loud ? 7 : 4); if (loud) { sfx('boom'); mgSnd('boom', 1.2); }
       for (let i = 0; i < 6; i++) { const an = rnd() * TAU, sp = 1.5 + rnd() * 2.5; particle({ x, y, z: 8, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp * .7, vz: 90 + rnd() * 110, grav: 320, life: .5 + rnd() * .4, size: 2 + rnd() * 2, color: '#5a3a28' }); } }); }); }
 function mgMeteorRain(a) {
-  const per = 2 + (P.proj || 0), waves = 1 + (P.rep || 0);
+  const per = 1 + (P.proj || 0), waves = 1 + (P.rep || 0);
   let ux = a.x - P.x, uy = a.y - P.y, l = Math.hypot(ux, uy); if (l < .5) { ux = P.fdx || 1; uy = P.fdy || 0; l = Math.hypot(ux, uy) || 1; } ux /= l; uy /= l;
   const nx = -uy, ny = ux, cx = l < .5 ? P.x + ux * 4 : a.x, cy = l < .5 ? P.y + uy * 4 : a.y;
   for (let w = 0; w < waves; w++) for (let j = 0; j < per; j++) { let x, y, tries = 0;
