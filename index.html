@@ -22430,8 +22430,15 @@ setInterval(() => { try { if (!A8_MOB()) return; for (let i = A8_Q.length - 1; i
    ① 세트 효과로 '주력 스킬'이 기본 공격처럼 나갈 때 총알만 나가고 동작이 없던 것 → 그 스킬 동작도 함께 재생
    ② 데스 플립: 돌기 전에 앞쪽 적들에게 연사 → 공중에서 도는 동안 사방으로 난사
    ③ 회피 사격 · 연막 돌진: 총알을 더 촘촘하고 여러 방향으로 */
+// 몸이 도는 동안 총구는 그림을 따라 사방(때로는 하늘·땅)을 향해서 총알이 엉뚱한 쪽으로 나가거나 땅에 박혔다 →
+// 총구 위치에서 나가되, 방향은 주변 적들을 번갈아 겨눔 (적이 없을 때만 총구 방향)
+let RG_SPR_I = 0;
 function rgSpray(act, fr, side, mult, spreads) { const e = rgMe(), M = rgMuz(e, act, fr, side); if (!M) return;
-  rgFire(e, act, fr, side, mult, {}); for (const an of spreads) { const [dx, dy] = RGR.rot(M.gx, M.gy, an); rgShot(M.x, M.y, dx, dy, mult, { z: M.z }); } }
+  const foes = monsters.filter(m => m.alive && !m.ally && dxy(P.x, P.y, m.x, m.y) < 7.5).sort((a, b) => dxy(P.x, P.y, a.x, a.y) - dxy(P.x, P.y, b.x, b.y)).slice(0, 6);
+  const T = foes.length ? foes[(RG_SPR_I++) % foes.length] : null; let ax = M.gx, ay = M.gy;
+  if (T) { const dx = T.x - M.x, dy = T.y - M.y, l = Math.hypot(dx, dy) || 1; ax = dx / l; ay = dy / l; } else if (M.h < .4) { ax = P.fdx; ay = P.fdy; }
+  if (M.h >= .4) rgFire(e, act, fr, side, mult, T ? { tgt: T } : {}); else { rgShot(M.x, M.y, ax, ay, mult, { z: M.z }); sfx('shoot'); }
+  for (const an of spreads) { const [dx, dy] = RGR.rot(ax, ay, an); rgShot(M.x, M.y, dx, dy, mult, { z: M.z }); } }
 function rgRing(n, mult, z, off = 0) { for (let i = 0; i < n; i++) { const an = off + i / n * TAU; rgShot(P.x, P.y, Math.cos(an), Math.sin(an), mult, { z }); } }
 function rgUpgrade(name) {
   if (name === '회피 사격') rgPlan('dodge', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(f => [f, () => rgSpray('dodge', f, f % 2 ? 'L' : 'R', .3, [-.32, .32])]));
