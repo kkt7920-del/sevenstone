@@ -22606,6 +22606,23 @@ function mgMeteorRain(a) {
       if (sk && sk.name === '메테오' && !sk._mrain) { const f0 = sk.fn; sk.fn = function (a, lv) { return (P.proj > 0 || P.rep > 0) ? mgMeteorRain(a, lv) : f0.apply(this, arguments); }; sk._mrain = 1; } } catch (_) { }
     return UM.apply(this, arguments); }; }
 
+/* ===== 2026-12-18 접두사: 스킬 재사용 대기 감소 (cdr) — 마법(파랑) 등급부터, 무기·머리·목걸이·귀걸이·반지 ===== */
+setTimeout(() => {
+  Object.assign(PFX, { cdr: { n: ['기민한', '쉼없는', '노련한', '숙련자의', '시간술사의'], v: [.02, .03, .05, .07], pk: 'cdr', pv: [.08, .12] } });
+  for (const n of PFX.cdr.n) ALL_PFX.add(n);
+  for (const sl of ['weapon', 'head', 'neck', 'ear', 'ring']) if (PFX_POOL[sl] && !PFX_POOL[sl].includes('cdr')) PFX_POOL[sl].push('cdr');
+  { const rp = rollPrefixes; rollPrefixes = function (slot, ilvl, rar) { const pool = PFX_POOL[slot] || PFX_POOL.trinket, keep = pool.slice();
+      if (rar < 1) for (let q = pool.length - 1; q >= 0; q--) if (pool[q] === 'cdr') pool.splice(q, 1);
+      try { return rp.apply(this, arguments); } finally { pool.length = 0; pool.push(...keep); } }; }
+}, 0);
+
+/* ===== 아이언봇: 날개를 펼치는 동작(shout)의 정점에서 발사되게 — 윙 레이저 · 클러스터 봄은 0.3초 뒤에 나감 ===== */
+{ const UI = useSkill; useSkill = function (i) {
+    try { const sk = P && P.cls === 'mech' && P.form === 1 && curForm().s[i];
+      if (sk && (sk.name === '윙 레이저' || sk.name === '클러스터 봄') && !sk._ibSync) { const f0 = sk.fn;
+        sk.fn = function (a, lv) { const self = this; later(.3, () => { if (P.alive) f0.call(self, a, lv); }); }; sk._ibSync = 1; } } catch (_) { }
+    return UI.apply(this, arguments); }; }
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
