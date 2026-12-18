@@ -10441,7 +10441,7 @@ setInterval(() => { try { if (P && MGR.on()) a8Want(MGK); } catch (_) { } }, 700
 const DR = { on: () => !!P && P.cls === 'mage' && P.form === 1, tog: i => !!(P && P.cls === 'mage' && P.form === 1 && P.tog && P.tog['1:' + i] && skLv(1, i)), sum: [] };
 const DRC = { claw: '255,236,190', earth: '196,150,92', leaf: '120,220,110', spirit: '150,255,170', red: '255,70,40', gold: '255,210,90', stone: '190,186,176', wood: '150,104,60' };
 const drS = (x, y) => [isoX(x, y), isoY(x, y)];
-function drHit(m, mult, o = {}) { if (!m || !m.alive) return 0; const r = dmgMonster(m, P.power * mult, Object.assign({ color: '#ffe6b0', nofx: true }, o)); try { drFx(o.fxk || 'sw_impact', m.x + (rnd() - .5) * .25, m.y + (rnd() - .5) * .25, { z: m.def.h * .5, size: 60 + mult * 22, rot: rnd() * TAU, cap: 10 }); if (o.bleed || DR.tog(DR_IDX.bleed) && rnd() < .3) drBlood(m, .6); } catch (_) { } applyO(m, Object.assign({ kx: o.kx ?? P.x, ky: o.ky ?? P.y }, o)); if (o.bleed && m.alive) { applyO(m, { burn: P.power * o.bleed }); } return r; }
+function drHit(m, mult, o = {}) { if (!m || !m.alive) return 0; const r = dmgMonster(m, P.power * mult, Object.assign({ color: '#ffe6b0', nofx: true }, o)); if (m.flash > .06) m.flash = .06; try { drFx(o.fxk === 'gn_impact' || !o.fxk ? 'rk_fist' : o.fxk, m.x + (rnd() - .5) * .25, m.y + (rnd() - .5) * .25, { z: m.def.h * .5, size: 44 + mult * 16, alpha: .85, rot: rnd() * TAU, cap: 10 }); if (o.bleed || DR.tog(DR_IDX.bleed) && rnd() < .3) drBlood(m, .6); } catch (_) { } applyO(m, Object.assign({ kx: o.kx ?? P.x, ky: o.ky ?? P.y }, o)); if (o.bleed && m.alive) { applyO(m, { burn: P.power * o.bleed }); } return r; }
 function drNear(x, y, r, skip) { return monsters.filter(m => m.alive && !(skip && skip.has(m)) && dxy(x, y, m.x, m.y) < r + m.def.r * .5).sort((p, q) => dxy(x, y, p.x, p.y) - dxy(x, y, q.x, q.y)); }
 function drDust(x, y, n, col = '120,100,80', sp = 1) { for (let i = 0; i < n; i++) { const an = rnd() * TAU, s = (.3 + rnd() * 1.2) * sp; mgPuff({ x: x + Math.cos(an) * .2, y: y + Math.sin(an) * .2, z: 4 + rnd() * 8, vx: Math.cos(an) * s, vy: Math.sin(an) * s * .7, vz: 10 + rnd() * 30, life: .7 + rnd() * .6, size: 9 + rnd() * 10, col, a: .3 }); } }
 function drRocks(x, y, n, sp = 3, up = 140, col = '#8a7a66') { for (let i = 0; i < n; i++) { const an = rnd() * TAU, s = .6 + rnd() * sp; particle({ x, y, z: 6, vx: Math.cos(an) * s, vy: Math.sin(an) * s * .7, vz: 60 + rnd() * up, grav: 420, life: .5 + rnd() * .4, size: 2.5 + rnd() * 3, color: rnd() < .5 ? col : '#5e5244' }); } }
@@ -10463,7 +10463,7 @@ function drFx(key, x, y, o) { try { fx(key, x, y, Object.assign({ quiet: true, s
 function drMark(x, y, sc = .35, dur = 6) { try { sgCrater(x, y, sc, dur); } catch (_) { } }
 function drImpact(x, y, pow = 1, o = {}) {   // pow 1 light · 2 heavy · 3 crushing
   const s = 70 + pow * 45;
-  drFx(o.key || 'gn_impact', x, y, { z: o.z ?? 18, size: s * 1.15, cap: 8 });
+  drFx(o.key || 'rk_fist', x, y, { z: o.z ?? 18, size: s * 1.15, cap: 8 });
   if (pow >= 1.5) drFx('iq_burst', x, y, { z: 4, size: s * 1.5, cap: 8, alpha: .9 });
   if (pow >= 2) drFx('iq_impact', x, y, { z: 0, size: s * 2.1, cap: 6 });
   if (pow >= 2.5) drFx('fx63_3', x, y, { z: 0, size: s * 1.9, cap: 4 });
@@ -10490,6 +10490,7 @@ function drMoveTick(dt) {
   if (k === 'pin') return drPinTick(M, dt);
   if (k === 'charge') return drChargeTick(M, dt);
   if (k === 'hug') return drHugTick(M, dt);
+  if (k === 'griz') return drGrizTick(M, dt);
   if (k === 'maul') return drMaulTick(M, dt);
   if (k === 'exec') return drExecTick(M, dt);
   if (k === 'toss') return drTossTick(M, dt);
@@ -10507,26 +10508,27 @@ function drClawMarks(x, y, ang, rgb = DRC.claw, sz = 1, life = .7, z = 34) {   /
 function drSwipe(a, lv) {
   later(.26, () => { if (!P.alive) return; const ang = Math.atan2(P.fdy, P.fdx), hit = new Set();
     for (const m of monsters) if (m.alive) { const d = dist(P, m); if (d < 1.9 + m.def.r * .5 && (d < .9 || Math.abs(angDiff(Math.atan2(m.y - P.y, m.x - P.x), ang)) < .9)) hit.add(m); }
-    for (const m of hit) { drHit(m, 2.8, { stun: .6, knock: 2.5, fxk: 'gn_impact' }); drBlood(m, 1);
+    for (const m of hit) { drHit(m, 2.8, { knock: 2.5, fxk: 'gn_impact' }); m.flash = Math.min(m.flash || 0, .05); drBlood(m, 1); if (rnd() < DR_SWIPE_STUN) drDaze(m, 1.4);
       for (const o of drNear(m.x, m.y, 1.5, hit)) drHit(o, 1.2, { kx: m.x, ky: m.y, knock: 2 });
       drShock(m.x, m.y, 1.5, DRC.claw, .35, 4); }
     drClawFx(P.x + P.fdx * 1.1, P.y + P.fdy * 1.1, 40, P.fdx, P.fdy, 1.25); drClawMarks(P.x + P.fdx * 1.05, P.y + P.fdy * 1.05, ang, DRC.claw, 1.15, 1.1);
     if (hit.size) { const m0 = [...hit][0]; drImpact(m0.x, m0.y, 1.6); } else shake(3); sfx('hit'); });
 }
-// 렌드: a fast low slide straight ahead and back again, raking as it goes; what it catches is dragged along
-function drRend(a, lv) { P.drMove = { kind: 'rend', t: 0, D: 1.3, passes: 3, len: 3.4, dx: a.dx, dy: a.dy, x0: P.x, y0: P.y, seg: -1, tick: 0, drag: new Set() }; P.swing = .2; P.actT = 0; }
+// 렌드 (2026-12-18): 앞으로 한 걸음씩 파고들며 왼발·오른발 번갈아 할퀴기 4번
+function drRend(a, lv) { P.drMove = { kind: 'rend', t: 0, D: 1.5, n: 4, gap: .34, len: 1.15, dx: a.dx, dy: a.dy, k: -1, hitK: -1 }; setFace(a.dx, a.dy); }
 function drRendTick(M, dt) {
-  const f = Math.min(1, M.t / M.D) * M.passes, seg = Math.min(M.passes - 1, Math.floor(f)), fr = f - seg, out = seg % 2 === 0, s = (out ? fr : 1 - fr) * M.len;
-  const dir = out ? 1 : -1; setFace(M.dx * dir, M.dy * dir); P.walk += dt * 1.6;
-  const tx = M.x0 + M.dx * s, ty = M.y0 + M.dy * s; if (!drStep(tx, ty)) { M.len = Math.max(.6, dxy(M.x0, M.y0, P.x, P.y)); }
-  if (seg !== M.seg) { M.seg = seg; P.swing = .2; P.actT = 0; for (const m of drNear(P.x + P.fdx * .8, P.y + P.fdy * .8, 1.5)) drHit(m, 1.3, { bleed: .15 }); drClawFx(P.x + P.fdx * .9, P.y + P.fdy * .9, 34, P.fdx, P.fdy, 1, seg % 2 ? 'tm_claw' : 'fx63_24'); stopFrame(.04); shake(4); sfx('dash'); }
-  for (const m of monsters) if (m.alive && !m.def.boss && dist(P, m) < 1.05 + m.def.r * .5) M.drag.add(m);
-  for (const m of M.drag) if (m.alive) { const hx = P.x + P.fdx * .75, hy = P.y + P.fdy * .75; if (canStand(hx, hy, m)) { m.x += (hx - m.x) * Math.min(1, dt * 14); m.y += (hy - m.y) * Math.min(1, dt * 14); } m.stun = Math.max(m.stun || 0, .25); }
-  M.tick -= dt; if (M.tick <= 0) { M.tick = .16; for (const m of M.drag) if (m.alive) { drHit(m, .45, { bleed: .12 }); drBlood(m, .4); } }
-  if (rnd() < .6) particle({ x: P.x - P.fdx * .3, y: P.y - P.fdy * .3, z: 4, vx: -P.fdx * 2, vy: -P.fdy * 2, vz: 20, grav: 120, life: .35, size: 4, color: '#a08a6a' });
-  M.dust = (M.dust || 0) - dt; if (M.dust <= 0) { M.dust = .09; M.cl = !M.cl; drDust(P.x, P.y, 3, '130,110,85', .7);   // 2026-12-16 사슬 그림 대신: 미끄러지는 자리엔 흙먼지, 앞쪽엔 번갈아 긋는 발톱 자국
-    if (M.cl) { const r = drRot(P.fdx, P.fdy) + (M.side = -(M.side || 1)) * .6; drFx('tm_claw', P.x + P.fdx * .8, P.y + P.fdy * .8, { z: 34, size: 74, rot: r, flip: M.side < 0, alpha: .8, cap: 6 }); } else drFx('fx_dust', P.x - P.fdx * .3, P.y - P.fdy * .3, { z: 2, size: 70, alpha: .55, cap: 6 }); }
-  if (M.t >= M.D) { for (const m of M.drag) if (m.alive) applyO(m, { knock: 3, kx: P.x, ky: P.y }); drEnd(); }
+  P.walk = 0; const k = Math.min(M.n - 1, Math.floor(M.t / M.gap)), e = M.t - k * M.gap;
+  if (k !== M.k) { M.k = k; setFace(M.dx, M.dy); drMo('atk'); P.skT = .1; sfx('dash'); }   // atk/atk2 alternate: one paw, then the other
+  if (e < .16) { const st = M.len * dt / .16, tx = P.x + M.dx * st, ty = P.y + M.dy * st;   // lunge forward into each swipe
+    drStep(tx, ty);   // a movement skill: it ploughs on through
+    if (rnd() < .7) particle({ x: P.x - P.fdx * .3, y: P.y - P.fdy * .3, z: 4, vx: -P.fdx * 2, vy: -P.fdy * 2, vz: 20, grav: 120, life: .35, size: 4, color: '#a08a6a' }); }
+  if (k !== M.hitK && e >= .1) { M.hitK = k; const side = k % 2 ? 1 : -1, ang = Math.atan2(M.dy, M.dx), cx = P.x + M.dx * .9, cy = P.y + M.dy * .9;
+    const hit = monsters.filter(m => m.alive && dxy(P.x, P.y, m.x, m.y) < 1.9 + m.def.r * .5 && (dxy(P.x, P.y, m.x, m.y) < .8 || Math.abs(angDiff(Math.atan2(m.y - P.y, m.x - P.x), ang)) < 1.1));
+    for (const m of hit) { drHit(m, 1.3, { bleed: .2, knock: k === M.n - 1 ? 2.6 : .6, kx: P.x, ky: P.y }); drBlood(m, .7); }
+    const r = drRot(M.dx, M.dy) + side * .55; drFx('tm_claw', cx, cy, { z: 34, size: 84, rot: r, flip: side < 0, alpha: .9, cap: 8 });
+    later(.05, () => drFx('fx63_24', cx, cy, { z: 30, size: 66, rot: r + side * .2, flip: side < 0, alpha: .5, cap: 8 }));
+    drDust(P.x, P.y, 3, '130,110,85', .7); stopFrame(hit.length ? .05 : .02); shake(hit.length ? 4 : 2); if (hit.length) sfx('hit'); }
+  if (M.t >= M.D) drEnd();
   return true;
 }
 // 그리즐리 클로: spectral copies of the bear spring up round the target and rake it in turn, fast
@@ -10537,31 +10539,77 @@ function drGhost(x, y, tx, ty, delay, dur = .34, rgb = '255,220,150') {
     const s0 = CUR_SKT, a0 = CUR_SKA; try { CUR_SKA = 'atk'; CUR_SKT = Math.min(.68, k * .7); drawPlayerAt(c, 'mage', 1, X, Y, sdx < 0, 0, time, 0, 0, 99, sdx, sdy); } catch (_) { } finally { CUR_SKT = s0; CUR_SKA = a0; } c.filter = 'none';
     c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y - 40, 46, q.rgb, .25 * (1 - k)); } });
 }
-function drGrizzly(a, lv) {
-  const T = (P.target && P.target.alive && dist(P, P.target) < 5 ? P.target : drNear(P.x, P.y, 4)[0]); const cx = T ? T.x : a.x, cy = T ? T.y : a.y;
-  const N = 7; later(N * .1 - .1, () => drMo('atk'));
-  for (let i = 0; i < N; i++) { const an = i / N * TAU + rnd() * .4, gx = cx + Math.cos(an) * 1.4, gy = cy + Math.sin(an) * 1.4, dl = i * .1;
-    drGhost(gx, gy, cx, cy, dl);
-    later(dl + .12, () => { const ts = drNear(cx, cy, 1.4); for (const m of ts.slice(0, 3)) drHit(m, .9, { color: '#ffe0a0', fxk: 'fx63_33' }); drClawFx(cx, cy, 30, cx - gx, cy - gy, .8, i % 2 ? 'tm_claw' : 'fx63_24'); stopFrame(.03); drShake(3, .12); }); }
-  later(N * .1 + .15, () => { setFace(cx - P.x, cy - P.y); for (const m of drNear(cx, cy, 1.8)) { drHit(m, 1.5, { knock: 3, kx: cx, ky: cy }); drBlood(m, 1); } drClawFx(cx, cy, 36, cx - P.x, cy - P.y, 1.5); drFx('fx63_2', cx, cy, { z: 10, size: 200 }); drImpact(cx, cy, 2.2); });
+function drGrizzly(a, lv) {   // 2026-12-18: 대상 앞까지 돌진 → 제자리에서 할퀴기를 연달아 빠르게, 휘두를 때마다 그 자리에 잔상이 남음
+  const T = (P.target && P.target.alive && dist(P, P.target) < 6 ? P.target : drNear(P.x + P.fdx * 2, P.y + P.fdy * 2, 3)[0] || drNear(P.x, P.y, 5)[0]);
+  let cx = T ? T.x : a.x, cy = T ? T.y : a.y; const d0 = dxy(P.x, P.y, cx, cy), ux = d0 > .01 ? (cx - P.x) / d0 : P.fdx, uy = d0 > .01 ? (cy - P.y) / d0 : P.fdy, dd = Math.min(d0, 5.5);
+  setFace(ux, uy); P.drMove = { kind: 'griz', t: 0, T, cx, cy, ux, uy, ex: P.x + ux * Math.max(0, dd - .85), ey: P.y + uy * Math.max(0, dd - .85), t1: -1, n: 8, gap: .085, k: -1 };
+  if (dd > 1) { drMo('atk'); P.skT = .05; sfx('dash'); }
 }
-// 베어 허그: grab, squeeze, and drive it into the ground; the shock knocks out everything round
-function drHug(a, lv) {
-  const T = drNear(P.x + P.fdx * .8, P.y + P.fdy * .8, 1.4).find(m => !m.def.boss) || drNear(P.x, P.y, 1.6)[0];
-  P.drMove = { kind: 'hug', t: 0, D: 1.05, m: T, sq: 0, done: 0 }; drMo('bearroar'); later(.45, () => drMo('bearslam')); if (T) setFace(T.x - P.x, T.y - P.y);
+function drAfter(x, y, act, t0, side, rgb = '255,214,150') {   // one swipe left behind where it was made
+  const sdx = P.fdx - P.fdy, sdy = (P.fdx + P.fdy) * .5, ox = -P.fdy * side * .22 - P.fdx * .08, oy = P.fdx * side * .22 - P.fdy * .08;
+  pfx({ x: x + ox, y: y + oy, dur: .3, top: (c, q) => { const k = q.t / q.dur, [X, Y] = drS(q.x, q.y);
+    c.save(); c.globalAlpha = .55 * (1 - k); c.filter = 'sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.45)';
+    const s0 = CUR_SKT, a0 = CUR_SKA; try { CUR_SKA = act; CUR_SKT = t0 + q.t * 3.5; drawPlayerAt(c, 'mage', 1, X, Y, sdx < 0, 0, time, 0, 0, 99, sdx, sdy); } catch (_) { } finally { CUR_SKT = s0; CUR_SKA = a0; }
+    c.filter = 'none'; c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y - 40, 40, rgb, .18 * (1 - k)); c.restore(); } });
 }
-function drHugTick(M, dt) {
-  P.walk = 0; const T = M.m && M.m.alive ? M.m : null;
-  if (T && M.t < .7) { if (!T.def.boss) { const hx = P.x + P.fdx * .55, hy = P.y + P.fdy * .55; T.x += (hx - T.x) * Math.min(1, dt * 18); T.y += (hy - T.y) * Math.min(1, dt * 18); } T.stun = Math.max(T.stun || 0, .3);
-    M.sq -= dt; if (M.sq <= 0) { M.sq = .22; drHit(T, .6, { color: '#ffc890', fxk: 'fx63_33' }); stopFrame(.04); drShake(3, .1); } }
-  if (!M.done && M.t >= .75) { M.done = 1; const x = T ? T.x : P.x + P.fdx * .7, y = T ? T.y : P.y + P.fdy * .7;
-    if (T) drHit(T, 3.2, { stun: 1.6 });
-    for (const m of drNear(x, y, 3.2)) { if (m !== T) drHit(m, .8, { stun: 1.5, knock: 3.5, kx: x, ky: y }); else applyO(m, { stun: 1.6 }); }
-    drShock(x, y, 3.4, DRC.gold, .7, 9); drShock(x, y, 2.4, '255,255,230', .45, 5); drCrack(x, y, 1.6, 2.5); drDust(x, y, 16, '130,110,85', 1.6);
-    drFx('fx63_16', x, y, { z: 30, size: 230 }); drFx('fx_dust', x, y, { z: 6, size: 300 }); drImpact(x, y, 3); drMark(x, y, .5, 8); }
-  if (M.t >= M.D) drEnd();
+function drGrizTick(M, dt) {
+  P.walk = 0; const T = M.T && M.T.alive ? M.T : null; if (T) { M.cx = T.x; M.cy = T.y; }
+  if (M.t1 < 0) {   // the rush in
+    const r = dxy(P.x, P.y, M.ex, M.ey), st = Math.min(r, 22 * dt);
+    if (r < .08 || M.t > .32 || !drStep(P.x + (M.ex - P.x) / Math.max(r, .001) * st, P.y + (M.ey - P.y) / Math.max(r, .001) * st)) { M.t1 = M.t; }
+    else { drDust(P.x, P.y, 1, '130,110,85', .7); if ((M.tr = (M.tr || 0) - dt) <= 0) { M.tr = .04; drAfter(P.x, P.y, P.skA || 'atk', P.skT || 0, 0, '255,230,190'); } }
+    return true; }
+  const e = M.t - M.t1, k = Math.floor(e / M.gap);
+  if (k < M.n && k !== M.k) { M.k = k; setFace(M.cx - P.x, M.cy - P.y); drMo('atk'); P.skT = .12;
+    const side = k % 2 ? 1 : -1, fin = k === M.n - 1;
+    later(.02, () => { if (P.drMove === M) drAfter(P.x, P.y, P.skA, P.skT, side); });
+    const ts = drNear(M.cx, M.cy, 1.4).slice(0, 3); for (const m of ts) { drHit(m, fin ? 1.5 : .9, fin ? { knock: 3, kx: P.x, ky: P.y } : { color: '#ffe0a0', fxk: 'fx63_33' }); if (fin) drBlood(m, 1); }
+    const r = drRot(M.cx - P.x, M.cy - P.y) + side * .6; drFx('tm_claw', M.cx, M.cy, { z: 34, size: fin ? 110 : 80, rot: r, flip: side < 0, alpha: .9, cap: 10 });
+    if (fin) { drFx('fx63_2', M.cx, M.cy, { z: 10, size: 200 }); drImpact(M.cx, M.cy, 2.2); shake(7); } else { stopFrame(.025); drShake(2, .08); }
+    sfx(ts.length ? 'hit' : 'dash'); }
+  if (e >= M.n * M.gap + .32) drEnd();
   return true;
 }
+// 그리즐리 클로: 할퀴기를 아주 빠르게
+{ const PRG = prSkRate; prSkRate = function () { if (P && P.cls === 'mage' && P.form === 1 && P.drMove && P.drMove.kind === 'griz') return 4; return PRG.apply(this, arguments); }; }
+// 베어 허그 (2026-12-18): 멀리 있는 적도 낚아채 끌어와 붙잡고, 뛰어올라 근처 적 무리 위로 내리꽂음 → 충격파와 범위 피해
+function drHug(a, lv) {
+  const fr = drNear(P.x + P.fdx * 2, P.y + P.fdy * 2, 3).find(m => !m.def.boss), T = fr || drNear(P.x, P.y, 6).find(m => !m.def.boss) || null;
+  if (T) setFace(T.x - P.x, T.y - P.y);
+  P.drMove = { kind: 'hug', t: 0, D: 1.35, m: T, sq: [.2, .42, .62], done: 0, J0: .3, J1: .88, H: 62 }; drMo('bearroar'); P.skT = .25;
+  if (T && dist(P, T) > 1.2) { sfx('dash'); drClawFx(T.x, T.y, 30, P.x - T.x, P.y - T.y, 1, 'tm_claw'); }
+  later(.54, () => { if (P.drMove && P.drMove.kind === 'hug') drMo('bearslam'); });
+}
+function drHugLand(M) {   // where to come down: on the thickest knot of other monsters nearby, else just ahead
+  const others = monsters.filter(m => m.alive && m !== M.m && dist(P, m) < 5.5); let best = null, bn = 0;
+  for (const o of others) { const n = others.filter(q => dxy(o.x, o.y, q.x, q.y) < 1.8).length; if (n > bn || (n === bn && best && dist(P, o) < dist(P, best))) { bn = n; best = o; } }
+  if (best) { let sx = 0, sy = 0, c = 0; for (const q of others) if (dxy(best.x, best.y, q.x, q.y) < 1.8) { sx += q.x; sy += q.y; c++; } return [sx / c, sy / c]; }
+  return [P.x + P.fdx * 1.2, P.y + P.fdy * 1.2];
+}
+function drHugTick(M, dt) {
+  P.walk = 0; const T = M.m && M.m.alive ? M.m : null, hx = P.x + P.fdx * .5, hy = P.y + P.fdy * .5;
+  if (T && M.t < M.J0) { const d = dxy(T.x, T.y, hx, hy); if (d > .05) { const st = Math.min(d, Math.max(dt * 18 * d, 20 * dt)); T.x += (hx - T.x) / d * st; T.y += (hy - T.y) / d * st; } T.stun = Math.max(T.stun || 0, .4); T.drLift = 12;   // 낚아채서 끌어옴
+    if (d > .4 && rnd() < .7) drDust(T.x, T.y, 1, '130,110,85', .6); }
+  if (M.t >= M.J0 && !M.L) { const L = drHugLand(M), d = dxy(P.x, P.y, L[0], L[1]), ux = d > .01 ? (L[0] - P.x) / d : P.fdx, uy = d > .01 ? (L[1] - P.y) / d : P.fdy;
+    M.L = L; M.sx = P.x; M.sy = P.y; M.ex = L[0] - ux * .55; M.ey = L[1] - uy * .55; if (d > .2) setFace(ux, uy);
+    drDust(P.x, P.y, 8, '130,110,85', 1); drFx('fx_dust', P.x, P.y, { z: 4, size: 140, alpha: .6 }); sfx('dash'); }
+  let z = 0;
+  if (M.L && M.t < M.J1) { const f = (M.t - M.J0) / (M.J1 - M.J0), e = f < .5 ? f * 1.1 : .55 + (f - .5) * .9; z = Math.sin(f * Math.PI) * M.H * (f < .5 ? 1 : 1 - (f - .5) * .3);
+    const tx = M.sx + (M.ex - M.sx) * e, ty = M.sy + (M.ey - M.sy) * e; if (!drStep(tx, ty)) { M.ex = P.x; M.ey = P.y; } }
+  P.z = M.t < M.J1 ? z : 0;
+  if (T && M.L && M.t < M.J1) { const fx = P.x + P.fdx * .5, fy = P.y + P.fdy * .5; T.x += (fx - T.x) * Math.min(1, dt * 22); T.y += (fy - T.y) * Math.min(1, dt * 22); T.stun = Math.max(T.stun || 0, .4); T.drLift = P.z + 34; }
+  while (M.sq.length && M.t >= M.sq[0]) { M.sq.shift(); if (T) { drHit(T, .6, { color: '#ffc890', fxk: 'fx63_33' }); drShake(2, .08); } }
+  if (!M.done && M.t >= M.J1) { M.done = 1; P.z = 0; if (T) T.drLift = 0;
+    const x = T ? T.x : P.x + P.fdx * .6, y = T ? T.y : P.y + P.fdy * .6;
+    if (T) { drHit(T, 3.2, { stun: 1.6 }); drBlood(T, 1.2); }
+    for (const m of drNear(x, y, 3.2)) { if (m !== T) drHit(m, .8, { stun: 1.5, knock: 3.5, kx: x, ky: y }); }
+    drShock(x, y, 3.4, DRC.gold, .7, 9); later(.08, () => drShock(x, y, 2.4, '255,255,230', .45, 5)); drCrack(x, y, 1.6, 2.5); drDust(x, y, 16, '130,110,85', 1.6);
+    drFx('fx63_16', x, y, { z: 30, size: 230 }); drFx('fx_dust', x, y, { z: 6, size: 300 }); drImpact(x, y, 3); drMark(x, y, .5, 8); stopFrame(.09); shake(10); }
+  if (M.t >= M.D) { if (T) T.drLift = 0; drEnd(); }
+  return true;
+}
+// 들어 올린 적: 그림만 위로 (베어 허그)
+{ const DMS = drawMonSprite; drawMonSprite = function (c, m, x, y) { if (m && m.drLift) { if (!(P && P.drMove && P.drMove.kind === 'hug' && P.drMove.m === m)) m.drLift = 0; else { const a = [...arguments]; a[3] = y - m.drLift; return DMS.apply(this, a); } } return DMS.apply(this, arguments); }; }
 function drCrack(x, y, r, life = 1.4) {   // cracks run out from the impact over the ground
   const rays = [...Array(9)].map((_, i) => ({ an: i / 9 * TAU + rnd() * .5, L: r * (.6 + rnd() * .6), bend: (rnd() - .5) * .6 }));
   pfx({ x, y, dur: life, ground: 1, draw: (c, q) => { const k = q.t / q.dur, [X, Y] = drS(q.x, q.y), g = Math.min(1, q.t / .15), al = k < .6 ? 1 : 1 - (k - .6) / .4;
@@ -11127,10 +11175,10 @@ function druidRework2() {
   const cp = n => Object.assign({}, by[n] || {});
   const D = [
     // 발톱
-    { name: '앞발 후려치기', g: '掌', mp: 10, cd: 4, desc: '거대한 앞발로 후려쳐 280% 피해와 0.6초 기절. 발톱 자국 세 줄이 허공에 잔상으로 남고, 맞은 적 주변 1.5칸에 120% 스플래시 피해', fn: drSwipe, ic: '앞발 후려치기' },
-    { name: '렌드', g: '裂', mp: 12, cd: 6, desc: '앞쪽 3.4칸을 빠르게 미끄러지듯 오가며 세 번 벰(각 130%). 미끄러지는 동안 닿은 적은 곰에 끌려다니며 0.16초마다 45% 피해와 출혈', fn: drRend, ic: '렌드' },
-    { name: '그리즐리 클로', g: '爪', mp: 22, cd: 10, desc: '곰의 잔상 일곱이 적 주위에 나타나 번갈아 빠르게 벰(잔상마다 90%), 마지막에 본체가 150%로 내려침', fn: drGrizzly, ic: '그리즐리 클로' },
-    { name: '베어 허그', g: '抱', mp: 18, cd: 9, desc: '앞의 적을 붙잡아 조이다가(60% × 3) 땅에 내리꽂아 320% 피해. 큰 충격파가 퍼져 주변 3.2칸의 적에게 80% 피해와 1.5초 기절', fn: drHug, ic: '광란의 발톱' },
+    { name: '앞발 후려치기', g: '掌', mp: 10, cd: 4, desc: '거대한 앞발로 후려쳐 280% 피해, 35% 확률로 1.4초 기절(기절한 적은 계속 공격받음). 발톱 자국 세 줄이 허공에 잔상으로 남고, 맞은 적 주변 1.5칸에 120% 스플래시 피해', fn: drSwipe, ic: '앞발 후려치기' },
+    { name: '렌드', g: '裂', mp: 12, cd: 6, desc: '앞으로 4.6칸을 파고들며 양 앞발로 번갈아 4번 할퀴어 각 130% 피해와 출혈. 마지막 일격은 적을 밀쳐냄', fn: drRend, ic: '렌드' },
+    { name: '그리즐리 클로', g: '爪', mp: 22, cd: 10, desc: '적 앞까지 순식간에 돌진해 제자리에서 양 앞발로 할퀴기를 눈에 안 보일 만큼 빠르게 7번(각 90%), 마지막 일격 150%. 휘두를 때마다 그 자리에 잔상이 남음', fn: drGrizzly, ic: '그리즐리 클로' },
+    { name: '베어 허그', g: '抱', mp: 18, cd: 9, desc: '6칸 안의 적을 낚아채 끌어와 붙잡고(60% × 3), 뛰어올라 근처 적 무리 위로 내리꽂아 320% 피해. 충격파가 퍼져 주변 3.2칸의 적에게 80% 범위 피해와 1.5초 기절', fn: drHug, ic: '광란의 발톱' },
     // 대지
     { name: '베어 리프', g: '躍', mp: 12, cd: 5, rng: 6, desc: '몸을 공처럼 말아 가까운 적에게 세 번 튕겨 날아가 착지마다 반경 1.5칸에 160% 피해(마지막 220%)와 밀쳐내기', fn: drLeapBall, ic: '베어 리프' },
     { name: '그리즐리 볼', g: '球', mp: 20, cd: 12, desc: '공처럼 몸을 만 채 3초 동안 이리저리 튕겨 다님. 부딪힌 적마다 90% 피해와 밀쳐내기, 튕길수록 빨라지고 다음 적에게 날아감. 끝에 크게 튕겨 내려앉으며 반경 2.6칸 220% 충격파와 기절', fn: drPinball, ic: '페럴 스핀' },
@@ -11218,6 +11266,25 @@ function druidRework2() {
       if (P.tog) for (const k in P.tog) if (k.startsWith('1:')) delete P.tog[k];
       setTimeout(() => toast('드루이드 스킬이 발톱·대지·자연·잔인·토글·버프 24개로 바뀌어 드루이드 스킬 포인트를 모두 돌려받았어요', 'gold'), 2200); }
     P.dr2 = 2; return r; };
+}
+// 렌드: 할퀴기 동작을 빠르게 (한 번 휘두르는 데 약 0.34초)
+{ const PRR = prSkRate; prSkRate = function () { if (P && P.cls === 'mage' && P.form === 1 && P.drMove && P.drMove.kind === 'rend') return 2.6; return PRR.apply(this, arguments); }; }
+
+// 앞발 후려치기 (2026-12-18): 멈춰 세우던 기절 대신 확률 기절. 기절하면 머리 위에 별과 '기절' 표시가 뜨고, 기절한 채로 계속 맞음
+const DR_SWIPE_STUN = .35;
+function drDaze(m, d) {
+  if (!m || !m.alive) return; const was = (m.stun || 0) > 0; m.stun = Math.max(m.stun || 0, d);
+  if (!was) try { floater(m.x, m.y, '기절!', '#ffe070', 15, m.def.h + 18); } catch (_) { }
+  if (m.drDazeFx && SKFX.includes(m.drDazeFx)) return;
+  m.drDazeFx = pfx({ x: m.x, y: m.y, dur: 30, upd: () => !m.alive || !(m.stun > 0),
+    top: (c, q) => { const X = isoX(m.x, m.y), Y = isoY(m.x, m.y) - (m.def.h || 60) - 12 - (m.drLift || 0), t = time;
+      c.save(); c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = 'rgba(255,220,120,.55)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X, Y, 15, 5, 0, 0, TAU); c.stroke();
+      for (let k = 0; k < 3; k++) { const a = t * 4.5 + k * TAU / 3, sx = X + Math.cos(a) * 15, sy = Y + Math.sin(a) * 5, front = Math.sin(a) > 0, r = front ? 5 : 3.6;
+        c.globalAlpha = front ? 1 : .6; c.fillStyle = '#ffd84a'; c.strokeStyle = '#8a5a00'; c.lineWidth = 1; c.beginPath();
+        for (let j = 0; j < 10; j++) { const an = -Math.PI / 2 + j * Math.PI / 5 + t * 2, rr = j % 2 ? r * .45 : r; c.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); }
+        c.closePath(); c.fill(); c.stroke(); }
+      c.restore(); } });
 }
 
 /* ===================== 견습기사 · 전사 실사 FX ===================== */
@@ -21838,6 +21905,10 @@ const SW1_MO = { '내려치기': 'atk', '딜레이드 임팩트': 'atk', '어스
 const SW1_RATE = 1.3;
 { const PR = prSkRate; prSkRate = function () { if (P && P.cls === 'sword' && P.form === 1) return SW1_RATE; return PR.apply(this, arguments); }; }
 swSpinAng = function () { const el = time - (P.swSpin0 || time), R = .25, w = TAU * 3.8; return el < R ? w * el * el / (2 * R) : w * (el - R / 2); };
+
+// 2026-12-18 드루이드 앞발 후려치기: 맞은 적을 하얗게 붙잡아 세우지 않음 (대신 확률 기절 · 머리 위 별 표시, 기절한 채로 계속 맞음)
+{ const USW = useSkill; useSkill = function (i) { const r = USW.apply(this, arguments);
+    try { const sk = P && P.cls === 'mage' && P.form === 1 && curForm().s[i]; if (sk && sk.name === '앞발 후려치기') P.hhEnd = 0; } catch (_) { } return r; }; }
 
 /* ===== 2026-12-18 몬스터가 죽을 때: 폭발 대신 흙처럼 바스러진다 · 맞는 소리와 죽는 소리 =====
    1) 죽는 순간의 몬스터 그림을 그대로 떠서, 머리부터 발끝까지 마른 흙처럼 알갱이로 바스러져 발밑에 쏟아지고 잠깐 흙무더기로 남았다가 사라진다.
