@@ -22443,18 +22443,26 @@ function rgUpgrade(name) {
       .concat([[6, () => rgRing(12, .45, 70)], [10, () => rgRing(12, .45, 80, .26)], [14, () => rgRing(12, .45, 70, .13)],
                [18, () => { aoe(P.x, P.y, 2.2, P.power * 1.6, { knock: 4, color: '#e8d8b0' }); rgDust(P.x, P.y, 1, 10); shake(4); sfx('boom'); }],
                [24, () => { rgGun(rgMe(), 'flip', 24, 'R', 3, { pierce: 1, spd: 34, life: .32, big: 1 }); shake(3); }]]));
-    // 돌기 전 0.45초: 자세를 잡은 채 앞쪽 적들에게 양손 연사
-    const k = 'char_gun_0_flip_SE', n = (A8[k] || A8_MAN[k] || {}).n || 36, hold = skDur(k) * 2.5 / n, tok = P.rgFlipTok = {}; let t = 0, shot = 0;
-    P.invulT = Math.max(P.invulT || 0, time + 1.7);
-    pfx({ x: P.x, y: P.y, dur: .6, upd: (q, dt) => { if (P.rgFlipTok !== tok || P.skA !== 'flip') return true; t += dt; if (t < .45) P.skT = Math.min(P.skT, hold);
-        while (shot < 7 && t >= shot * .065) { const side = shot % 2 ? 'L' : 'R', T = nearestMon(P.x + P.fdx * 3, P.y + P.fdy * 3, 6);
-          rgGun(rgMe(), 'flip', 1, side, .5, T ? { tgt: T, turn: 40 } : {}); shot++; }
-        return t >= .45; } }); }
+    // 돌기 전 0.45초: 점프 준비 자세가 아니라 '서서 쏘는 자세(atk)'로 앞쪽 적들에게 양손 연사 → 그다음 뛰어올라 공중제비
+    const tok = P.rgFlipTok = {}, ka = 'char_gun_0_atk_SE', da = skDur(ka) || .33; let t = 0, shot = 0;
+    P.invulT = Math.max(P.invulT || 0, time + 1.75); P.skA = 'atk'; P.skT = 0; a8Want('char_gun_0_atk_');
+    pfx({ x: P.x, y: P.y, dur: .7, upd: (q, dt) => { if (P.rgFlipTok !== tok || !P.alive) return true; t += dt;
+        if (t < .45) { if (P.skA !== 'atk') return true; if (P.skT >= da * .95) P.skT = 0;
+          while (shot < 7 && t >= shot * .065) { const side = shot % 2 ? 'L' : 'R', T = nearestMon(P.x + P.fdx * 3, P.y + P.fdy * 3, 6), fr = rgFr('atk', P.skT);
+            rgGun(rgMe(), 'atk', fr, side, .5, T ? { tgt: T, turn: 40 } : {}); shot++; }
+          return false; }
+        P.skA = 'flip'; P.skT = 0; for (const ev of (P.rgP.flip || { ev: [] }).ev) ev.done = 0; return true; } }); }
 }
 { const USR = useSkill; useSkill = function (i) { const sk = P && P.cls === 'gun' && P.form === 0 && curForm().s[i], a0 = P && P.skA, t0 = P && P.skT; const r = USR.apply(this, arguments);
     try { if (sk && /^(회피 사격|연막 돌진|데스 플립)$/.test(sk.name) && P.rgP && (P.skA !== a0 || (P.skT ?? 99) < (t0 ?? 99))) rgUpgrade(sk.name); } catch (_) { } return r; }; }
 { const BA = basicAttack; basicAttack = function (t) { const gun = P && P.cls === 'gun', ms = gun ? mainSkillIdx() : -1, sk = ms >= 0 ? curForm().s[ms] : null; const r = BA.apply(this, arguments);
     try { if (sk && !sk.tog && t && P.alive && (P.skT ?? 99) >= 99) { const cd = sk.cd; sk.cd = Math.max(cd || 0, 3); try { skMotion(sk); } finally { sk.cd = cd; } if (P.form === 0) rgUpgrade(sk.name); } } catch (_) { } return r; }; }
+
+// '발사체·투척 수' 접두사가 레인저 스킬에도: 스킬 총알 한 발마다 옆으로 갈래 총알이 수치만큼 더 나감 (기본 공격은 제외), 사방 난사는 고리당 +3발씩
+{ const RFI = rgFire; rgFire = function (e, act, fr, side, mult, o = {}) { const r = RFI.apply(this, arguments);
+    try { const n = (P && P.cls === 'gun' && e === RGE && !o.basic && !o.only && P.proj) || 0; if (n > 0) { const M = rgMuz(e, act, fr, side); if (M) for (let k = 1; k <= n; k++) { const an = (k % 2 ? 1 : -1) * .13 * Math.ceil(k / 2), [dx, dy] = RGR.rot(M.gx, M.gy, an); rgShot(M.x, M.y, dx, dy, mult * .8, { z: M.z, pierce: o.pierce }); } } } catch (_) { }
+    return r; }; }
+{ const RR = rgRing; rgRing = function (n, mult, z, off) { return RR.call(this, n + 3 * ((P && P.proj) || 0), mult, z, off); }; }
 
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
