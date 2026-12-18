@@ -22426,6 +22426,36 @@ setInterval(() => { try { if (!A8_MOB()) return; for (let i = A8_Q.length - 1; i
 // 안전장치: 플레이어 위치가 숫자가 아니게 되면(드물게 계산이 꼬일 때) 마지막 정상 위치로 되돌림
 { const R1 = render; render = function () { try { if (P) { if (!isFinite(P.x) || !isFinite(P.y)) { if (P.lgx != null) { P.x = P.lgx; P.y = P.lgy; } } else { P.lgx = P.x; P.lgy = P.y; } } } catch (_) { } return R1.apply(this, arguments); }; }
 
+/* ===== 2026-12-18 레인저 개선 =====
+   ① 세트 효과로 '주력 스킬'이 기본 공격처럼 나갈 때 총알만 나가고 동작이 없던 것 → 그 스킬 동작도 함께 재생
+   ② 데스 플립: 돌기 전에 앞쪽 적들에게 연사 → 공중에서 도는 동안 사방으로 난사
+   ③ 회피 사격 · 연막 돌진: 총알을 더 촘촘하고 여러 방향으로 */
+function rgSpray(act, fr, side, mult, spreads) { const e = rgMe(), M = rgMuz(e, act, fr, side); if (!M) return;
+  rgFire(e, act, fr, side, mult, {}); for (const an of spreads) { const [dx, dy] = RGR.rot(M.gx, M.gy, an); rgShot(M.x, M.y, dx, dy, mult, { z: M.z }); } }
+function rgRing(n, mult, z, off = 0) { for (let i = 0; i < n; i++) { const an = off + i / n * TAU; rgShot(P.x, P.y, Math.cos(an), Math.sin(an), mult, { z }); } }
+function rgUpgrade(name) {
+  if (name === '회피 사격') rgPlan('dodge', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(f => [f, () => rgSpray('dodge', f, f % 2 ? 'L' : 'R', .3, [-.32, .32])]));
+  else if (name === '연막 돌진') { const a = { dx: P.fdx, dy: P.fdy };
+    rgPlan('dash', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].map(f => [f, () => rgSpray('dash', f, f % 2 ? 'L' : 'R', .28, [-.3, .3])])
+      .concat([[12, () => rgRing(10, .3, 40)], [28, () => { const px = P.fdx, py = P.fdy; P.fdx = -a.dx; P.fdy = -a.dy; rgCone(2.4, .9, 2.2, { knock: 5 }); P.fdx = px; P.fdy = py; rgBlow(P.x - a.dx * .8, P.y - a.dy * .8, 26, rang(-a.dx, -a.dy), true); sfx('hit'); }]])); }
+  else if (name === '데스 플립') {
+    rgPlan('flip', [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(f => [f, () => rgSpray('flip', f, f % 2 ? 'L' : 'R', .45, [-.35, .35])])
+      .concat([[6, () => rgRing(12, .45, 70)], [10, () => rgRing(12, .45, 80, .26)], [14, () => rgRing(12, .45, 70, .13)],
+               [18, () => { aoe(P.x, P.y, 2.2, P.power * 1.6, { knock: 4, color: '#e8d8b0' }); rgDust(P.x, P.y, 1, 10); shake(4); sfx('boom'); }],
+               [24, () => { rgGun(rgMe(), 'flip', 24, 'R', 3, { pierce: 1, spd: 34, life: .32, big: 1 }); shake(3); }]]));
+    // 돌기 전 0.45초: 자세를 잡은 채 앞쪽 적들에게 양손 연사
+    const k = 'char_gun_0_flip_SE', n = (A8[k] || A8_MAN[k] || {}).n || 36, hold = skDur(k) * 2.5 / n, tok = P.rgFlipTok = {}; let t = 0, shot = 0;
+    P.invulT = Math.max(P.invulT || 0, time + 1.7);
+    pfx({ x: P.x, y: P.y, dur: .6, upd: (q, dt) => { if (P.rgFlipTok !== tok || P.skA !== 'flip') return true; t += dt; if (t < .45) P.skT = Math.min(P.skT, hold);
+        while (shot < 7 && t >= shot * .065) { const side = shot % 2 ? 'L' : 'R', T = nearestMon(P.x + P.fdx * 3, P.y + P.fdy * 3, 6);
+          rgGun(rgMe(), 'flip', 1, side, .5, T ? { tgt: T, turn: 40 } : {}); shot++; }
+        return t >= .45; } }); }
+}
+{ const USR = useSkill; useSkill = function (i) { const sk = P && P.cls === 'gun' && P.form === 0 && curForm().s[i], a0 = P && P.skA, t0 = P && P.skT; const r = USR.apply(this, arguments);
+    try { if (sk && /^(회피 사격|연막 돌진|데스 플립)$/.test(sk.name) && P.rgP && (P.skA !== a0 || (P.skT ?? 99) < (t0 ?? 99))) rgUpgrade(sk.name); } catch (_) { } return r; }; }
+{ const BA = basicAttack; basicAttack = function (t) { const gun = P && P.cls === 'gun', ms = gun ? mainSkillIdx() : -1, sk = ms >= 0 ? curForm().s[ms] : null; const r = BA.apply(this, arguments);
+    try { if (sk && !sk.tog && t && P.alive && (P.skT ?? 99) >= 99) { const cd = sk.cd; sk.cd = Math.max(cd || 0, 3); try { skMotion(sk); } finally { sk.cd = cd; } if (P.form === 0) rgUpgrade(sk.name); } } catch (_) { } return r; }; }
+
 function snipe(a) {
   P.charge = .35; effects.push({ type: 'charge', t: 0, dur: .35 });
   later(.35, () => {
