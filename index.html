@@ -22437,17 +22437,21 @@ function rgSpray(act, fr, side, mult, spreads) { const e = rgMe(), M = rgMuz(e, 
   const foes = monsters.filter(m => m.alive && !m.ally && dxy(P.x, P.y, m.x, m.y) < 7.5).sort((a, b) => dxy(P.x, P.y, a.x, a.y) - dxy(P.x, P.y, b.x, b.y)).slice(0, 6);
   const T = foes.length ? foes[(RG_SPR_I++) % foes.length] : null; let ax = M.gx, ay = M.gy;
   if (T) { const dx = T.x - M.x, dy = T.y - M.y, l = Math.hypot(dx, dy) || 1; ax = dx / l; ay = dy / l; } else if (M.h < .4) { ax = P.fdx; ay = P.fdy; }
-  if (M.h >= .4) rgFire(e, act, fr, side, mult, T ? { tgt: T } : {}); else { rgShot(M.x, M.y, ax, ay, mult, { z: M.z }); sfx('shoot'); }
-  for (const an of spreads) { const [dx, dy] = RGR.rot(ax, ay, an); rgShot(M.x, M.y, dx, dy, mult, { z: M.z }); } }
+  if (M.h >= .4) rgFire(e, act, fr, side, mult, T ? { tgt: T, noProj: 1 } : { noProj: 1 }); else { rgShot(M.x, M.y, ax, ay, mult, { z: M.z }); sfx('shoot'); }
+  const N = RG_N + ((P && P.proj) || 0);   // 한 번에 나가는 총알 수: 스킬 레벨(1~4발) + 발사체 접두사
+  for (let k = 1; k < N; k++) { const an = (k % 2 ? 1 : -1) * .24 * Math.ceil(k / 2), [dx, dy] = RGR.rot(ax, ay, an); rgShot(M.x, M.y, dx, dy, mult, { z: M.z }); } }
+let RG_N = 1, RG_TIER = 0;
+function rgTierOf(name) { const F = curForm(), i = F.s.findIndex(q => q && q.name === name); const raw = i >= 0 ? skLvRaw(P.form, i) + ((P && P.skAll) || 0) : 1; return (raw >= 10) + (raw >= 25) + (raw >= 40); }
 function rgRing(n, mult, z, off = 0) { for (let i = 0; i < n; i++) { const an = off + i / n * TAU; rgShot(P.x, P.y, Math.cos(an), Math.sin(an), mult, { z }); } }
 function rgUpgrade(name) {
-  if (name === '회피 사격') rgPlan('dodge', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(f => [f, () => rgSpray('dodge', f, f % 2 ? 'L' : 'R', .3, [-.32, .32])]));
+  RG_TIER = rgTierOf(name); RG_N = 1 + RG_TIER;
+  if (name === '회피 사격') rgPlan('dodge', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(f => [f, () => rgSpray('dodge', f, f % 2 ? 'L' : 'R', .4, [])]));
   else if (name === '연막 돌진') { const a = { dx: P.fdx, dy: P.fdy };
-    rgPlan('dash', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].map(f => [f, () => rgSpray('dash', f, f % 2 ? 'L' : 'R', .28, [-.3, .3])])
-      .concat([[12, () => rgRing(10, .3, 40)], [28, () => { const px = P.fdx, py = P.fdy; P.fdx = -a.dx; P.fdy = -a.dy; rgCone(2.4, .9, 2.2, { knock: 5 }); P.fdx = px; P.fdy = py; rgBlow(P.x - a.dx * .8, P.y - a.dy * .8, 26, rang(-a.dx, -a.dy), true); sfx('hit'); }]])); }
+    rgPlan('dash', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].map(f => [f, () => rgSpray('dash', f, f % 2 ? 'L' : 'R', .35, [])])
+      .concat([[12, () => rgRing(6 + 3 * RG_TIER, .35, 40)], [28, () => { const px = P.fdx, py = P.fdy; P.fdx = -a.dx; P.fdy = -a.dy; rgCone(2.4, .9, 2.2, { knock: 5 }); P.fdx = px; P.fdy = py; rgBlow(P.x - a.dx * .8, P.y - a.dy * .8, 26, rang(-a.dx, -a.dy), true); sfx('hit'); }]])); }
   else if (name === '데스 플립') {
-    rgPlan('flip', [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(f => [f, () => rgSpray('flip', f, f % 2 ? 'L' : 'R', .45, [-.35, .35])])
-      .concat([[6, () => rgRing(12, .45, 70)], [10, () => rgRing(12, .45, 80, .26)], [14, () => rgRing(12, .45, 70, .13)],
+    rgPlan('flip', [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(f => [f, () => rgSpray('flip', f, f % 2 ? 'L' : 'R', .5, [])])
+      .concat([[6, () => rgRing(6 + 3 * RG_TIER, .35, 70)], [10, () => rgRing(6 + 3 * RG_TIER, .35, 80, .26)], [14, () => rgRing(6 + 3 * RG_TIER, .35, 70, .13)],
                [18, () => { aoe(P.x, P.y, 2.2, P.power * 1.6, { knock: 4, color: '#e8d8b0' }); rgDust(P.x, P.y, 1, 10); shake(4); sfx('boom'); }],
                [24, () => { rgGun(rgMe(), 'flip', 24, 'R', 3, { pierce: 1, spd: 34, life: .32, big: 1 }); shake(3); }]]));
     // 돌기 전 0.45초: 점프 준비 자세가 아니라 '서서 쏘는 자세(atk)'로 앞쪽 적들에게 양손 연사 → 그다음 뛰어올라 공중제비
@@ -22467,7 +22471,7 @@ function rgUpgrade(name) {
 
 // '발사체·투척 수' 접두사가 레인저 스킬에도: 스킬 총알 한 발마다 옆으로 갈래 총알이 수치만큼 더 나감 (기본 공격은 제외), 사방 난사는 고리당 +3발씩
 { const RFI = rgFire; rgFire = function (e, act, fr, side, mult, o = {}) { const r = RFI.apply(this, arguments);
-    try { const n = (P && P.cls === 'gun' && e === RGE && !o.basic && !o.only && P.proj) || 0; if (n > 0) { const M = rgMuz(e, act, fr, side); if (M) for (let k = 1; k <= n; k++) { const an = (k % 2 ? 1 : -1) * .13 * Math.ceil(k / 2), [dx, dy] = RGR.rot(M.gx, M.gy, an); rgShot(M.x, M.y, dx, dy, mult * .8, { z: M.z, pierce: o.pierce }); } } } catch (_) { }
+    try { const n = (P && P.cls === 'gun' && e === RGE && !o.basic && !o.only && !o.noProj && P.proj) || 0; if (n > 0) { const M = rgMuz(e, act, fr, side); if (M) for (let k = 1; k <= n; k++) { const an = (k % 2 ? 1 : -1) * .13 * Math.ceil(k / 2), [dx, dy] = RGR.rot(M.gx, M.gy, an); rgShot(M.x, M.y, dx, dy, mult * .8, { z: M.z, pierce: o.pierce }); } } } catch (_) { }
     return r; }; }
 { const RR = rgRing; rgRing = function (n, mult, z, off) { return RR.call(this, n + 3 * ((P && P.proj) || 0), mult, z, off); }; }
 
