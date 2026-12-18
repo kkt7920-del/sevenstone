@@ -21793,9 +21793,15 @@ setTimeout(() => { try { const keep = (cls, form0) => { const M = FXMAP[cls]; if
    칼이 앞을 지나는 순간 앞쪽 부채꼴의 적을 벤다(각 80%). 세 번째 베기에서는 검기가 일직선 6칸으로 날아간다(110%). */
 function swBlade3(a) {
   let dx = a && a.dx != null ? a.dx : P.fdx, dy = a && a.dy != null ? a.dy : P.fdy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  // 거리 맞추기: 앞쪽(좌우 ±1.6칸, 9칸 안) 가장 가까운 적까지의 거리에 맞춰 걸음 폭을 정한다 — 세 번 모두 적에게 닿게
+  let near = null, nd = 1e9; for (const m of monsters) { if (!m.alive) continue; const rx = m.x - P.x, ry = m.y - P.y, al = rx * dx + ry * dy, lat = Math.abs(rx * -dy + ry * dx);
+    if (al > .2 && al < 9 && lat < 1.6 + m.def.r * .4 && al < nd) { nd = al; near = m; } }
+  if (near) { const ax = near.x - P.x, ay = near.y - P.y, aL = Math.hypot(ax, ay) || 1; dx = ax / aL; dy = ay / aL; }   // 그 적을 똑바로 향한다
+  const STEP = near ? Math.max(.35, Math.min(2.2, (nd - 1.1) / 2)) : 1;   // 첫 베기 뒤 두 걸음으로 적 앞까지: 둘째·셋째 베기는 확실히 닿고, 가까우면 첫 베기부터 닿는다
   for (let i = 0; i < 3; i++) later(i * .34, () => { if (!P.alive) return;
     P.fdx = dx; P.fdy = dy; P.skA = 'diag'; P.skT = 0; P.swing = .3; P.actT = 0;
-    for (let k = 1; k <= 5; k++) later(k * .022, () => { if (!P.alive) return; const nx = P.x + dx * .19, ny = P.y + dy * .19; if (canStand(nx, ny)) { P.x = nx; P.y = ny; } });   // a lunge of about one tile
+    const st = i === 0 && near && nd > 2.6 ? Math.min(STEP, nd - 1.6) : STEP;   // 걸음마다 적 바로 앞까지, 지나치지 않게
+    for (let k = 1; k <= 5; k++) later(k * .022, () => { if (!P.alive) return; if (near && near.alive && (near.x - P.x) * dx + (near.y - P.y) * dy < .9) return; const nx = P.x + dx * st / 5, ny = P.y + dy * st / 5; if (canStand(nx, ny)) { P.x = nx; P.y = ny; } });
     later(.17, () => { if (!P.alive) return; let n = 0;
       for (const m of monsters) { if (!m.alive) continue; const rx = m.x - P.x, ry = m.y - P.y, al = rx * dx + ry * dy, lat = Math.abs(rx * -dy + ry * dx);
         if (al < -.4 || al > 2.3 || lat > 1.4 + m.def.r * .4) continue; n++; dmgMonster(m, P.power * .8, { color: '#e8f0ff' }); swSparks(m.x, m.y, 6); }
