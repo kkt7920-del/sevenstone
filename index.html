@@ -22183,6 +22183,34 @@ C6POST.push((c) => { if (!C6WV.sea.length) return; const t = time, [dx, dy] = C6
     c.lineCap = 'butt'; let foam = 0;
     for (const w of [0, .5]) { foam = 0; wave(w, '200,212,230', .2, 9, .06); wave(w, '236,241,248', .55, 0, .07); foam = 1; wave(w, '230,236,246', .4, -.8, .2); }
     c.lineCap = 'round';
+    // 물가의 얇은 물막: 부서진 파도가 모래 위로 혀처럼 밀려 올라가는 반투명한 물. 앞자락은 부채꼴로 오목볼록하고(조개 모양 물자국), 가는 물테두리가 반짝인다
+    for (const w of [0, .5]) { let run = [];
+      const flush = () => { if (run.length < 3) { run = []; return; } const [, , a0] = run[0];
+        const at = (q, o) => [isoX(q[3] + dx * o, q[4] + dy * o), isoY(q[3] + dx * o, q[4] + dy * o)];
+        for (const [o0, o1, al0] of [[0, .35, .2], [.35, .75, .13], [.75, 1.25, .07], [1.25, 1.9, .03]]) { c.beginPath();
+          run.forEach((q, i) => { const P0 = at(q, q[5] + o0); i ? c.lineTo(P0[0], P0[1]) : c.moveTo(P0[0], P0[1]); }); for (let i = run.length - 1; i >= 0; i--) { const P1 = at(run[i], run[i][5] + o1); c.lineTo(P1[0], P1[1]); } c.closePath();
+          c.fillStyle = `rgba(80,100,122,${al0 * a0})`; c.fill(); }
+        c.beginPath(); run.forEach(([F], i) => i ? c.lineTo(F[0], F[1]) : c.moveTo(F[0], F[1])); c.strokeStyle = `rgba(200,215,232,${.12 * a0})`; c.lineWidth = 5; c.stroke(); c.strokeStyle = `rgba(240,245,252,${.55 * a0})`; c.lineWidth = 1.1; c.stroke();
+        run.forEach(([F], i) => { if (i % 2) return; const h = Math.sin(i * 12.3 + w * 9 + run.length) * .5 + .5; c.fillStyle = `rgba(240,244,250,${(.2 + .4 * h) * a0})`; c.beginPath(); c.ellipse(F[0] + (h - .5) * 6, F[1] + 2 + h * 3, 1.4 + h * 1.6, .8 + h * .8, 0, 0, TAU); c.fill(); });
+        run = []; };
+      for (let al = -92; al <= 92; al += .25) { const sh = cf.d + C6WOB(al), bx = 64 + px * al + dx * sh, by = 64 + py * al + dy * sh;
+        if (!isSea(bx + dx * .8, by + dy * .8) || isSea(bx - dx * 1.2, by - dy * 1.2)) { flush(); continue; }
+        const pp = ((t / 7 + w + .06 * Math.sin(al * .13) + .03 * Math.sin(al * .41)) % 1 + 1) % 1; if (pp < .58) { flush(); continue; }
+        const [df] = wv(al, w), sheet = pp < .8 ? Math.min(1, (pp - .58) / .06) : 1 - (pp - .8) / .2, lobe = .28 * Math.pow(Math.abs(Math.sin(al * 1.9 + w * 7)), 1.6) + .08 * Math.pow(Math.abs(Math.sin(al * 5.3 + w * 3)), 2) + .03 * Math.sin(al * 11.7);
+        const fo = Math.min(df, .3) - lobe, F = [isoX(bx + dx * fo, by + dy * fo), isoY(bx + dx * fo, by + dy * fo)], B = [isoX(bx + dx * 1.1, by + dy * 1.1), isoY(bx + dx * 1.1, by + dy * 1.1)];
+        if (F[0] < -80 || F[0] > VW + 80 || F[1] < -60 || F[1] > VH + 60) { flush(); continue; } run.push([F, B, sheet, bx, by, fo]); }
+      flush(); }
+    // 파도가 가장 높이 올라갔던 자리에 남는 가는 물자국(젖은 경계선) — 다음 파도까지 천천히 옅어진다
+    { let prev = null; for (let al = -92; al <= 92; al += .3) { const sh = cf.d + C6WOB(al), bx = 64 + px * al + dx * sh, by = 64 + py * al + dy * sh;
+        if (!isSea(bx + dx * .8, by + dy * .8) || isSea(bx - dx * 1.2, by - dy * 1.2)) { prev = null; continue; }
+        const lobe = .2 * Math.pow(Math.abs(Math.sin(al * 1.9)), 1.5), o = -.78 - lobe, X = isoX(bx + dx * o, by + dy * o), Y = isoY(bx + dx * o, by + dy * o);
+        if (X < -60 || X > VW + 60 || Y < -40 || Y > VH + 40) { prev = null; continue; }
+        if (prev) { c.strokeStyle = 'rgba(10,12,18,.28)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(X, Y); c.stroke(); c.strokeStyle = 'rgba(190,200,215,.07)'; c.lineWidth = 1; c.beginPath(); c.moveTo(prev[0], prev[1] - 1.5); c.lineTo(X, Y - 1.5); c.stroke(); } prev = [X, Y]; } }
+    // 얕은 물의 잔물결: 해안 가까운 물 위로 짧은 물주름이 반짝였다 사라진다
+    for (const [x, y, d, r, sd] of C6WV.sea) { if (sd > 3.2) continue; const X0 = isoX(x, y), Y0 = isoY(x, y); if (X0 < -40 || X0 > VW + 40 || Y0 < -30 || Y0 > VH + 30) continue;
+      for (let k = 0; k < 3; k++) { const h = Math.sin(r * 91 + k * 17.3) * .5 + .5, h2 = Math.sin(r * 37 + k * 5.7) * .5 + .5, fl = Math.sin(t * (2.2 + h * 1.5) + r * 20 + k * 2.1); if (fl < .35) continue;
+        const ox = (h - .5) * 1.0, oy = (h2 - .5) * 1.0, X = isoX(x + ox, y + oy), Y = isoY(x + ox, y + oy), len = 3 + 5 * h;
+        c.strokeStyle = `rgba(205,218,235,${(fl - .35) * (.35 - sd * .08)})`; c.lineWidth = 1; c.beginPath(); c.moveTo(X - len, Y); c.quadraticCurveTo(X, Y - 1.6, X + len, Y); c.stroke(); } }
     // 부서진 뒤 남는 거품 레이스
     curve(.45, 1.2, '222,230,242', .14, .35, 3.1); curve(1.1, 1, '210,220,235', .09, .5, 4.4);
     // 물속 갯바위를 감싸며 부딪히는 거품
