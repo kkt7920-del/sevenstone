@@ -21262,7 +21262,7 @@ DG_STYLE.summit = function (e) {
 
 /* ===== 2026-12-19 채석 감독 바르갈 · 돌사태 (피하고 때리는 미니게임) =====
    화면 가로(왼→오) 또는 세로(위→아래)로 끝에서 끝까지 큰 돌덩이가 줄지어 굴러온다. 한 줄만 비어 있다.
-   빨간 줄이 차는 동안 빈 줄로 들어가 피하면, 바르갈은 돌을 다 굴리고 숨을 헐떡인다(3.5초 멈춤, 받는 피해 1.5배).
+   빨간 줄이 차는 2.4초 동안 빈 줄(1~3줄 옆)로 들어가 피하면, 바르갈은 돌을 다 굴리고 숨을 헐떡인다(3.5초 멈춤, 받는 피해 1.5배).
    3단계: 가로 → 세로 두 번 연달아. */
 const C5RB = { img: null };
 function c5rbImg() { if (C5RB.img) return C5RB.img; const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), R = mulberry32(5051), c = S / 2, r = S * .46;
@@ -21272,8 +21272,11 @@ function c5rbImg() { if (C5RB.img) return C5RB.img; const S = 128, cv = document
   for (let i = 0; i < 6; i++) { let x = c + (R() - .5) * r, y = c + (R() - .5) * r, a = R() * TAU; g.strokeStyle = 'rgba(20,16,12,.7)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (R() - .5) * 1.1; x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); } g.stroke(); }
   g.restore(); g.strokeStyle = 'rgba(15,12,10,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(c, c, r, 0, TAU); g.stroke(); C5RB.img = cv; return cv; }
 function c5rbVolley(m, vert, onEnd) {
-  const s2 = Math.SQRT1_2, DOWN = [s2, -s2], RIGHT = [s2, s2], dir = vert ? DOWN : RIGHT, lat = vert ? RIGHT : DOWN, K = vert ? 9 : 10, L = vert ? 20 : 16, LW = 1.6, TELE = 1.8, SPD = vert ? 10 : 13;   // 화면 기준: (1,1)=오른쪽, (1,-1)=아래
-  const C = { x: P.x, y: P.y }, gap = (rnd() < .5 ? -1 : 1) * (2 + Math.floor(rnd() * 3)), ang = Math.atan2(dir[1], dir[0]), lanes = []; C5RB.last = { C, dir, lat, o: gap * LW };
+  const s2 = Math.SQRT1_2, DOWN = [s2, -s2], RIGHT = [s2, s2], dir = vert ? DOWN : RIGHT, lat = vert ? RIGHT : DOWN, K = vert ? 9 : 10, L = vert ? 20 : 16, LW = 1.6, TELE = 2.4, SPD = vert ? 10 : 13;   // 화면 기준: (1,1)=오른쪽, (1,-1)=아래
+  const C = { x: P.x, y: P.y }, ang = Math.atan2(dir[1], dir[0]), lanes = [];
+  // 빈 줄은 플레이어가 막힘 없이 걸어 들어갈 수 있는 곳에만 (비계·바위·벽 너머 금지)
+  const reach = k => { const gx = C.x + lat[0] * k * LW, gy = C.y + lat[1] * k * LW, d = Math.abs(k) * LW; for (let s = .3; s <= d; s += .3) { const f = s / d; if (!canStand(C.x + (gx - C.x) * f, C.y + (gy - C.y) * f)) return false; } return canStand(gx, gy); };
+  const cand = [1, -1, 2, -2, 3, -3].sort(() => rnd() - .5); let gap = cand.find(reach); if (gap === undefined) gap = [4, -4, 5, -5].find(reach) ?? (rnd() < .5 ? 1 : -1); C5RB.last = { C, dir, lat, o: gap * LW };
   for (let k = -K; k <= K; k++) { if (k === gap) continue; const o = k * LW; lanes.push({ o, d0: rnd() * .25, hit: false });
     bTele({ type: 'line', x: C.x - dir[0] * L + lat[0] * o, y: C.y - dir[1] * L + lat[1] * o, ang, len: L * 2, w: LW * .92, dur: TELE }); }
   const ROLL = (2 * L) / SPD + .3;
