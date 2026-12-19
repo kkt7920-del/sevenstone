@@ -13571,7 +13571,7 @@ drawMonSprite = function (c, m, x, y, ld, fl) {
   const sdx = m.skx ?? 1, sdy = m.sky ?? .5, t = time;
   let rot = m.stun > 0 ? Math.sin(t * 20) * .05 : 0;
   const tints = fl && (m.alive || m.dead < .08) ? [HIT_TINT] : [];   // a dead monster's hit flash never wears off (its update stops): only the first instant if (m.chill > 0) tints.unshift(['#9fd8ff', .35]);
-  if (!tints.length && m.def.tint) tints.push([m.def.tint, .28]);
+  if (!tints.length && m.def.tint) tints.push([m.def.tint, m.def.tintA || .28]);
   const opt = { rot, scale: (m.def.scale || 1) * (m.giant > time ? 1.35 : 1), tints: tints.length ? tints : null };
   if (!m.alive) {
     if (!A8[k + '_die_S']) { a8Want(k + '_die_'); opt.sy = 1 - Math.min(1, m.dead / .6) * .4; return drawA8(c, k, 'move', 0, x, y, sdx, sdy, opt); }
@@ -21386,6 +21386,592 @@ arenaDef('c3fort', { cx: 64, cy: 100, r: 13, floor: 9,
     for (let k = 0; k < 36; k++) { const life = ((t * (.1 + (k % 4) * .03) + k * .137) % 1), a = k * 2.399, rr = 3 + (k * 5.1 % 9), x = A.cx + Math.cos(a) * rr, y = A.cy + Math.sin(a) * rr, X = isoX(x, y) + Math.sin(t * 1.3 + k) * 8, Y = isoY(x, y) - life * 180, al = Math.sin(life * Math.PI) * .5;
       c.fillStyle = `rgba(255,${130 + (k % 6) * 15},60,${al})`; c.fillRect(X, Y, 2, 2); }
     c.globalCompositeOperation = 'source-over'; } });
+
+/* ===== 6장 · 별 없는 바닷가 (2026-12-19, 1단계: 이야기·퀘스트·지역 15곳·사라진 사람 7명·어둠·보스 패턴 6개 · 그림은 다른 장 것을 임시로 빌려 씀) =====
+   5장 잿빛 비탈 서쪽 → 내리막 솔숲 → 바닷가 마을 네르 → 곶 끝 남보라 등대. 마을 1 · 필드 8 · 지하 6. 서쪽(등대 쪽)으로 갈수록 어둡다.
+     [7,2] 등대 내부(지하)   [8,2] 소금 광산(지하)   [9,2] 소금 습지     [10,2] 횃불 고개   [11,2] 파수대 언덕
+     [7,3] 남보라 등대 꼭대기 [8,3] 해식 동굴(지하)  [9,3] 그림자 해안   [10,3] 네르       [11,3] 내리막 솔숲   ← 5장 잿빛 비탈 [12,3]
+     [7,4] 그림자 굴(지하)   [8,4] 가문의 불 창고(지하) [9,4] 난파선 해변 [10,4] 갯바위 곶 [11,4] 물안개 모래톱
+   이야기: "나도 엘이 비추셔야 빛날 수 있다." 사람의 불(독점 · 공평한 나눔 · 꺼지지 않는 남보라 빛)은 모두 어둠을 이기지 못하고, 위에서 오는 빛으로만 이긴다.
+   단계: 21 = 1막(횃불의 마을 · 불의 파수대장) · 22 = 2막(남보라 빛 · 물에 비친 회색 망토 · 사람 1~3) · 23 = 3막(사람 4~7 · 마을 방어 · 등대) · 24 = 정화 */
+const C6_TOWN = 'c6town';
+try { const b6 = WORLD.chapters.find(c => c.n === 6); b6.name = '6장 · 별 없는 바닷가'; } catch (_) { }
+try { const B = n => WORLD.chapters.find(c => c.n === n); B(5).block = [12, 0, 6, 5]; B(6).block = [0, 0, 12, 5]; B(7).block = [0, 5, 18, 5]; if (typeof WM !== 'undefined') WM.land = null; } catch (_) { }
+Object.assign(C1_GATES.c5ash, { W: [W_, 64, 'c6pine', 'E'] });
+Object.assign(C1_GATES, {
+  c6pine: { E: [E_, 64, 'c5ash', 'W'], W: [W_, 64, 'c6town', 'T'], N: [64, W_, 'c6hill', 'S'], S: [64, E_, 'c6sand', 'N'] },
+  c6town: { T: [E_, 64, 'c6pine', 'W'], N: [64, W_, 'c6pass', 'S'], S: [64, E_, 'c6cape', 'N'], W: [W_, 64, 'c6shore', 'E'] },
+  c6hill: { S: [64, E_, 'c6pine', 'N'], W: [W_, 64, 'c6pass', 'E'], A: [30, W_, 'c6d0', 'T'] },
+  c6pass: { E: [E_, 64, 'c6hill', 'W'], S: [64, E_, 'c6town', 'N'], W: [W_, 64, 'c6marsh', 'E'] },
+  c6sand: { N: [64, W_, 'c6pine', 'S'], W: [W_, 64, 'c6cape', 'E'] },
+  c6cape: { E: [E_, 64, 'c6sand', 'W'], N: [64, W_, 'c6town', 'S'], W: [W_, 64, 'c6wreck', 'E'], A: [64, E_, 'c6d1', 'T'] },
+  c6wreck: { E: [E_, 64, 'c6cape', 'W'], N: [64, W_, 'c6shore', 'S'] },
+  c6marsh: { E: [E_, 64, 'c6pass', 'W'], S: [64, E_, 'c6shore', 'N'], A: [W_, 40, 'c6d2', 'T'] },
+  c6shore: { E: [E_, 64, 'c6town', 'W'], N: [64, W_, 'c6marsh', 'S'], S: [64, E_, 'c6wreck', 'N'], W: [W_, 64, 'c6d4', 'T'], A: [30, E_, 'c6d3', 'T'] },
+  c6d0: { T: [64, E_, 'c6hill', 'A'] },
+  c6d1: { T: [64, W_, 'c6cape', 'A'] },
+  c6d2: { T: [E_, 64, 'c6marsh', 'A'] },
+  c6d3: { T: [64, W_, 'c6shore', 'A'] },
+  c6d4: { T: [E_, 64, 'c6shore', 'W'], N: [64, W_, 'c6d5', 'T'] },
+  c6d5: { T: [64, E_, 'c6d4', 'N'] }
+});
+const C6_IDS = ['c6town', 'c6pine', 'c6hill', 'c6pass', 'c6sand', 'c6cape', 'c6wreck', 'c6marsh', 'c6shore', 'c6d0', 'c6d1', 'c6d2', 'c6d3', 'c6d4', 'c6d5'];
+for (const k of C6_IDS) C1_SIZE[k] = 128;
+
+// 바닥(임시): 젖은 검은 모래 · 갯벌 · 습지 · 자갈 · 바위 — 밤바다 빛은 어둠 덮개가 맡는다
+const C6_SAND = { 0: 'tex_d_sand', 1: 'tex5_gravel', 3: 'tex_water', 4: 'tex5_crag', 9: 'tex_d_crack' };
+const C6_MARSH = { 0: 'tex_swamp', 1: 'tex5_mosspath', 3: 'tex_water', 4: 'tex5_crag', 9: 'tex_d_sand' };
+const C6_PINE = { 0: 'tex5_mosspath', 1: 'tex5_gravel', 3: 'tex_water', 4: 'tex5_crag', 9: 'tex5_slate' };
+const C6_CAVE = { 0: 'tex5_slate', 1: 'tex5_gravel', 3: 'tex_water', 4: 'tex5_crag', 9: 'tex_d_crack' };
+const C6_FTINT = { 0: '#3a4250', 1: '#363c48', 9: '#343a46', 3: '#121a2a', 4: '#1c2028' };   // 밤바다 쪽 빛깔: 모래·갯벌도 푸르스름한 잿빛으로
+const C6_CTINT = { 0: '#30343e', 1: '#2c3038', 9: '#2a2e36', 4: '#08090e', 3: '#141a26' };
+
+/* ---------- 몬스터 10종 · 보스 6 (임시 몸은 5장 3D 그림) ---------- */
+(function () {
+  const mk = (id, base, o) => { if (!MT[base]) base = 'raider'; if (!MT[base]) return; MT[id] = Object.assign({}, MT[base], o); delete MT[id].sb; if (o && o.sb) MT[id].sb = o.sb; };
+  const SH = { tint: '#07050f', tintA: .8, shade: 1 };   // 그림자 몸: 거의 검은 실루엣, 어둠 속에서 잘 맞지 않음
+  mk('c6guard', 'c5knight', { name: '가문 파수병' });
+  mk('c6taker', 'c5watch', { name: '불씨 징수원', ranged: true, range: 6, cd: 1.7 });
+  mk('c6shade', 'c5mist', Object.assign({ name: '그림자 병사' }, SH));
+  mk('c6hound', 'c5yak', Object.assign({ name: '그림자 사냥개', spd: 2.3 }, SH));
+  mk('c6pale', 'c5sleep', { name: '빛바랜 사람', spd: .95, tint: '#8a86c8', tintA: .35 });
+  mk('c6crab', 'c5spider', { name: '소금 게', armor: .25, tint: '#e8e4dc', tintA: .3 });
+  mk('c6drown', 'c5mason', { name: '난파선 익사자', tint: '#2c4c4a', tintA: .45 });
+  mk('c6snake', 'c5spider', { name: '갯바위 바다뱀', spd: 2.2, tint: '#1e3a40', tintA: .5 });
+  mk('c6gull', 'c5crow', { name: '밤 갈매기', tint: '#141418', tintA: .5 });
+  mk('c6mirror', 'c5knight', Object.assign({ name: '거울 그림자' }, SH));
+  const lord = (id, base, o) => mk(id, base, Object.assign({ boss: true, elite: true, deadT: 2, scale: (MT[base] && MT[base].scale || 1) * 1.08 }, o));
+  lord('c6esh', 'c5mbQ', { name: '불의 파수대장 에쉬', hp: 205000, dmg: 420, spd: 1.2, range: 2.2, cd: 1.15, xp: 4600, r: .95, sb: 'c6esh', tint: '#ff7a2a', tintA: .22 });
+  lord('c6capt', 'c5mbK', { name: '난파선의 그림자 선장', hp: 215000, dmg: 430, spd: 1.25, range: 2.3, cd: 1.1, xp: 4900, r: 1, sb: 'c6capt', tint: '#0a0a16', tintA: .6 });
+  lord('c6hunt', 'c5mbD', { name: '소금 광산의 그림자 사냥꾼', hp: 222000, dmg: 440, spd: 1.3, range: 2.1, cd: 1.1, xp: 5100, r: 1, sb: 'c6hunt', tint: '#0a0a16', tintA: .6 });
+  lord('c6legion', 'c5mbM', { name: '그림자 군단장', hp: 232000, dmg: 450, spd: 1.15, range: 2.2, cd: 1.15, xp: 5400, r: 1, sb: 'c6legion', tint: '#06040e', tintA: .72 });
+  lord('c6warden', 'c5mbS', { name: '등대 수문장', hp: 240000, dmg: 460, spd: 1.1, range: 2.1, cd: 1.15, xp: 5700, r: 1, sb: 'c6warden', tint: '#6a6cff', tintA: .3 });
+  lord('meshar', 'nimr', { name: '메샤르', hp: 320000, dmg: 480, spd: 1.25, range: 2.3, cd: 1.0, xp: 13000, r: 1.05, sb: 'c6meshar', aura: '110,108,255', deadT: 2.6, scale: (MT.nimr && MT.nimr.scale || 1) });
+  Object.assign(STORY_BOSS, {
+    c6esh: { col: '255,140,60', fx: 'fx_explosion', strike: '불이 많은 가문만 살아남는다!', wave: '기름을 뿌려라!', call: '파수병들, 불씨를 지켜라!', adds: ['c6guard', 'c6taker'], lv: 61, rage: '내 불은 하나도 나눠 주지 않는다!' },
+    c6capt: { col: '70,80,120', fx: 'fx_dark', strike: '바다도 어둠도 내 항로다!', wave: '검은 밀물이 온다!', call: '물에 빠진 자들아, 올라와라!', adds: ['c6drown', 'c6shade'], lv: 63, rage: '모두 물속으로 끌고 간다!' },
+    c6hunt: { col: '90,90,130', fx: 'fx_dark', strike: '빛이 있는 곳에는 그림자가 있다', wave: '그물을 던져라!', call: '사냥개들아, 몰아라!', adds: ['c6hound', 'c6shade'], lv: 64, rage: '다 잡아서 어둠에 가둬 주마!' },
+    c6legion: { col: '60,50,110', fx: 'fx_dark', strike: '빛을 꺼라. 그러면 아무도 다치지 않는다', wave: '어둠이 밀려간다!', call: '군단이여, 마을로!', adds: ['c6shade', 'c6shade', 'c6hound'], lv: 66, rage: '이 마을의 마지막 불까지!' },
+    c6warden: { col: '110,108,255', fx: 'fx_lightning', strike: '남보라 빛은 꺼지지 않는다!', wave: '빛이 돈다!', call: '빛바랜 자들아, 올라와라!', adds: ['c6pale', 'c6shade'], lv: 67, rage: '그분의 빛에 다가오지 마라!' },
+    c6meshar: { col: '110,108,255', fx: 'fx_dark', strike: '공평하게 나눴는데… 왜 그림자만 커지는 거죠?', wave: '빛이 꺼진다…', call: '그림자들아, 빛을 삼켜라!', adds: ['c6shade', 'c6pale', 'c6hound'], lv: 68, rage: '빛이 없으면 그림자도 없어요! 전부 꺼 버릴 거예요!' }
+  });
+  try { Object.assign(BOSS_LINES, {
+    c6esh: { sp1: '그 자리로 불씨 항아리를 던진다!', sp3: '불길이 사방으로 번진다!', sp2: '파수병들, 불씨를 지켜라!' },
+    c6capt: { sp1: '닻을 그 자리로 내리친다!', sp3: '파도가 사방을 휩쓴다!', sp2: '물에 빠진 자들아, 올라와라!' },
+    c6hunt: { sp1: '갈고리를 그 자리로 던진다!', sp3: '그물이 사방으로 펼쳐진다!', sp2: '사냥개들아, 몰아라!' },
+    c6legion: { sp1: '그림자 칼이 그 자리에 꽂힌다!', sp3: '어둠이 사방으로 터진다!', sp2: '군단이여, 마을로!' },
+    c6warden: { sp1: '남보라 빛을 그 자리에 내리꽂는다!', sp3: '빛이 사방으로 터진다!', sp2: '빛바랜 자들아, 올라와라!' },
+    c6meshar: { sp1: '네가 선 곳의 빛을 꺼 버린다!', sp3: '어둠이 사방을 덮친다!', sp2: '그림자들아, 빛을 삼켜라!' }
+  }); } catch (_) { }
+  setTimeout(() => { try { Object.assign(BP_LINE, {
+    c6esh: ['불이 많은 가문만 살아남는다!', '내 불은 하나도 나눠 주지 않는다!'],
+    c6capt: ['바다도 어둠도 내 항로다!', '모두 물속으로 끌고 간다!'],
+    c6hunt: ['빛이 있는 곳에는 그림자가 있다', '다 잡아서 어둠에 가둬 주마!'],
+    c6legion: ['빛을 꺼라. 그러면 아무도 다치지 않는다', '이 마을의 마지막 불까지!'],
+    c6warden: ['남보라 빛은 꺼지지 않는다!', '그분의 빛에 다가오지 마라!'],
+    meshar: ['공평하게 나눴는데… 왜 그림자만 커지는 거죠?', '빛이 없으면 그림자도 없어요! 전부 꺼 버릴 거예요!']
+  }); } catch (_) { } }, 0);
+})();
+Object.assign(C1X_LORD, {
+  c6d0: { type: 'c6esh', x: 64, y: 60, lv: 61 },
+  c6wreck: { type: 'c6capt', x: 64, y: 70, lv: 63 },
+  c6d2: { type: 'c6hunt', x: 64, y: 60, lv: 64 },
+  c6d4: { type: 'c6warden', x: 64, y: 58, lv: 67 }
+});
+
+/* ---------- 6장 지형 테마 (임시: 바닷바람에 누운 소나무·갯바위·갈대·난파선 조각) ---------- */
+{ const P3 = (w, ...ks) => ks.map(k => [w / ks.length, 'prop3_' + k]), P4 = (w, ...ks) => ks.map(k => [w / ks.length, 'prop4_' + k]), P5 = (w, ...ks) => ks.map(k => [w / ks.length, 'prop5_' + k]), L = (...g) => [].concat(...g);
+  const T6 = (edge, far, o) => Object.assign({ edge, far, farD: 3, deep: 0, edgeP: .6 }, o || {});
+  const RK = w => P5(w, 'srockA', 'srockA_b', 'srockB', 'srockB_b'), CL = w => P5(w, 'scliffA', 'scliffA_b', 'scliffB', 'scliffB_b');
+  C1_THEME.pine6 = T6(L(P3(.3, 'pineA', 'pineA_b', 'pineB', 'pineB_b'), RK(.25), P5(.15, 'shrub5', 'shrub5_b'), P3(.15, 'stumpA', 'stumpA_b'), P3(.15, 'deadA', 'deadA_b')), L(CL(.5), P3(.5, 'pineA', 'pineB')));
+  C1_THEME.coast6 = T6(L(RK(.3), P3(.22, 'reedA', 'reedA_b'), P3(.14, 'wreck', 'wreck_b'), P4(.12, 'grassA', 'grassA_b'), P3(.1, 'logA', 'logA_b'), P3(.12, 'pineA', 'pineA_b')), L(CL(.6), RK(.4)), { edgeP: .55 });
+  C1_THEME.marsh6 = T6(L(P3(.35, 'reedA', 'reedA_b'), P3(.2, 'swampT', 'swampT_b'), P4(.15, 'cypA', 'cypA_b'), RK(.15), P3(.15, 'logA', 'logA_b')), L(P3(.5, 'swampT', 'swampT_b'), CL(.5)));
+  C1_THEME.camp6 = T6(L(RK(.22), P4(.16, 'tentA', 'tentA_b'), P5(.14, 'flagA', 'flagA_b'), P3(.14, 'crockA', 'crockA_b'), P3(.14, 'palisA', 'palisA_b'), P3(.2, 'pineA', 'pineB')), L(CL(.6), RK(.4)), { edgeP: .55 });
+}
+
+/* ---------- 지역 ---------- */
+const C6W = (o) => c1Web(Object.assign({ walkTile: 0, base: 0, alt: 9, dirt: .45, lake: 2, gap: 15, blob: [4.5, 8], corr: [3.2, 4.4], maxE: 32, deg: 4, wither: [0, 0] }, o));
+// 횃불(진짜 불빛): 어둠 덮개에서 이 둘레만 밝다
+function c6Torch(x, y, r = 95) { x = Math.floor(x) + .5; y = Math.floor(y) + .5; const i = Math.floor(y) * N + Math.floor(x); if (block[i]) return null; const L = { k: 'brazier', x, y, z: 22, r, a: .6, fire: true }; statics.push(L); LAMPS.push(L); block[i] = 1; return L; }
+function c6TorchNear(x, y, r) { for (let d = 0; d <= 5; d++) for (let a = 0; a < Math.max(1, d * 8); a++) { const t = a / Math.max(1, d * 8) * TAU, xx = x + Math.round(Math.cos(t) * d), yy = y + Math.round(Math.sin(t) * d); if (xx > 2 && yy > 2 && xx < N - 3 && yy < N - 3 && !block[yy * N + xx] && tile[yy * N + xx] !== 3) return c6Torch(xx, yy, r); } return null; }
+function genC6Town() {   // 네르: 바닷가 계단식 어촌, 한가운데 횃불을 나누던 광장
+  c1Web({ seed: 6606, theme: 'coast6', walkTile: 0, peace: 1, nofire: 1, base: 0, alt: 9, dirt: .35, lake: .25, gap: 19, blob: [6.5, 9.5], corr: [3.8, 4.8], maxE: 34, deg: 3, wither: [0, 0], lv: [1, 1], root: 'T',
+    spots: [{ id: 'square', name: '불을 나누던 광장', x: 64, y: 60, r: 13, t: 0 }, { id: 'dock', name: '나무 부두', x: 30, y: 84, r: 7, t: 9 },
+      { id: 'lamps', name: '등잔 가게 골목', x: 92, y: 80, r: 7, t: 0 }, { id: 'elder', name: '별을 기억하는 언덕', x: 98, y: 40, r: 6, t: 9 }],
+    mons: [[]],
+    decor: ({ R, put }) => {
+      const near = (k, x, y, w, d, o) => { for (let r = 0; r <= 8; r++) for (let a = 0; a < Math.max(1, r * 8); a++) { const t = a / Math.max(1, r * 8) * TAU; if (put(k, x + Math.round(Math.cos(t) * r), y + Math.round(Math.sin(t) * r), w, d, 1, o)) return true; } return false; };
+      for (const [x, y, k, f] of [[44, 44, 'A', 0], [84, 44, 'B', 1], [42, 66, 'B', 0], [88, 64, 'A', 1], [50, 92, 'A', 0], [80, 94, 'B', 1], [104, 52, 'A', 1], [24, 52, 'B', 0], [104, 92, 'B', 1], [22, 100, 'A', 0]]) near('prop5_house' + k + (f ? '_b' : ''), x, y, 3, 3, { flip: !!f });
+      near('prop5_hallA', 70, 40, 3, 3); near('prop5_shelterA', 96, 76, 3, 2);
+      for (const [x, y] of [[26, 88], [34, 90], [22, 80]]) near('prop_boat', x, y, 2, 1, { flip: x > 28 });
+      near('prop3_wreck', 14, 70, 2, 2); for (const [x, y] of [[90, 84], [94, 86], [100, 82]]) near('prop3_crockA', x, y, 1, 1, { flip: x > 94 });
+    } });
+  for (const [x, y] of [[57, 54], [71, 54], [57, 67], [71, 67], [64, 50], [46, 58], [82, 58], [64, 76], [32, 80], [92, 74], [98, 44], [26, 60], [102, 60], [52, 88], [78, 90]]) c6TorchNear(x, y, 100);
+}
+function genC6Pine() {   // 내리막 솔숲: 5장에서 내려오는 어두운 솔숲길. 별 없는 하늘을 처음 본다
+  C6W({ seed: 6611, theme: 'pine6', dirt: .5, lv: [58, 59], root: 'E',
+    mons: [['c6gull', 'c6crab'], ['c6guard', 'c6gull'], ['c6guard', 'c6crab', 'c6gull']],
+    spots: [{ id: 'view', name: '바다가 내려다보이는 바위', x: 40, y: 60, r: 7, t: 9 }, { id: 'camp', name: '버려진 횃불 자리', x: 84, y: 36, r: 6, t: 9, pack: 1 }],
+    decor: ({ put }) => { put('prop5_cairnA', 40, 56, 1, 1, 1); } });
+  for (const [x, y] of [[100, 64], [70, 62], [42, 64], [86, 40], [64, 34], [64, 94]]) c6TorchNear(x, y, 90);
+}
+function genC6Hill() {   // 파수대 언덕: 불의 가문 본거지. 불씨를 거두는 파수대들
+  C6W({ seed: 6622, theme: 'camp6', dirt: .4, lv: [59, 60], root: 'S',
+    mons: [['c6guard', 'c6taker'], ['c6guard', 'c6guard'], ['c6taker', 'c6guard', 'c6guard']],
+    spots: [{ id: 'tower', name: '불씨를 거두는 파수대', x: 64, y: 54, r: 10, t: 9 }, { id: 'store', name: '불 창고 입구', x: 30, y: 16, r: 5, t: 9 }],
+    decor: ({ put }) => { for (const [x, y] of [[58, 48], [70, 48], [58, 60], [70, 60]]) put(x > 64 ? 'prop5_flagA_b' : 'prop5_flagA', x, y, 1, 1, 1, { flip: x > 64 }); put('bld_watchtower_w', 62, 46, 2, 2, 1); put('prop4_tentA', 76, 56, 2, 2, 1); } });
+  for (const [x, y] of [[56, 52], [72, 52], [56, 58], [72, 58], [64, 64], [36, 20], [64, 100], [40, 70], [90, 60]]) c6TorchNear(x, y, 100);
+}
+function genC6Pass() {   // 횃불 고개: 가문에 끌려가는 사람들의 길
+  C6W({ seed: 6633, theme: 'camp6', dirt: .45, gap: 14, blob: [4.5, 7.5], corr: [3, 4.2], lv: [59, 60], root: 'S',
+    mons: [['c6guard', 'c6taker'], ['c6taker', 'c6gull'], ['c6guard', 'c6taker', 'c6guard']],
+    spots: [{ id: 'line', name: '끌려가던 사람들의 자리', x: 64, y: 60, r: 8, t: 9 }, { id: 'post', name: '고개 검문소', x: 96, y: 64, r: 6, t: 9, pack: 1 }],
+    decor: ({ put }) => { put('prop4_chainA', 62, 58, 1, 1, 0); put('prop4_chainA_b', 66, 62, 1, 1, 0, { flip: true }); put('prop3_palisA', 94, 60, 1, 1, 1); put('prop3_palisA_b', 98, 60, 1, 1, 1, { flip: true }); } });
+  for (const [x, y] of [[60, 56], [68, 64], [94, 66], [64, 100], [30, 64], [64, 26]]) c6TorchNear(x, y, 95);
+}
+function genC6Sand() {   // 물안개 모래톱: 바다 안개가 깔린 모래톱 (사람 1)
+  C6W({ seed: 6644, theme: 'coast6', dirt: .5, lake: .3, lv: [60, 61], root: 'N',
+    mons: [['c6crab', 'c6shade'], ['c6crab', 'c6gull'], ['c6shade', 'c6crab', 'c6hound']],
+    spots: [{ id: 'bar', name: '안개 낀 모래톱 끝', x: 50, y: 84, r: 8, t: 9 }, { id: 'nets', name: '그물 말리던 자리', x: 88, y: 44, r: 6, t: 9, pack: 1 }],
+    decor: ({ put }) => { put('prop_boat', 54, 80, 2, 1, 1); put('prop3_wreck_b', 84, 48, 2, 2, 1); } });
+  for (const [x, y] of [[64, 30], [86, 40], [64, 60]]) c6TorchNear(x, y, 85);
+}
+function genC6Cape() {   // 갯바위 곶: 파도가 들이치는 바위 곶 (사람 4)
+  C6W({ seed: 6655, theme: 'coast6', dirt: .45, lake: .25, gap: 14, blob: [4.5, 7.5], lv: [63, 64], root: 'N',
+    mons: [['c6snake', 'c6gull'], ['c6snake', 'c6shade'], ['c6gull', 'c6snake', 'c6hound']],
+    spots: [{ id: 'rock', name: '파도 치는 바위 끝', x: 40, y: 70, r: 7, t: 9 }, { id: 'cave', name: '해식 동굴 입구', x: 64, y: 112, r: 5, t: 9 }],
+    decor: ({ put }) => { for (let k = 0; k < 6; k++) put(k % 2 ? 'prop5_srockA' : 'prop5_srockB_b', 34 + k * 3, 62 + (k % 3) * 3, 1, 1, 1, { flip: k % 2 === 0 }); } });
+  for (const [x, y] of [[64, 24], [100, 64], [64, 100]]) c6TorchNear(x, y, 80);
+}
+function genC6Wreck() {   // 난파선 해변: 부서진 배들이 박힌 해변 (사람 3) · 그림자 선장
+  C6W({ seed: 6666, theme: 'coast6', dirt: .5, lake: .25, lv: [62, 63], root: 'E', boss: { x: 64, y: 70 },
+    mons: [['c6drown', 'c6gull'], ['c6drown', 'c6shade'], ['c6drown', 'c6gull', 'c6hound']],
+    spots: [{ id: 'hull', name: '모래에 박힌 배 밑창', x: 36, y: 40, r: 7, t: 9 }],
+    decor: ({ put }) => { put('prop3_wreck', 32, 36, 2, 2, 1); put('prop3_wreck_b', 100, 96, 2, 2, 1, { flip: true }); put('prop_boat', 96, 40, 2, 1, 1); } });
+}
+function genC6Marsh() {   // 소금 습지: 소금꽃이 핀 갯벌 습지 (사람 2)
+  C6W({ seed: 6677, theme: 'marsh6', dirt: .55, lake: .2, lv: [61, 62], root: 'E',
+    mons: [['c6crab', 'c6shade'], ['c6crab', 'c6hound'], ['c6shade', 'c6crab', 'c6crab']],
+    spots: [{ id: 'salt', name: '소금 더미 사이', x: 70, y: 76, r: 7, t: 9 }, { id: 'mine', name: '소금 광산 입구', x: 12, y: 40, r: 5, t: 9 }],
+    decor: ({ put }) => { for (let k = 0; k < 5; k++) put('prop3_blocksA', 66 + k * 2, 70 + (k % 2) * 3, 1, 1, 1, { flip: k % 2 === 0 }); } });
+  for (const [x, y] of [[100, 64], [18, 40]]) c6TorchNear(x, y, 80);
+}
+function genC6Shore() {   // 그림자 해안: 남보라 빛 등대로 가는 마지막 해안길 (사람 5)
+  C6W({ seed: 6688, theme: 'coast6', dirt: .4, lake: .2, gap: 15, blob: [5, 8], lv: [64, 66], root: 'E',
+    mons: [['c6shade', 'c6pale'], ['c6shade', 'c6hound'], ['c6pale', 'c6shade', 'c6hound']],
+    spots: [{ id: 'tide', name: '그림자가 고인 물가', x: 56, y: 92, r: 7, t: 9 }, { id: 'light', name: '등대로 가는 해안길', x: 20, y: 64, r: 6, t: 9 }],
+    decor: ({ put }) => { put('prop3_wreck', 60, 96, 2, 2, 1); } });
+}
+const C6D = (id, name, gen, o) => Object.assign({ name, town: name, cave: 1, dark: true, big: true, size: 128, bg: 'tex5_slate', tex: C6_CAVE, tint: C6_CTINT, ch1: 1, ch2: 1, gen }, o || {});
+const C6Z = {
+  c6town: { name: '네르', town: '네르', big: true, size: 128, bg: 'tex_d_sand', tex: C6_SAND, tint: C6_FTINT, gen: genC6Town, safe: { x: 64, y: 62, r: 34 }, spawn: { x: 64, y: 70 }, peaceful: true, ch1: 1, ch2: 1 },
+  c6pine: { name: '내리막 솔숲', town: '내리막 솔숲', big: true, size: 128, bg: 'tex5_mosspath', tex: C6_PINE, tint: C6_FTINT, gen: genC6Pine, ch1: 1, ch2: 1 },
+  c6hill: { name: '파수대 언덕', town: '파수대 언덕', big: true, size: 128, bg: 'tex5_gravel', tex: C6_PINE, tint: C6_FTINT, gen: genC6Hill, ch1: 1, ch2: 1 },
+  c6pass: { name: '횃불 고개', town: '횃불 고개', big: true, size: 128, bg: 'tex5_gravel', tex: C6_PINE, tint: C6_FTINT, gen: genC6Pass, ch1: 1, ch2: 1 },
+  c6sand: { name: '물안개 모래톱', town: '물안개 모래톱', big: true, size: 128, bg: 'tex_d_sand', tex: C6_SAND, tint: C6_FTINT, gen: genC6Sand, ch1: 1, ch2: 1 },
+  c6cape: { name: '갯바위 곶', town: '갯바위 곶', big: true, size: 128, bg: 'tex5_crag', tex: C6_SAND, tint: C6_FTINT, gen: genC6Cape, ch1: 1, ch2: 1 },
+  c6wreck: { name: '난파선 해변', town: '난파선 해변', big: true, size: 128, bg: 'tex_d_sand', tex: C6_SAND, tint: C6_FTINT, gen: genC6Wreck, ch1: 1, ch2: 1 },
+  c6marsh: { name: '소금 습지', town: '소금 습지', big: true, size: 128, bg: 'tex_swamp', tex: C6_MARSH, tint: C6_FTINT, gen: genC6Marsh, ch1: 1, ch2: 1 },
+  c6shore: { name: '그림자 해안', town: '그림자 해안', big: true, size: 128, bg: 'tex_d_sand', tex: C6_SAND, tint: C6_FTINT, gen: genC6Shore, ch1: 1, ch2: 1 },
+  c6d0: C6D('c6d0', '가문의 불 창고', () => dgBuild({ seed: 6700, style: 'cellar', lv: [60, 61], floor: 9, mons: [['c6guard', 'c6taker'], ['c6taker']], edge: [[.5, 'prop3_crockA'], [.3, 'prop_timbers'], [.2, 'prop3_stalA']], edgeP: .45,
+    spots: [{ id: 'jars', name: '거둔 불씨 항아리들', x: 64, y: 70, r: 6, t: 9 }] })),
+  c6d1: C6D('c6d1', '해식 동굴', () => dgBuild({ seed: 6711, style: 'procession', lv: [61, 62], floor: 9, mons: [['c6snake'], ['c6snake', 'c6crab']], edge: [[.5, 'prop3_stalA'], [.3, 'prop3_crockA'], [.2, 'prop5_srockA']], edgeP: .4,
+    spots: [{ id: 'pool', name: '조수 웅덩이', x: 64, y: 64, r: 6, t: 9 }] })),
+  c6d2: C6D('c6d2', '소금 광산', () => dgBuild({ seed: 6722, style: 'rings', lv: [62, 64], floor: 9, mons: [['c6shade', 'c6hound'], ['c6crab', 'c6shade']], edge: [[.4, 'prop_orepile'], [.3, 'prop_timbers'], [.3, 'prop3_blocksA']], edgeP: .4,
+    spots: [{ id: 'shaft', name: '무너진 갱도 끝', x: 64, y: 76, r: 6, t: 9 }] })),
+  c6d3: C6D('c6d3', '그림자 굴', () => dgBuild({ seed: 6733, style: 'catacomb', lv: [64, 65], floor: 9, mons: [['c6shade', 'c6mirror'], ['c6shade', 'c6hound']], edge: [[.5, 'prop3_stalA'], [.5, 'prop4_chainA']], edgeP: .4,
+    spots: [{ id: 'cell', name: '그림자 감옥', x: 64, y: 62, r: 7, t: 9 }] })),
+  c6d4: C6D('c6d4', '등대 내부', () => dgBuild({ seed: 6744, style: 'rings', lv: [66, 67], floor: 9, mons: [['c6pale', 'c6shade'], ['c6pale']], edge: [[.5, 'prop3_crockA'], [.5, 'pillar']], edgeP: .4,
+    spots: [{ id: 'stairs', name: '나선 계단참', x: 64, y: 76, r: 6, t: 9 }] })),
+  c6d5: C6D('c6d5', '남보라 등대 꼭대기', () => dgBuild({ seed: 6755, style: 'rings', lv: [67, 68], floor: 9, cap: 6, mons: [['c6pale', 'c6shade']], edge: [[.5, 'prop3_crockA'], [.5, 'pillar']], edgeP: .4,
+    spots: [{ id: 'lamp', name: '남보라 등불 앞', x: 64, y: 68, r: 6, t: 9 }] }),
+    { boss: { type: 'meshar', x: 64, y: 56, lvl: 68 }, bossAt: 23, stone: 'indigo', down: '메샤르가 무릎을 꿇었습니다. 남보라 빛이 꺼지고, 위에서 내려온 빛만 남습니다!' })
+};
+for (const [id, z] of Object.entries(C6Z)) { C1Z[id] = z; if (!z.safe) { const a = c1Arrive(id, Object.keys(C1_GATES[id])[0]); z.safe = { x: a.x, y: a.y, r: 3.6 }; z.spawn = { x: a.x, y: a.y }; } if (!z.spawn) z.spawn = { x: 64, y: 66 }; ZONES[id] = z; delete z.ch2; }
+try { Object.assign(WORLD.zones, { c6d4: [7, 2], c6d2: [8, 2], c6marsh: [9, 2], c6pass: [10, 2], c6hill: [11, 2], c6d5: [7, 3], c6d1: [8, 3], c6shore: [9, 3], c6town: [10, 3], c6pine: [11, 3],
+  c6d3: [7, 4], c6d0: [8, 4], c6wreck: [9, 4], c6cape: [10, 4], c6sand: [11, 4] }); WORLD.towns.c6town = 1; } catch (_) { }
+try { const B = {}; for (const k of C6_IDS) B[k] = k === 'c6town' ? 'c5town' : k === 'c6d5' ? 'c5boss' : C6Z[k].cave ? 'c5cave' : 'c5field'; Object.assign(BGM_ZONE, B); } catch (_) { }   // 6장 곡이 나오기 전까지 5장 곡
+try { const t = STONES.find(s => s.id === 'indigo'); if (t) { t.where = '별 없는 바닷가 · 남보라 등대 꼭대기'; t.foe = '어둠의 가디언 · 메샤르'; } } catch (_) { }
+try { if (!TV_CH.some(c => c[0] === 'c6')) TV_CH.push(['c6', '6장 · 별 없는 바닷가']); } catch (_) { }
+PURIFY.indigo = { w: '빛이 있어서 그림자가 생긴다. 아무도 너를 비추지 않는다. 네 손의 빛으로 어둠을 이겨라.', good: '저도 스스로 빛날 수 없습니다. 엘이 비추셔야 악을 이길 수 있습니다', bad: '누구도 구해 주지 않는다. 내 손의 빛으로 어둠을 이기겠다', ok: '스스로 빛날 수 없다는 고백에 남보라 빛이 걷히고, 보석이 위에서 오는 빛을 받아 맑은 남빛으로 비춥니다.' };
+// 지도 밖 테두리: 숲 대신 젖은 바위·절벽·소나무
+{ const dt = drawTree; drawTree = function (c, o) {
+    if (!ZONE || typeof zoneId !== 'string' || !zoneId.startsWith('c6') || ZONE.cave) return dt.apply(this, arguments);
+    const v = o.v, w = v * 11 % 1, pick = v < .32 ? 'prop5_srockA' : v < .55 ? 'prop5_srockB' : v < .75 ? 'prop5_scliffB' : v < .82 ? 'prop5_scliffA' : 'prop3_pineA';
+    const k = pick + (w > .5 ? '_b' : ''), S = SPR[k]; if (!S || !S.img) return dt.apply(this, arguments);
+    const tree = pick === 'prop3_pineA', cliff = pick.includes('scliff');
+    const sc = (tree ? .8 + w * .2 : cliff ? .85 + w * .2 : 1.15 + (v * 13 % 1) * .35) * o.s, sx = isoX(o.x, o.y), sy = isoY(o.x, o.y);
+    shadow(c, sx, sy, (tree ? 14 : cliff ? 26 : 20) * o.s);
+    const al = occl(o, P.x + P.y < o.x + o.y && behindRect(sx, sy, S.w * sc * .42, S.h * sc * .92));
+    drawSpr(c, k, sx, sy + (tree ? 3 : 6), { scale: sc, flip: v * 7 % 1 > .5, alpha: al == null ? undefined : al });
+  }; }
+
+/* ===== 넓은 보스 싸움터 (반지름 13~15칸) ===== */
+arenaDef('c6d0', { cx: 64, cy: 60, r: 13, floor: 9,
+  decor: ({ put, fire, at }) => { for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; if (ARENA_N(a)) continue; const [x, y] = at(a, 11.8); put(k % 2 ? 'prop3_crockA' : 'prop3_crockA_b', x, y, 1, 1, 1); }
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + TAU / 12; if (ARENA_N(a)) continue; const [x, y] = at(a, 9.4); fire(Math.floor(x) + .5, Math.floor(y) + .5, 120); }
+    for (const a of [.5, 2.6, 3.7, 5.6]) { const [x, y] = at(a, 12.4); put('prop5_flagA', x, y, 1, 1, 1, { flip: a > 3 }); } },
+  paint: (c, t, A) => { const X = isoX(A.cx, A.cy), Y = isoY(A.cx, A.cy), g = c.createRadialGradient(X, Y, 20, X, Y, 340); g.addColorStop(0, 'rgba(120,50,10,.3)'); g.addColorStop(1, 'rgba(60,20,8,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(X, Y, 340, 170, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(30,18,8,.5)'; c.lineWidth = 3; arenaEll(c, A, 5.5); c.stroke(); for (let k = 0; k < 10; k++) { arenaSeg(c, A, k / 10 * TAU, 5.8, 8.2); c.stroke(); } },
+  top: (c, t, A) => { c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 40; k++) { const life = ((t * (.12 + (k % 4) * .03) + k * .137) % 1), a = k * 2.399, rr = 2 + (k * 5.1 % 10), x = A.cx + Math.cos(a) * rr, y = A.cy + Math.sin(a) * rr, X = isoX(x, y) + Math.sin(t * 1.3 + k) * 8, Y = isoY(x, y) - life * 170, al = Math.sin(life * Math.PI) * .55;
+      c.fillStyle = `rgba(255,${120 + (k % 6) * 16},50,${al})`; c.fillRect(X, Y, 2, 2); } c.globalCompositeOperation = 'source-over'; } });
+arenaDef('c6wreck', { cx: 64, cy: 70, r: 14, floor: 0,
+  decor: ({ put, at }) => { for (const [a, k] of [[.4, 'prop3_wreck'], [2.4, 'prop3_wreck_b'], [3.6, 'prop_boat'], [5.4, 'prop3_wreck']]) { const [x, y] = at(a, 13); put(k, x, y, 2, 2, 1, { flip: a > 3 }); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + .3; if (ARENA_N(a)) continue; const [x, y] = at(a, 12.2); put(k % 2 ? 'prop5_srockA' : 'prop5_srockB_b', x, y, 1, 1, 1); } },
+  paint: (c, t, A) => { for (let k = 0; k < 4; k++) { const rr = 4 + k * 2.6 + Math.sin(t * .8 + k) * .4; c.strokeStyle = `rgba(20,30,50,${.35 - k * .06})`; c.lineWidth = 3; arenaEll(c, A, rr); c.stroke(); } } });
+arenaDef('c6d2', { cx: 64, cy: 60, r: 13, floor: 9,
+  decor: ({ put, fire, at }) => { for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; if (ARENA_N(a)) continue; const [x, y] = at(a, 12); put(k % 3 ? 'prop3_blocksA' : 'prop_orepile', x, y, 1, 1, 1, { flip: k % 2 === 0 }); }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + TAU / 8; const [x, y] = at(a, 9.5); fire(Math.floor(x) + .5, Math.floor(y) + .5, 100); } },
+  paint: (c, t, A) => { const R = mulberry32(6262); for (let k = 0; k < 40; k++) { const a = R() * TAU, rr = R() * 11, x = A.cx + Math.cos(a) * rr, y = A.cy + Math.sin(a) * rr; c.fillStyle = 'rgba(230,228,220,.18)'; c.beginPath(); c.ellipse(isoX(x, y), isoY(x, y), 10 + R() * 14, 4 + R() * 6, 0, 0, TAU); c.fill(); } } });
+const C6WB = [[45], [135], [225], [315]].map(([d]) => d * Math.PI / 180);   // 수문장 방의 남보라 횃대 4개 (방 가운데에서 9.5칸)
+arenaDef('c6d4', { cx: 64, cy: 58, r: 14, floor: 9,
+  decor: ({ put, at }) => { for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; if (ARENA_N(a)) continue; const [x, y] = at(a, 13); put('prop4_pillarA', x, y, 1, 1, 1, { flip: k % 2 === 0 }); } for (const a of C6WB) { const [x, y] = at(a, 9.5); block[Math.floor(y) * N + Math.floor(x)] = 1; } },
+  paint: (c, t, A) => { c.strokeStyle = 'rgba(110,108,255,.22)'; c.lineWidth = 2; for (let k = 0; k < 3; k++) { arenaEll(c, A, 3 + k * 3.2); c.stroke(); } } });
+arenaDef('c6d5', { cx: 64, cy: 58, r: 15, floor: 9,
+  decor: ({ put, at }) => { for (let k = 0; k < 18; k++) { const a = k / 18 * TAU; if (ARENA_N(a)) continue; const [x, y] = at(a, 14.2); put('prop4_pillarA', x, y, 1, 1, 1, { flip: k % 2 === 0 }); } },
+  paint: (c, t, A) => { const X = isoX(A.cx, A.cy), Y = isoY(A.cx, A.cy), g = c.createRadialGradient(X, Y, 10, X, Y, 300); g.addColorStop(0, 'rgba(110,108,255,.28)'); g.addColorStop(1, 'rgba(60,50,160,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(X, Y, 300, 150, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(150,150,255,.35)'; c.lineWidth = 2; arenaEll(c, A, 6); c.stroke(); arenaEll(c, A, 10.5); c.stroke(); for (let k = 0; k < 12; k++) { arenaSeg(c, A, k / 12 * TAU + t * .05, 6.3, 10.2); c.stroke(); } } });
+
+/* ===== 어둠 (서쪽·등대 쪽일수록 짙다) · 남보라 횃대 · 위에서 내려오는 빛 ===== */
+const C6DARK = { c6pine: .52, c6hill: .5, c6pass: .55, c6town: .44, c6sand: .58, c6cape: .62, c6marsh: .74, c6wreck: .76, c6shore: .82, c6d0: .66, c6d1: .78, c6d2: .8, c6d3: .86, c6d4: .8, c6d5: .76 };
+const C6 = { off: null, braz: [], pillar: null, total: 0, sparkT: 0 };
+function c6Clear() { return Q && Q.stage >= 25; }
+function c6On() { return typeof zoneId === 'string' && zoneId.startsWith('c6') && ZONE && !(ZONE.tv); }
+// 남보라 횃대: 마을(2막 장면 뒤~정화 전) · 수문장 방. 다가가 1초 서 있으면 꺼진다
+function c6BrazSetup() {
+  C6.braz = [];
+  if (zoneId === 'c6town' && Q.c6ind && Q.stage <= 23) for (const [x, y] of [[60, 56], [68, 56], [60, 64], [68, 64], [64, 52]]) { if (Q.c6douse && Q.c6douse[x + ',' + y]) continue; C6.braz.push({ x: x + .5, y: y + .5, on: 1, id: x + ',' + y, t: 0 }); }
+  if (zoneId === 'c6d4') for (const a of C6WB) C6.braz.push({ x: Math.floor(64 + Math.cos(a) * 9.5) + .5, y: Math.floor(58 + Math.sin(a) * 9.5) + .5, on: 1, war: 1, t: 0 });
+}
+{ const lz = loadZone; loadZone = function () { const r = lz.apply(this, arguments); try { C6.pillar = null; C6.total = 0; c6BrazSetup(); } catch (_) { } return r; }; }
+function c6Lights() {   // [x, y, 반지름(칸)] — 그림자 몬스터가 '빛 안'에 있는지, 어둠 덮개를 어디서 걷을지
+  const L = []; for (const l of LAMPS) { if (l.on && !l.on()) continue; L.push([l.x, l.y, Math.max(2.6, (l.r || 80) / 26)]); }
+  for (const b of C6.braz) if (b.on) L.push([b.x, b.y, 4.2]);
+  if (C6.pillar) L.push([C6.pillar.x, C6.pillar.y, C6.pillar.r + .6]);
+  return L;
+}
+function c6Lit(x, y) { for (const [lx, ly, r] of c6Lights()) if (dxy(x, y, lx, ly) < r) return true; return false; }
+function c6Dark(c) {
+  let lv = C6DARK[zoneId] ?? .6; if (c6Clear()) lv *= .35; if (C6.total) lv = Math.max(lv, .95);
+  const W = Math.ceil(VW / 4), H = Math.ceil(VH / 4); if (!C6.off) C6.off = document.createElement('canvas');
+  const o = C6.off; if (o.width !== W || o.height !== H) { o.width = W; o.height = H; }
+  const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+  g.fillStyle = `rgba(3,4,12,${lv})`; g.fillRect(0, 0, W, H); g.setTransform(.25, 0, 0, .25, 0, 0); g.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a = 1) => { const X = isoX(x, y), Y = isoY(x, y) - 18; if (X < -r || Y < -r || X > VW + r || Y > VH + r) return; const gr = g.createRadialGradient(X, Y, r * .15, X, Y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.6, `rgba(0,0,0,${a * .55})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(X, Y, r, r * .62, 0, 0, TAU); g.fill(); };
+  hole(P.x, P.y, C6.total ? 70 : 190, C6.total ? .5 : .95);
+  for (const [x, y, r] of c6Lights()) hole(x, y, r * 44, 1);
+  const s = storyCur(); if (s && (s.t === 'read' || s.t === 'go') && s.zone === zoneId) { const [x, y] = storyXY(s); hole(x, y, 110, .8); }
+  c.save(); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.drawImage(o, 0, 0, W, H, 0, 0, VW, VH); c.restore();
+}
+const C6POST = [];   // 어둠 덮개 위에 그리는 것들 (빛 자체: 빛기둥 · 수문장 빛줄기)
+{ const dg = drawLampGlow; drawLampGlow = function (c) { try { if (c6On()) { c6Dark(c); for (const f of C6POST) { c.save(); try { f(c); } catch (_) { } c.restore(); } } } catch (_) { } return dg.apply(this, arguments); }; }
+{ const dd = drawDarkness; drawDarkness = function () { if (c6On()) return; return dd.apply(this, arguments); }; }
+// 남보라 횃대 · 빛기둥 그리기
+spxAdd({ dur: 1e9, upd: () => { }, gd: (c) => { if (!c6On()) return;
+    for (const b of C6.braz) { const X = isoX(b.x, b.y), Y = isoY(b.x, b.y);
+      if (b.on && b.t > 0) { c.strokeStyle = 'rgba(255,230,160,.9)'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 30, 15, 0, -Math.PI / 2, -Math.PI / 2 + TAU * b.t); c.stroke(); } }
+    const pl = C6.pillar; if (pl) { const X = isoX(pl.x, pl.y), Y = isoY(pl.x, pl.y), k = Math.min(1, (time - pl.t0) / .5);
+      c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(X, Y, 4, X, Y, pl.r * 34); g.addColorStop(0, `rgba(255,252,235,${.55 * k})`); g.addColorStop(1, 'rgba(255,250,230,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(X, Y, pl.r * 34, pl.r * 17, 0, 0, TAU); c.fill(); c.restore(); } },
+  td: (c) => { if (!c6On()) return;
+    for (const b of C6.braz) { const X = isoX(b.x, b.y), Y = isoY(b.x, b.y);
+      c.fillStyle = '#22202c'; c.fillRect(X - 3, Y - 46, 6, 46); c.fillStyle = '#2e2a3a'; c.beginPath(); c.moveTo(X - 14, Y - 50); c.lineTo(X + 14, Y - 50); c.lineTo(X + 8, Y - 42); c.lineTo(X - 8, Y - 42); c.closePath(); c.fill();
+      if (!b.on) { c.globalAlpha = .4; c.drawImage(spTex('smoke', '120,120,130', 1), X - 12, Y - 80, 24, 30); c.globalAlpha = 1; continue; }
+      c.save(); c.globalCompositeOperation = 'lighter'; const fl = .8 + Math.sin(time * 9 + b.x) * .12 + Math.sin(time * 23 + b.y) * .06;
+      const g = c.createRadialGradient(X, Y - 58, 2, X, Y - 58, 90); g.addColorStop(0, `rgba(170,165,255,${.8 * fl})`); g.addColorStop(.3, `rgba(110,108,255,${.35 * fl})`); g.addColorStop(1, 'rgba(60,40,200,0)'); c.fillStyle = g; c.fillRect(X - 90, Y - 148, 180, 180);
+      c.fillStyle = `rgba(210,205,255,${.9 * fl})`; c.beginPath(); c.moveTo(X - 7, Y - 50); c.quadraticCurveTo(X - 6 + Math.sin(time * 11) * 2, Y - 66, X + Math.sin(time * 7) * 3, Y - 78 * fl); c.quadraticCurveTo(X + 6, Y - 64, X + 7, Y - 50); c.closePath(); c.fill(); c.restore(); }
+  } });
+C6POST.push((c) => { const pl = C6.pillar; if (pl) { const X = isoX(pl.x, pl.y), Y = isoY(pl.x, pl.y), k = Math.min(1, (time - pl.t0) / .5), W = pl.r * 30;
+      c.save(); c.globalCompositeOperation = 'lighter'; const gg = c.createRadialGradient(X, Y, 4, X, Y, W * 1.3); gg.addColorStop(0, `rgba(255,252,235,${.5 * k})`); gg.addColorStop(1, 'rgba(255,250,230,0)'); c.fillStyle = gg; c.beginPath(); c.ellipse(X, Y, W * 1.3, W * .65, 0, 0, TAU); c.fill(); const g = c.createLinearGradient(X - W, 0, X + W, 0); g.addColorStop(0, 'rgba(255,250,230,0)'); g.addColorStop(.5, `rgba(255,252,240,${.78 * k})`); g.addColorStop(1, 'rgba(255,250,230,0)'); c.fillStyle = g; c.fillRect(X - W, Y - 900, W * 2, 900);
+      for (let i = 0; i < 14; i++) { const ph = (time * .5 + i / 14) % 1, x = X + Math.sin(i * 7.3) * W * .7, y = Y - ph * 600; c.fillStyle = `rgba(255,250,220,${(1 - ph) * .7 * k})`; c.fillRect(x, y, 2, 6); } c.restore(); } });
+// 남보라 횃대 끄기: 곁에 1초 서 있으면 꺼진다
+setInterval(() => { try { if (!c6On() || !P || !P.alive) return; for (const b of C6.braz) { if (!b.on) continue;
+      if (dxy(P.x, P.y, b.x, b.y) < 1.9) { b.t = Math.min(1, b.t + .1); if (b.t >= 1) { b.on = 0; b.t = 0; b.off = time; ring(b.x, b.y, 1.2, 'rgba(160,160,255,.8)', .5, 3); floater(b.x, b.y, '남보라 빛을 껐다', '#b8b6ff', 15, 80); try { sfx('magic'); } catch (_) { }
+          if (b.id) { Q.c6douse = Q.c6douse || {}; Q.c6douse[b.id] = 1; persist(); } } }
+      else b.t = Math.max(0, b.t - .2); } } catch (_) { } }, 100);
+// 그림자 몬스터: 빛 밖에서는 잘 맞지 않는다 · 메샤르 3단계 완전한 어둠에서는 빛기둥 안에서만 피해가 들어간다
+{ const dm = dmgMonster; dmgMonster = function (m, base, o) {
+    try { if (m && m.alive && c6On() && typeof base === 'number') {
+      if (m.type === 'meshar' && C6.total) { if (!(C6.pillar && dxy(P.x, P.y, C6.pillar.x, C6.pillar.y) < C6.pillar.r)) { if (!m._c6missT || time > m._c6missT) { m._c6missT = time + .5; floater(m.x, m.y, '빛이 없다… 통하지 않는다', '#9a98c8', 14, 80); } return 0; } base *= 1.5; }
+      else if (m.def.shade && !c6Clear() && !c6Lit(m.x, m.y) && rnd() < .35) { if (!m._c6missT || time > m._c6missT) { m._c6missT = time + .4; floater(m.x, m.y, '빗나감', '#8f8cb8', 13, 60); } return 0; } } } catch (_) { }
+    return dm.call(this, m, base, o); }; }
+
+/* ===== 사라진 사람 7명 · 그림자 사슬 끊기 (3초 · 그림자가 몰려옴, 사람 곁을 지켜야 함) ===== */
+const C6P = [
+  { n: 1, zone: 'c6sand', x: 50, y: 84, who: '모래톱의 어부 아내 한나', spr: 'npc_hanna', say: '별과 달이 사라진 밤부터 우리는 저마다 횃불을 들었어요. 서로 조금씩 불을 빌려 주면서요. 그때는… 그래도 서로를 보며 살았어요.' },
+  { n: 2, zone: 'c6marsh', x: 70, y: 76, who: '소금 캐던 청년 오벳', spr: 'npc_c2obet', say: '파수대장이 우리 불씨를 거뒀어요. 가문에 들어가야 불을 돌려받을 수 있다며. 불이 없는 집은 밤마다 그림자가 문을 긁었어요.' },
+  { n: 3, zone: 'c6wreck', x: 36, y: 40, who: '난파선 선원 에단', spr: 'npc_c2ethan', say: '메샤르가 불을 똑같이 나눠 줄 때는 다들 기뻐했죠. 그런데 나눌수록 불이 작아졌어요. 다들 제 불만 지키느라 서로 등을 돌렸고요.' },
+  { n: 4, zone: 'c6cape', x: 40, y: 70, who: '갯바위의 소녀 피오나', spr: 'npc_pona', say: '남보라 빛은 꺼지지 않았어요. 기름도 장작도 없이요. 우리는 이제 다 끝났다고 생각했죠. 다시는 어둡지 않을 거라고.' },
+  { n: 5, zone: 'c6shore', x: 56, y: 92, who: '해안의 형 요압', spr: 'npc_c4joab', say: '남보라 빛이 밝을수록 그림자가 짙어졌어요. 그림자가 내 동생을 끌고 갔어요. 빛 바로 밑에서요.' },
+  { n: 6, zone: 'c6d2', x: 64, y: 76, who: '소금 광산 갱부 미로', spr: 'npc_miro', say: '사람들이 메샤르를 원망했어요. 네가 켠 빛 때문이라고. 그날부터 그녀는 돌만 보며 혼잣말을 했어요.' },
+  { n: 7, zone: 'c6d3', x: 64, y: 62, who: '그림자 굴의 아이 하나', spr: 'npc_hana', say: '그녀가 말했어요. 빛이 없으면 그림자도 없다고. 그래서… 우리 불까지 전부 끄러 온대요. 마을 사람들 불까지 전부요.' }
+];
+const C6R = { on: null };
+setTimeout(() => { for (const p of C6P) { NPC_NAME['c6p' + p.n] = p.who;
+    const prev = Object.getOwnPropertyDescriptor(ZONES[p.zone], 'npcs'), base = prev && prev.get ? prev.get : null;
+    const me = { id: 'c6p' + p.n, name: p.who, spr: p.spr, x: p.x + .4, y: p.y + .4, reach: 1.6, fx: 1, lines: () => '<p>(검은 그림자 사슬에 묶여 있다. 사슬을 끊어야 한다.)</p>' };
+    Object.defineProperty(ZONES[p.zone], 'npcs', { configurable: true, get: () => (base ? base() : []).concat(Q && Q.c6r && Q.c6r[p.n] ? [] : [me]) }); } }, 0);
+function c6Rescue(p, s, done) {
+  if (C6R.on) return; const R = C6R.on = { p, t: 0, need: 3, wave: 0, mons: [], born: time };
+  floater(p.x, p.y, '그림자 사슬을 끊어라! 곁을 지켜라', '#d8d4ff', 16, 120); try { sfx('magic'); } catch (_) { }
+  const spawnWave = k => { for (let i = 0; i < k; i++) { for (let tr = 0; tr < 12; tr++) { const a = rnd() * TAU, r = 6.5 + rnd() * 2.5, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!canStand(x, y)) continue;
+        const m = spawnMonster(rnd() < .7 ? 'c6shade' : 'c6hound', x, y, Math.max(58, (ZONE.lv && ZONE.lv[0]) || 60)); m.aggro = true; R.mons.push(m); try { fx('fx_dark', x, y, { z: 0, size: 70, quiet: true }); } catch (_) { } break; } } };
+  spawnWave(3);
+  spxAdd({ dur: 60, upd: (q) => {
+      if (C6R.on !== R) { q.t = q.dur; return; }
+      if (!P.alive || zoneId !== p.zone || dxy(P.x, P.y, p.x, p.y) > 12) { for (const m of R.mons) if (m.alive) m.alive = false; C6R.on = null; s._cool = time + 2; q.t = q.dur; toast('사슬이 다시 조여듭니다. 다시 다가가 끊으세요.', 'red'); return; }
+      const dt = 1 / 60, near = dxy(P.x, P.y, p.x, p.y) < 2.6, blocked = R.mons.some(m => m.alive && dxy(m.x, m.y, p.x, p.y) < 1.8);
+      if (near && !blocked) R.t += dt; else if (blocked) R.t = Math.max(0, R.t - dt * .6);
+      R.wave += dt; if (R.wave > 1.4 && R.mons.filter(m => m.alive).length < 7) { R.wave = 0; spawnWave(2); }
+      if (R.t >= R.need) { C6R.on = null; q.t = q.dur; for (const m of R.mons) if (m.alive) { m.alive = false; try { fx('fx_dark', m.x, m.y, { z: 30, size: 60, quiet: true }); } catch (_) { } }
+        flash(.25, '220,220,255'); ring(p.x, p.y, 2.2, 'rgba(255,250,220,.9)', .6, 4); floater(p.x, p.y, '사슬이 끊어졌다!', '#fff2c8', 18, 120);
+        Q.c6r = Q.c6r || {}; Q.c6r[p.n] = 1; persist(); done(); } },
+    gd: (c, q) => { if (C6R.on !== R) return; const X = isoX(p.x, p.y), Y = isoY(p.x, p.y), k = R.t / R.need;
+      c.save(); c.strokeStyle = 'rgba(20,14,40,.85)'; c.lineWidth = 4; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + time * .4, x2 = p.x + Math.cos(a) * 2.6, y2 = p.y + Math.sin(a) * 2.6; c.beginPath(); c.moveTo(X, Y - 30); c.quadraticCurveTo((X + isoX(x2, y2)) / 2, (Y + isoY(x2, y2)) / 2 + 10, isoX(x2, y2), isoY(x2, y2)); c.stroke(); }
+      c.strokeStyle = 'rgba(255,215,120,.95)'; c.lineWidth = 5; c.beginPath(); c.ellipse(X, Y, 64, 32, 0, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+      c.strokeStyle = 'rgba(255,215,120,.3)'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 2.6 * 32, 2.6 * 16, 0, 0, TAU); c.stroke(); c.restore(); } });
+}
+{ const sd = storyDialog; storyDialog = function (s, who) {
+    if (s && s.resc) { const p = C6P[s.resc - 1]; if (!(Q.c6r && Q.c6r[p.n])) { if (!C6R.on) c6Rescue(p, s, () => sd.call(this, s, p.who)); s._cool = time + 1e6; return; } return sd.call(this, s, p.who); }
+    return sd.apply(this, arguments); }; }
+// 사슬이 끊겨도(빛기둥 쿨이 길어도) 다시 다가갈 수 있게
+setInterval(() => { try { const s = storyCur(); if (s && s.resc && !C6R.on && s._cool > time + 100) s._cool = time + 1; } catch (_) { } }, 500);
+
+/* ===== 네르 사람들 (그림은 다른 장 3D 사람을 빌려 씀) ===== */
+setTimeout(() => {
+  const N6 = (id, name, spr, x, y, fx, lines) => { NPC_NAME[id] = name; return { id, name, spr, x, y, reach: 1.6, fx, lines }; };
+  npcList(C6_TOWN, [
+    N6('c6sara', '등잔 장수 사라', 'npc_c4michal', 60.6, 66.4, 1, () => Q.stage >= 25 ? '<p>오늘 밤엔 등잔을 하나도 못 팔았어요. 다들 달빛 아래 그냥 앉아 있거든요. 그래도 좋아요.</p>' : '<p>등잔 하나에 불씨 한 톨. 요즘은 불씨가 금보다 귀해요.</p>'),
+    N6('c6yona', '늙은 어부 요나', 'npc_c5bar', 34.4, 82.4, 1, () => Q.stage >= 25 ? '<p>별을 보고 배를 띄운 게 몇 해 만인지. 바다가 길을 다시 보여 주는구먼.</p>' : '<p>별이 없으니 배를 못 띄우지. 바다에서 길을 알려 주던 건 늘 위에 있는 것들이었네.</p>'),
+    N6('c6elihu', '별을 기억하는 노인 엘리후', 'npc_c4elihu', 97.4, 42.4, -1, () => Q.stage >= 25 ? '<p>보게, 달이 해를 받아 비추고 있네. 처음부터 그렇게 지어진 게지.</p>' : '<p>달은 제 빛이 없다네. 해를 받아 비추는 게지. 사람도 그렇다는 걸 다들 잊었어.</p>'),
+    Object.assign(N6('c6meshar', '공평을 외치는 메샤르', 'npc_c2rahel', 66.4, 60.4, -1, () => Q.c6ind ? '<p>(그녀의 손에 쥔 돌에서 남보라 빛이 새어 나온다. 그녀는 당신을 보지 않고 빛만 본다.)</p>' : '<p>불은 모두의 것이에요. 누구도 혼자 쥐어서는 안 돼요.</p>'), { show: () => Q.stage < 23 })
+  ]);
+}, 0);
+
+/* ===== 6장 이야기 (제21~24단계) ===== */
+function c6Scene(title, html, fn) { DLG_MODE = 'npc'; showDialog(title, '네르', html, [{ label: '계속', fn: () => { closeDialog(); if (fn) fn(); } }]); }
+setTimeout(() => {
+  const T = C6_TOWN, H = C1_TOWN, W = (n) => ({ t: 'read', resc: n, zone: C6P[n - 1].zone, x: C6P[n - 1].x, y: C6P[n - 1].y, r: 2.4, name: C6P[n - 1].who,
+    title: `${ZONES[C6P[n - 1].zone].name}에서 사라진 사람 구하기 (${n} / 7)`, hint: `${ZONES[C6P[n - 1].zone].name} · 그림자 사슬에 묶인 사람`,
+    d: () => `<p>사슬이 풀리자 ${C6P[n - 1].who}이(가) 주저앉아 숨을 고른다.</p><p class="lore">— 사라진 사람 ${n} —</p><p class="lore">${C6P[n - 1].say}</p>` });
+  STORY[21] = [
+    { t: 'talk', npc: 'orna', zone: H, title: '길잡이 오르나에게 서쪽 바닷가 소식 듣기', hint: '하울 마을 광장 · 제단 옆',
+      d: `<p>미그달 위로 구름이 걷혔다는 소식이 왔네. 그런데 이상한 소식도 함께 왔어. 산맥 서쪽 바닷가 하늘만은 여전히 새카맣다는구먼. 별도 달도 안 보인대.</p><p>구름 때문이 아닐세. 거기 하늘은 맑은데 빛만 들지 않는 게야. …보석이 얽혀 있을지도 모르네. 잿빛 비탈 서쪽 끝 솔숲길로 내려가 보게.</p>` },
+    { t: 'go', zone: 'c6pine', x: 40, y: 60, r: 6, title: '잿빛 비탈 서쪽 끝 내리막 솔숲으로 내려가기', hint: '미그달 서쪽 → 잿빛 비탈 → 서쪽 끝 솔숲길' },
+    { t: 'read', zone: 'c6pine', x: 40, y: 60, name: '바다가 내려다보이는 바위', title: '솔숲 바위에서 바닷가 내려다보기', hint: '내리막 솔숲 · 빛기둥',
+      d: `<p>솔숲이 끝나는 바위에서 바닷가가 내려다보인다. 하늘에는 별 하나 없다. 달도 없다. 검은 바다 위로 작은 불빛들만 점점이 흔들린다. 사람들이 든 횃불이다.</p><p>그리고 저 멀리 곶 끝에, 불 꺼진 등대 하나가 서 있다.</p>` },
+    { t: 'talk', npc: 'c6sara', zone: T, title: '네르의 등잔 장수 사라 만나기', hint: '내리막 솔숲 서쪽 → 네르 · 광장 남서쪽',
+      d: `<p>바깥에서 온 분이네요! 횃불도 없이 어떻게 내려오셨어요? …여기선 다들 저마다 불을 들고 다녀요. 별도 달도 사라진 밤부터요.</p><p>처음엔 서로 조금씩 불을 빌려 줬어요. 그런데 요즘은 파수대 언덕의 <b>불의 가문</b>이 불씨를 거둬 가요. 가문에 들어오면 불을 돌려준다면서요.</p>`,
+      ch: [{ label: '불의 가문이 뭔가요?', reply: `<p>파수대장 에쉬가 이끄는 집안이에요. "불이 많아야 가문이 커지고, 가문이 커야 어둠을 이긴다." 그게 그 사람 말이에요. 그래서 불을 거두고, 사람도 거둬요.</p>` }] },
+    { t: 'read', zone: 'c6hill', x: 64, y: 54, name: '불씨를 거두는 파수대', title: '파수대 언덕에서 불씨를 거두는 파수대 살펴보기', hint: '내리막 솔숲 북쪽 → 파수대 언덕 · 빛기둥',
+      d: `<p>파수대 아래 불씨 항아리가 줄지어 쌓여 있다. 항아리마다 집 이름이 적혀 있다. 그 옆 나무판에 새긴 글.</p><p class="lore">"불은 가문의 것이다. 가문에 든 자만 불을 쬔다. — 파수대장 에쉬"</p>` },
+    { t: 'kill', zone: 'c6hill', n: 15, title: '파수대 언덕의 가문 파수병 물리치기', hint: '파수대 언덕 어디서든' },
+    { t: 'read', zone: 'c6pass', x: 64, y: 60, name: '끌려가던 사람들의 자리', title: '횃불 고개에서 끌려가던 사람들의 자리 살펴보기', hint: '파수대 언덕 서쪽 → 횃불 고개 · 빛기둥',
+      d: `<p>밧줄과 꺼진 횃불이 흩어져 있다. 불씨를 내놓지 않은 사람들이 이 고개를 넘어 가문의 불 창고로 끌려갔다. 발자국이 북쪽 언덕으로 이어진다.</p>` },
+    { t: 'talk', npc: 'c6meshar', zone: T, title: '네르 광장에서 공평을 외치는 메샤르 만나기', hint: '횃불 고개 남쪽 → 네르 · 광장 한가운데',
+      d: `<p>당신이 가디언이군요. 나는 메샤르예요. 이 광장에서 사람들이 횃불을 나누던 걸 기억하는 사람이에요.</p><p>에쉬는 불을 쥐었어요. 많이 쥘수록 강해진다고 믿죠. 하지만 평화롭기 위해서는 불을 <b>모두에게 공평하게</b> 나눠야 해요. 누구 불이 더 크지도, 작지도 않게.</p><p>가문의 불 창고에 끌려간 사람들이 있어요. 그들을 풀어 주고 불씨를 되찾아 주세요. 나눔은 제가 맡을게요.</p>`,
+      ch: [{ label: '공평하게 나누면 어둠을 이길 수 있나요?', reply: `<p>…적어도 서로 싸우지는 않겠죠. 그거면 충분하지 않을까요? 지금 우리 손에 있는 건 이 불뿐이니까요.</p>` }] },
+    { t: 'kill', zone: 'c6d0', n: 1, only: 'c6esh', title: '가문의 불 창고에서 불의 파수대장 에쉬 쓰러뜨리기', hint: '파수대 언덕 북서쪽 → 가문의 불 창고' },
+    { t: 'read', zone: 'c6d0', x: 64, y: 70, name: '거둔 불씨 항아리들', title: '불 창고의 불씨 항아리 열기', hint: '가문의 불 창고 · 빛기둥',
+      d: `<p>항아리 뚜껑을 열 때마다 작은 불씨가 깜박인다. 묶여 있던 사람들이 하나둘 일어나 제 집 이름이 적힌 항아리를 찾는다. 불씨는 생각보다 작다. 모두 모아도 마을 하나를 밝히기엔 모자라 보인다.</p>` },
+    { t: 'talk', npc: 'c6sara', zone: T, title: '네르에 되찾은 불씨를 나누기', hint: '네르 · 광장 남서쪽 등잔 장수 사라',
+      d: `<p>불씨가 돌아왔어요! 메샤르가 집집마다 똑같이 나눠 주고 있어요. 큰 집도 작은 집도 한 톨씩.</p><p>…오늘 밤은 다들 웃었어요. 정말 오랜만에요. 그런데 이상하죠. 불을 나누고 나니까, 거리가 전보다 조금 더 어두워진 것 같아요.</p>`,
+      done: () => { Q.stage = 22; $('quest').dataset.sig = ''; persist(); toast('임무: 메샤르를 다시 찾아가기', 'gold'); } }
+  ];
+  STORY[22] = [
+    { t: 'talk', npc: 'c6meshar', zone: T, title: '네르 광장의 메샤르 다시 찾아가기', hint: '네르 · 광장 한가운데',
+      d: () => `<p>나눌수록 불이 작아졌어요. 사람들이 다시 제 불만 감싸기 시작했어요. 이대로면 또 누군가 불을 쥐려 하겠죠.</p><p>그런데 어젯밤… 회색 망토를 쓴 손님이 찾아왔어요. 이 돌을 주고 갔어요. <b>"꺼지지 않는 빛"</b>이라고.</p><p>(그녀가 손을 펴자, 푸른 돌에서 탁한 남보라 빛이 흘러나온다. 광장의 횃대들이 하나씩 남보라 불꽃으로 바뀐다. 사람들이 숨을 죽인다.)</p><p>보세요. 기름도 장작도 필요 없어요. 모두에게 똑같이, 영원히. 이제 가문도 필요 없어요. 이 빛 아래 우리는 하나예요.</p>`,
+      done: () => { Q.c6ind = 1; persist(); try { c6BrazSetup(); flash(.35, '110,108,255'); shake(4); } catch (_) { } } },
+    { t: 'read', zone: 'c6d1', x: 64, y: 64, name: '조수 웅덩이', title: '해식 동굴의 조수 웅덩이 살펴보기', hint: '네르 남쪽 → 갯바위 곶 → 남쪽 해식 동굴',
+      d: `<p>동굴 깊은 곳, 바닷물이 고인 웅덩이가 거울처럼 잔잔하다. 들여다보자 물에 비친 당신 뒤에 <b>회색 망토의 사내</b>가 서 있다. 돌아보면 아무도 없다.</p>`
+        + `<p><b>회색 망토의 사내</b>(물속에서): "그녀는 모두에게 똑같은 빛을 원했다. 나는 꺼지지 않는 빛을 주었을 뿐이다."</p>`
+        + `<p><b>회색 망토의 사내</b>: "파수대장은 불을 쥐었고, 그녀는 불을 나눴다. 둘 다 제 손으로 어둠을 이기려 했지."</p>`
+        + `<p><b>회색 망토의 사내</b>: "가디언, 너는 누구의 빛으로 싸우지?"</p>`
+        + `<p>(물이 출렁이며 모습이 흩어진다. 물 위에 푸른빛이 스민 깃털 하나가 떠 있다.)</p>` },
+    { t: 'talk', npc: 'c6yona', zone: T, title: '네르 부두의 늙은 어부 요나 만나기', hint: '네르 · 서남쪽 나무 부두',
+      d: `<p>남보라 빛이 켜진 날부터 사람들이 사라지네. 빛이 밝을수록 그 밑 그림자가 짙어져. 그 그림자가 사람을 끌고 가는 걸 내 눈으로 봤어.</p><p>모래톱, 소금 습지, 난파선 해변… 바닷가 곳곳에서 그림자가 사람들을 묶어 두고 있다네. 제발 찾아 주게.</p>` },
+    W(1), W(2), W(3),
+    { t: 'kill', zone: 'c6wreck', n: 1, only: 'c6capt', title: '난파선 해변에서 그림자 선장 쓰러뜨리기', hint: '갯바위 곶 서쪽 → 난파선 해변 · 해변 가운데' },
+    { t: 'talk', npc: 'c6elihu', zone: T, title: '네르 언덕의 엘리후에게 소식 전하기', hint: '네르 · 동북쪽 별을 기억하는 언덕',
+      d: `<p>돌아온 사람들이 말을 했다네. 사람들이 분노했어. "네가 켠 빛 때문이다." 메샤르에게 그렇게 소리쳤지.</p><p>…그 아이가 광장에서 무릎을 꿇고 돌에 대고 뭐라고 중얼거리더군. 돌이 대답하는 것 같았어. <b>"빛이 있어서 그림자가 생긴다. 빛을 없애면 그림자도 없다."</b></p><p>오늘 새벽 그 아이가 사라졌네. 등대 쪽으로 그림자 군대가 모이고 있어. 달은 제 빛이 없다네, 가디언. 해를 받아야 비추지. 저 아이는 그걸 잊었어. …우리 모두 잊었지.</p>`,
+      done: () => { Q.stage = 23; $('quest').dataset.sig = ''; persist(); toast('임무: 나머지 사라진 사람들을 구하고 등대로', 'gold'); } }
+  ];
+  STORY[23] = [
+    W(4), W(6),
+    { t: 'kill', zone: 'c6d2', n: 1, only: 'c6hunt', title: '소금 광산에서 그림자 사냥꾼 쓰러뜨리기', hint: '소금 습지 서쪽 → 소금 광산' },
+    W(5),
+    { t: 'kill', zone: 'c6town', n: 1, only: 'c6legion', title: '네르를 덮친 그림자 군단장 막기', hint: '네르 · 광장 (그림자 군대가 마을로 밀려온다)' },
+    W(7),
+    { t: 'douse', zone: 'c6town', n: 5, title: '네르 광장의 남보라 횃대 끄기', hint: '네르 · 광장 · 횃대 곁에 잠시 서 있으면 꺼진다' },
+    { t: 'kill', zone: 'c6d4', n: 1, only: 'c6warden', title: '등대 내부에서 등대 수문장 쓰러뜨리기', hint: '그림자 해안 서쪽 끝 → 등대 내부 · 남보라 횃대를 끄면 수문장이 무너진다' },
+    { t: 'read', zone: 'c6d5', x: 64, y: 68, r: 3, name: '남보라 등불 앞', title: '남보라 등대 꼭대기에 오르기', hint: '등대 내부 북쪽 → 등대 꼭대기',
+      d: `<p>등대 꼭대기. 거대한 등불 자리에 남보라 돌이 박혀 있고, 그 앞에 메샤르가 서 있다. 그녀 둘레로 그림자들이 무릎을 꿇고 있다.</p><p><b>메샤르</b>: "가디언… 공평하게 나눴어요. 아무도 더 갖지 않게, 아무도 덜 갖지 않게. 그런데 왜 그림자만 커지는 거죠?"</p><p><b>메샤르</b>: "돌이 그랬어요. 빛이 없으면 그림자도 없다고. 이제 전부 끌 거예요. 바닷가의 마지막 불까지."</p>` },
+    { t: 'boss', zone: 'c6d5', type: 'meshar', title: '남보라 등대 꼭대기에서 메샤르 막기', hint: '남보라 등대 꼭대기' }
+  ];
+  STORY[24] = [...PURIFY_STEPS('indigo'),
+    { t: 'talk', npc: 'c6elihu', zone: T, title: '네르의 엘리후에게 돌아가기', hint: '네르 · 동북쪽 별을 기억하는 언덕',
+      d: `<p>보게, 가디언. 달이 떴네. 별도. …저 달은 오늘도 제 빛이 하나도 없어. 해를 받아 비추고 있지. 그런데도 이렇게 밝지 않은가.</p><p>사람들이 광장에 횃불을 꽂아 두고 그냥 하늘을 보고 있네. 불을 쥐지도, 나누지도 않고. 위에서 오는 빛은 누가 나눠 주지 않아도 모두에게 똑같이 오니까.</p><p>…저기, 별 하나가 동쪽으로 흘러가는군. 만물의 중심 쪽이야.</p>` }
+  ];
+  const ot = ornaTalk;
+  ornaTalk = function () {
+    if (Q.stage < 21 || Q.stage > 24) return ot();
+    if (storyOrna()) return;
+    DLG_MODE = 'npc'; const sub = '하울 마을 · 엘의 길잡이';
+    if (Q.stage === 24) showDialog('길잡이 오르나', sub, `<p>별과 달의 남옥이 맑아졌구먼. 별과 달은 처음부터 스스로 빛나도록 지어지지 않았네. 받아서 비추도록 지어졌지. 그게 부끄러운 게 아니라 그게 그들의 영광이야.</p><p>불을 쥔 자도, 불을 나눈 자도 어둠을 이기지 못했어. 위에서 오는 빛만이 그림자를 이기지. …우리도 그렇다네.</p>`,
+      [{ label: '받기', fn: () => { P.gold += 4400; P.pots.hp += 6; P.pots.mp += 6; Q.stage = 25; persist(); toast('제6장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); } }]);
+    else ot();
+  };
+}, 90);
+// '남보라 횃대 끄기' 단계: 마을 광장의 남보라 횃대가 다 꺼지면 다음으로
+{ const sq = storyQuest; storyQuest = function () { const s = storyCur(); if (s && s.t === 'douse') { const n = Object.keys(Q.c6douse || {}).length; return [`${s.title} ${Math.min(n, s.n)} / ${s.n}`, s.hint]; } return sq.apply(this, arguments); }; }
+setInterval(() => { try { const s = storyCur(); if (s && s.t === 'douse' && Object.keys(Q.c6douse || {}).length >= s.n) storyAdvance(); } catch (_) { } }, 400);
+{ const dsm = drawStoryMarks; drawStoryMarks = function (c) { const r = dsm.apply(this, arguments); try { const s = storyCur(); if (s && s.t === 'douse' && zoneId === s.zone) for (const b of C6.braz) if (b.on) marker(c, isoX(b.x, b.y), isoY(b.x, b.y) - 96, '!'); } catch (_) { } return r; }; }
+// 등대 꼭대기: 장면을 읽어야 메샤르가 나타난다
+{ const bw = bossWanted; bossWanted = function () { if (zoneId === 'c6d5' && Q.stage === 23 && !Q.c6top) return false; return bw.apply(this, arguments); }; }
+setInterval(() => { try { if (zoneId !== 'c6d5' || Q.stage !== 23 || Q.c6top) return; const s = storyCur(); if (s && s.t === 'boss' && s.zone === 'c6d5') { Q.c6top = 1; persist(); flash(.3, '110,108,255'); shake(6); later(1.2, () => { try { if (!monsters.some(m => m.alive && m.type === 'meshar')) spawnBoss(); } catch (_) { } }); } } catch (_) { } }, 300);
+// 메샤르의 마지막 말 (결말은 아직 정하는 중: 살았는지 죽었는지 드러내지 않음)
+let C6_LAST = 0;
+{ const k0 = kill; kill = function (m) { if (m && m.type === 'meshar' && zoneId === 'c6d5' && Q.stage === 23) C6_LAST = 1; if (m && m.type === 'c6legion') { Q.c6legDown = 1; persist(); } return k0.apply(this, arguments); }; }
+{ const sg = stoneGain; stoneGain = function (id) {
+    if (!(id === 'indigo' && C6_LAST)) return sg.apply(this, arguments); C6_LAST = 0; C6.total = 0; C6.pillar = null;
+    DLG_MODE = 'npc'; showDialog('메샤르', '남보라 등대 꼭대기', `<p>(위에서 내려온 빛 속에서 남보라 돌이 그녀의 손을 떠나 구른다. 그림자들이 빛에 닿아 연기처럼 흩어진다.)</p><p>…모두에게 똑같이 나눠 주고 싶었어요. 그런데 내가 쥐고 나눈 빛은 그림자를 불렀죠.</p><p>빛은… 위에서 모두에게 똑같이 오는 것이었는데.</p><p>(메샤르는 그대로 눈을 감는다. 바다 위로 오랜만에 달이 떠오른다.)</p>`,
+      [{ label: '…', fn: () => { closeDialog(); toast('별과 달의 남옥을 손에 넣었습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+{ const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c6d5') msg = '하울 마을 제단으로 돌아가 별과 달의 남옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
+
+/* ===== 마을 방어전: 그림자 군단장이 네르를 덮친다 ===== */
+const C6TD = { wave: 0 };
+setInterval(() => { try {
+    if (zoneId !== 'c6town' || !P || !P.alive) return; const s = storyCur(); const on = s && s.t === 'kill' && s.only === 'c6legion';
+    if (!on) return; SAFE = { x: -999, y: -999, r: 0 };
+    if (!monsters.some(m => m.alive && m.type === 'c6legion')) { const m = spawnMonster('c6legion', 64, 52, 66); m.aggro = true; m.sp1 = 4; m.sp2 = 9; m.hx = 64; m.hy = 52; toast('그림자 군단이 네르를 덮칩니다! 광장을 지키세요', 'red'); flash(.3, '40,30,80'); shake(6); }
+    C6TD.wave += .5; if (C6TD.wave >= 7 && monsters.filter(m => m.alive && m.def.shade).length < 10) { C6TD.wave = 0;
+      for (const [x, y] of [[22, 64], [106, 64], [64, 22], [64, 106]]) for (let k = 0; k < 2; k++) { const xx = x + (rnd() - .5) * 6, yy = y + (rnd() - .5) * 6; if (!canStand(xx, yy)) continue; const m = spawnMonster(rnd() < .7 ? 'c6shade' : 'c6hound', xx, yy, 64); m.aggro = true; } }
+  } catch (_) { } }, 500);
+{ const lz = loadZone; loadZone = function () { const r = lz.apply(this, arguments); try { if (zoneId === 'c6town') { C6TD.wave = 0; SAFE = ZONE.safe; } } catch (_) { } return r; }; }
+
+/* ===== 보스마다 '피하고 때리는' 패턴 (다 피하면 지쳐서 4초 동안 받는 피해 2배 · 늘어난 몫은 '추가 피해'로 표시) ===== */
+function c6Tired(m, line, dur = 4) { if (!m.alive) return; m._rbTired = time + dur; m._hold = time + dur; m.actT = 0;
+  try { bossSay(m, line, '#d8d0c4'); } catch (_) { } floater(m.x, m.y, '지쳤다! 피해 2배', '#ffd36a', 17, 170); ring(m.x, m.y, 1.6, 'rgba(220,200,150,.8)', .5, 4);
+  spxAdd({ dur, td: (c, q) => { if (!m.alive || q.t > dur - .1) return; const X0 = isoX(m.x, m.y), Y0 = isoY(m.x, m.y), pu = .5 + .5 * Math.sin(q.t * 9); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,200,80,${.35 + .3 * pu})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X0, Y0, 48 + pu * 6, 22 + pu * 3, 0, 0, TAU); c.stroke(); c.restore(); } }); }
+// 공통: 패턴 하나를 돌리고, 맞지 않았으면 지친다
+function c6Pattern(m, run, tiredLine) { m._pBusy = 1; m.actT = 0; m._skAlt = true; const st = { hit: 0 }; const dur = run(st);
+  m._hold = time + dur + .2; later(dur, () => { m._pBusy = 0; if (!m.alive) return; if (!st.hit) c6Tired(m, tiredLine); else bossSay(m, '…피할 수 없었겠지', '#c8c0e0'); }); }
+const C6HIT = (st, m, mult, msg) => { if (!P.alive) return; st.hit = 1; hurtPlayer(m.dmg * mult, m); shake(7); if (msg) floater(P.x, P.y, msg, '#ff8a6a', 15, 90); };
+const C6TELE = 2.4;
+// 1) 불의 파수대장 에쉬 · 불길 줄: 기름 줄을 따라 불이 번진다. 줄 밖으로 피하기. 불씨 항아리를 건드리면 터져서 곁의 파수대장이 크게 다친다
+function c6eshOil(m, two) { return (st) => {
+  const C = { x: m.x, y: m.y }, lines = [], jars = [], n = two ? 8 : 5;
+  for (let i = 0; i < n; i++) { const ang = (two && i >= n / 2 ? Math.PI / 2 : 0) + rnd() * Math.PI, off = (i - n / 4) * 2.6 + (rnd() - .5) * 1.4, L = 15,
+      cx = C.x + Math.cos(ang + Math.PI / 2) * off, cy = C.y + Math.sin(ang + Math.PI / 2) * off;
+    const f = { x: cx - Math.cos(ang) * L, y: cy - Math.sin(ang) * L, ang, len: L * 2, w: 1.5 }; lines.push(f); bTele(Object.assign({ type: 'line', dur: C6TELE }, f)); }
+  for (let k = 0; k < 3; k++) { const a = rnd() * TAU, x = C.x + Math.cos(a) * 2.4, y = C.y + Math.sin(a) * 2.4; if (canStand(x, y)) jars.push({ x, y, ok: 1 }); }
+  C6.last = { k: 'esh', lines, jars };
+  try { bossSay(m, two ? '불길이 두 갈래로 간다! 다 태워라!' : '기름을 뿌려라! 불은 가문의 것이다!', '#ffb070'); } catch (_) { }
+  const BURN = 2.6;
+  later(C6TELE, () => { for (const f of lines) bTele(Object.assign({ type: 'line', dur: BURN, full: true }, f)); shake(5); try { sfx('boom'); } catch (_) { } });
+  spxAdd({ dur: C6TELE + BURN, upd: (q) => {
+      for (const j of jars) if (j.ok && q.t < C6TELE && dxy(P.x, P.y, j.x, j.y) < .9) { j.ok = 0; try { fx('fx_explosion', j.x, j.y, { z: 10, size: 120 }); } catch (_) { } shake(6);
+        if (m.alive && dxy(m.x, m.y, j.x, j.y) < 3.4) { const v = Math.round(m.maxhp * .04); m.hp = Math.max(1, m.hp - v); floater(m.x, m.y, '불씨 항아리 폭발 -' + v, '#ffb040', 18, 110); } }
+      if (q.t < C6TELE || !m.alive) return; q.tick = (q.tick || 0) - 1 / 60; if (q.tick > 0) return;
+      if (lines.some(f => c2InLine(f, P.x, P.y))) { q.tick = .5; C6HIT(st, m, .9, '불길!'); } },
+    gd: (c, q) => { for (const f of lines) { const x1 = f.x, y1 = f.y, x2 = f.x + Math.cos(f.ang) * f.len, y2 = f.y + Math.sin(f.ang) * f.len; c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 10; c.beginPath(); c.moveTo(isoX(x1, y1), isoY(x1, y1)); c.lineTo(isoX(x2, y2), isoY(x2, y2)); c.stroke(); }
+      for (const j of jars) if (j.ok) { const X = isoX(j.x, j.y), Y = isoY(j.x, j.y); c.fillStyle = '#5a3a22'; c.beginPath(); c.ellipse(X, Y - 12, 10, 13, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(255,${150 + Math.sin(time * 10) * 40},60,.9)`; c.beginPath(); c.ellipse(X, Y - 25, 5, 3, 0, 0, TAU); c.fill(); } },
+    td: (c, q) => { if (q.t < C6TELE) return; c.save(); c.globalCompositeOperation = 'lighter';
+      for (const f of lines) for (let s = 0; s < f.len; s += 1.1) { const x = f.x + Math.cos(f.ang) * s, y = f.y + Math.sin(f.ang) * s, X = isoX(x, y), Y = isoY(x, y), h = 18 + Math.sin(time * 12 + s * 3) * 8;
+        const g = c.createRadialGradient(X, Y - h * .5, 1, X, Y - h * .5, h); g.addColorStop(0, 'rgba(255,220,140,.75)'); g.addColorStop(.5, 'rgba(255,110,30,.35)'); g.addColorStop(1, 'rgba(120,30,0,0)'); c.fillStyle = g; c.fillRect(X - h, Y - h * 1.6, h * 2, h * 1.8); }
+      c.restore(); } });
+  return C6TELE + BURN; }; }
+// 2) 그림자 선장 · 검은 밀물: 그림자 파도가 해변을 줄지어 덮친다. 금빛 테두리 바위 위만 안전
+function c6captTide(m, both) { return (st) => {
+  const C = { x: P.x, y: P.y }, rocks = [], L = 16, SPD = 9, ang = rnd() * TAU, dir = [Math.cos(ang), Math.sin(ang)], lat = [-dir[1], dir[0]];
+  for (let k = 0; k < 40 && rocks.length < 4; k++) { const a = rnd() * TAU, r = 2.5 + rnd() * 5.5, x = C.x + Math.cos(a) * r, y = C.y + Math.sin(a) * r; if (canStand(x, y) && rocks.every(o => dxy(o.x, o.y, x, y) > 3.2)) rocks.push({ x, y, r: 1.3 }); }
+  if (!rocks.length) rocks.push({ x: C.x, y: C.y, r: 1.5 });
+  C6.last = { k: 'capt', rocks };
+  const waves = [0, 1.1, 2.2].map(d => ({ d, side: 1, hit: 0 })); if (both) for (const d of [0, 1.1, 2.2]) waves.push({ d, side: -1, hit: 0 });
+  try { bossSay(m, both ? '양쪽에서 밀려온다! 바위를 찾아라!' : '검은 밀물이 온다! 바위 위로 기어올라 보아라!', '#a8b0d8'); } catch (_) { }
+  for (let k = -5; k <= 5; k++) bTele({ type: 'line', x: C.x - dir[0] * L + lat[0] * k * 1.6, y: C.y - dir[1] * L + lat[1] * k * 1.6, ang, len: L * 2, w: 1.5, dur: C6TELE });
+  const ROLL = 2 * L / SPD + 2.4;
+  const pos = (w, t) => w.side * (-L + Math.max(0, t - C6TELE - w.d) * SPD);
+  const safe = () => rocks.some(o => dxy(P.x, P.y, o.x, o.y) < o.r);
+  spxAdd({ dur: C6TELE + ROLL, upd: (q) => { if (q.t < C6TELE || !m.alive) return; const a = (P.x - C.x) * dir[0] + (P.y - C.y) * dir[1], b = (P.x - C.x) * lat[0] + (P.y - C.y) * lat[1];
+      if (Math.abs(b) > 9) return; for (const w of waves) { const s = pos(w, q.t); if (w.hit || Math.abs(s) >= L) continue; if (Math.abs(a - s + w.side * 1.3) < 1.4 && !safe()) { w.hit = 1; C6HIT(st, m, 1.3, '휩쓸렸다!'); const nx = P.x + dir[0] * w.side * 1.6, ny = P.y + dir[1] * w.side * 1.6; if (canStand(nx, ny)) { P.x = nx; P.y = ny; } } } },
+    gd: (c, q) => { for (const o of rocks) { const X = isoX(o.x, o.y), Y = isoY(o.x, o.y), rw = o.r * 30, rh = o.r * 15; c.strokeStyle = `rgba(255,215,120,${.7 + Math.sin(time * 6) * .25})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, rw, rh, 0, 0, TAU); c.stroke();
+        const g = c.createRadialGradient(X - rw * .3, Y - rh * 1.2, 2, X, Y - rh * .5, rw); g.addColorStop(0, '#b8b2a6'); g.addColorStop(.6, '#7a746a'); g.addColorStop(1, '#3e3a34'); c.fillStyle = g; c.beginPath(); c.moveTo(X - rw * .8, Y); c.quadraticCurveTo(X - rw * .75, Y - rh * 1.9, X - rw * .1, Y - rh * 2.1); c.quadraticCurveTo(X + rw * .7, Y - rh * 1.8, X + rw * .8, Y); c.quadraticCurveTo(X, Y + rh * .5, X - rw * .8, Y); c.fill(); }
+      if (q.t < C6TELE) return; for (const w of waves) { const s = pos(w, q.t); if (Math.abs(s) >= L) continue; c.beginPath();
+        for (let k = -9; k <= 9; k += .5) { const x = C.x + dir[0] * s + lat[0] * k, y = C.y + dir[1] * s + lat[1] * k; k === -9 ? c.moveTo(isoX(x, y), isoY(x, y)) : c.lineTo(isoX(x, y), isoY(x, y)); }
+        for (let k = 9; k >= -9; k -= .5) { const x = C.x + dir[0] * (s - w.side * 2.6) + lat[0] * k, y = C.y + dir[1] * (s - w.side * 2.6) + lat[1] * k; c.lineTo(isoX(x, y), isoY(x, y)); }
+        c.closePath(); c.fillStyle = 'rgba(6,8,20,.88)'; c.fill(); c.strokeStyle = 'rgba(170,185,230,.75)'; c.lineWidth = 3; c.stroke();
+        for (let k = -9; k <= 9; k += .7) { const x = C.x + dir[0] * s + lat[0] * k, y = C.y + dir[1] * s + lat[1] * k; c.fillStyle = `rgba(200,210,240,${.3 + .3 * Math.sin(time * 9 + k)})`; c.beginPath(); c.ellipse(isoX(x, y), isoY(x, y) - 4, 7, 3, 0, 0, TAU); c.fill(); } } } });
+  return C6TELE + ROLL; }; }
+// 3) 그림자 사냥꾼 · 그림자 그물: 바둑판처럼 덮는 그물, 빈 칸 몇 개로 들어간다 (3단계: 두 번 연달아, 빈 칸이 바뀜)
+function c6huntNet(m, twice) { return (st) => {
+  const G = 9, S = 2.4, C = { x: Math.floor(P.x) + .5, y: Math.floor(P.y) + .5 };
+  const one = (delay, tele) => { const N0 = { ok: [], delay, tele };
+    later(delay, () => { if (!m.alive) return; const cells = []; for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) cells.push([C.x + (i - 4) * S, C.y + (j - 4) * S]);
+      const ok = N0.ok = cells.filter(([x, y]) => canStand(x, y) && dxy(x, y, P.x, P.y) > 1.5 && dxy(x, y, P.x, P.y) < 7).sort(() => rnd() - .5).slice(0, 4); C6.last = { k: 'hunt', ok, C };
+      for (const [x, y] of cells) if (!ok.some(o => o[0] === x && o[1] === y)) bTele({ type: 'line', x: x - S / 2, y, ang: 0, len: S * .96, w: S * .96, dur: tele });
+      later(tele, () => { if (!m.alive) return; for (const [x, y] of cells) { if (ok.some(o => o[0] === x && o[1] === y)) continue; bTele({ type: 'line', x: x - S / 2, y, ang: 0, len: S * .96, w: S * .96, dur: .4, full: true }); }
+        const inOk = ok.some(([x, y]) => Math.abs(P.x - x) < S / 2 && Math.abs(P.y - y) < S / 2), inNet = Math.abs(P.x - C.x) < G * S / 2 && Math.abs(P.y - C.y) < G * S / 2;
+        if (inNet && !inOk) { C6HIT(st, m, 1.2, '그물에 걸렸다!'); try { c2Root(1.2, '묶였다!'); } catch (_) { } } shake(5); }); });
+    return N0; };
+  const a = one(0, C6TELE), b = twice ? one(C6TELE + .6, 1.9) : null;
+  spxAdd({ dur: C6TELE + (twice ? 2.6 : .2) + .4, gd: (c, q) => { for (const N0 of [a, b]) { if (!N0 || q.t < N0.delay || q.t > N0.delay + N0.tele + .3) continue; for (const [x, y] of N0.ok) { const pts = [[x - S / 2, y - S / 2], [x + S / 2, y - S / 2], [x + S / 2, y + S / 2], [x - S / 2, y + S / 2]]; c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(isoX(px, py), isoY(px, py)) : c.moveTo(isoX(px, py), isoY(px, py))); c.closePath(); c.strokeStyle = `rgba(255,215,120,${.75 + Math.sin(time * 8) * .2})`; c.lineWidth = 3; c.stroke(); } } } });
+  try { bossSay(m, twice ? '그물을 두 번 던진다! 빈 칸이 바뀐다!' : '그물을 던져라! 빈 칸을 찾아 보아라!', '#b8b8d8'); } catch (_) { }
+  return C6TELE + (twice ? 1.9 + .6 : 0) + .4; }; }
+// 4) 그림자 군단장 · 어둠의 물결: 군단장을 가운데로 어둠 고리가 겹겹이 퍼진다. 고리 사이 빈 띠에 서기 (3단계: 안팎이 뒤바뀌어 한 번 더)
+function c6legRings(m, twice) { return (st) => {
+  const C = { x: m.x, y: m.y }, A = [[0, 2.6], [5, 7.4], [9.8, 12.2], [14.6, 17]], B = [[2.6, 5], [7.4, 9.8], [12.2, 14.6]];
+  const wave = (bands, delay) => { later(delay, () => { if (!m.alive) return; later(C6TELE, () => { if (!m.alive) return; const d = dxy(P.x, P.y, C.x, C.y); if (bands.some(([a, b]) => d >= a && d <= b)) C6HIT(st, m, 1.25, '어둠에 삼켜졌다!'); shake(6); try { sfx('boom'); } catch (_) { } }); });
+    spxAdd({ dur: delay + C6TELE + .7, gd: (c, q) => { if (q.t < delay) return; const k = Math.min(1, (q.t - delay) / C6TELE), burst = q.t > delay + C6TELE;
+        for (const [a, b] of bands) {
+          c.save(); c.beginPath(); for (let s = 0; s <= 48; s++) { const t = s / 48 * TAU, x = C.x + Math.cos(t) * b, y = C.y + Math.sin(t) * b; s ? c.lineTo(isoX(x, y), isoY(x, y)) : c.moveTo(isoX(x, y), isoY(x, y)); }
+          for (let s = 48; s >= 0; s--) { const t = s / 48 * TAU, x = C.x + Math.cos(t) * a, y = C.y + Math.sin(t) * a; c.lineTo(isoX(x, y), isoY(x, y)); } c.closePath();
+          c.fillStyle = burst ? 'rgba(6,4,16,.8)' : `rgba(255,45,35,${.12 + .26 * k})`; c.fill(); c.strokeStyle = burst ? 'rgba(90,80,160,.6)' : 'rgba(255,60,40,.7)'; c.lineWidth = 2; c.stroke(); c.restore(); } } }); };
+  wave(A, 0); if (twice) wave(B, C6TELE + .9); C6.last = { k: 'leg', C, A, B };
+  try { bossSay(m, twice ? '안에서도 밖에서도 어둠이다!' : '어둠이 밀려간다! 틈에 서 보아라!', '#a8a0d8'); } catch (_) { }
+  return C6TELE + .4 + (twice ? C6TELE + .9 : 0); }; }
+// 5) 등대 수문장 · 돌아가는 남보라 빛: 횃대의 빛줄기가 돌며 쓸고 간다. 닿으면 그림자가 생겨난다. 횃대 넷을 다 끄면 무너진다(6초 피해 2배), 14초 뒤 다시 켜진다
+function c6wardenTick(m, dt) {
+  const ph = (m.bp && m.bp.ph) || 1, lit = C6.braz.filter(b => b.war && b.on);
+  m._wa = (m._wa || 0) + dt * .55; const beams = [];
+  for (const b of lit) { const a0 = Math.atan2(b.y - 58, b.x - 64) + Math.PI; beams.push({ x: b.x, y: b.y, ang: a0 + Math.sin(m._wa) * 1.1, len: 13, w: 1.1 }); if (ph >= 3) beams.push({ x: b.x, y: b.y, ang: a0 - Math.sin(m._wa * 1.3) * 1.1, len: 13, w: 1.1 }); }
+  m._beams = beams;
+  if (P.alive && beams.some(f => c2InLine(f, P.x, P.y)) && !(m._bHitT > time)) { m._bHitT = time + 1; hurtPlayer(m.dmg * .6, m); floater(P.x, P.y, '빛에 닿았다 · 그림자가 생겨난다', '#b8b6ff', 14, 90);
+    const s = spawnMonster(rnd() < .5 ? 'c6shade' : 'c6pale', P.x + (rnd() - .5) * 3, P.y + (rnd() - .5) * 3, 66); s.aggro = true; }
+  const allOff = C6.braz.some(b => b.war) && !lit.length;
+  if (allOff && !m._wDown) { m._wDown = 1; c6Tired(m, '빛이… 꺼졌다… 그분의 빛이…', 6); later(14, () => { for (const b of C6.braz) if (b.war) { b.on = 1; b.t = 0; } m._wDown = 0; if (m.alive) try { bossSay(m, '남보라 빛은 꺼지지 않는다!', '#b8b6ff'); } catch (_) { } }); }
+}
+C6POST.push((c) => { if (zoneId !== 'c6d4') return; const m = monsters.find(q => q.alive && q.type === 'c6warden'); if (!m || !m._beams) return;
+    c.save(); c.globalCompositeOperation = 'lighter'; for (const f of m._beams) { const x2 = f.x + Math.cos(f.ang) * f.len, y2 = f.y + Math.sin(f.ang) * f.len, X1 = isoX(f.x, f.y), Y1 = isoY(f.x, f.y) - 58, X2 = isoX(x2, y2), Y2 = isoY(x2, y2);
+      const g = c.createLinearGradient(X1, Y1, X2, Y2); g.addColorStop(0, 'rgba(170,165,255,.7)'); g.addColorStop(1, 'rgba(110,108,255,.08)'); c.strokeStyle = g; c.lineWidth = 16; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+      c.globalCompositeOperation = 'source-over'; c.strokeStyle = 'rgba(255,60,40,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(isoX(f.x, f.y), isoY(f.x, f.y)); c.lineTo(X2, Y2); c.stroke(); c.globalCompositeOperation = 'lighter'; } c.restore(); });
+// 6) 메샤르 · 빛과 어둠: 남보라 빛이 켜지면 그림자 병사가 나오고, 꺼지면 어둠이 덮친다(빨간 원). 3단계: 완전한 어둠 — 위에서 내려오는 빛기둥 안에서만 피해가 들어간다
+function c6mesharTick(m, dt) {
+  const ph = (m.bp && m.bp.ph) || 1;
+  if (ph >= 3) { if (!C6.total) { C6.total = 1; flash(.5, '0,0,0'); try { bossSay(m, '빛이 없으면 그림자도 없어요! 전부 꺼 버릴 거예요!', '#b8b6ff'); } catch (_) { } later(2.2, () => toast('모든 빛이 삼켜졌다… 그때 위에서 빛 한 줄기가 내려온다', 'gold')); }
+    m._pl = (m._pl ?? 2.5) - dt; if (m._pl <= 0) { m._pl = 6; for (let k = 0; k < 20; k++) { const a = rnd() * TAU, r = 2 + rnd() * 5, x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r; if (canStand(x, y)) { C6.pillar = { x, y, r: 2.3, t0: time }; break; } }
+      later(5, () => { if (C6.pillar && time - C6.pillar.t0 >= 4.9) C6.pillar = null; }); }
+    return; }
+  m._cy = (m._cy ?? 0) + dt; const T = m._cy % 14, light = T < 7;
+  if (light && !m._lOn) { m._lOn = 1; flash(.2, '110,108,255'); for (let k = 0; k < 3; k++) { const a = rnd() * TAU, x = m.x + Math.cos(a) * 5, y = m.y + Math.sin(a) * 5; if (canStand(x, y)) { const s = spawnMonster('c6shade', x, y, 67); s.aggro = true; } } try { bossSay(m, '빛이 켜지면… 그림자가 와요', '#b8b6ff'); } catch (_) { } }
+  if (!light && m._lOn) { m._lOn = 0; try { bossSay(m, '그럼 꺼 버릴게요', '#8f8cb8'); } catch (_) { }
+    const st = { hit: 0 }; for (let k = 0; k < 3; k++) later(k * .9, () => { if (!m.alive) return; const x = P.x, y = P.y; bTele({ type: 'circle', x, y, r: 2.3, dur: 1.6 }); later(1.6, () => { if (m.alive && dxy(P.x, P.y, x, y) < 2.3) C6HIT(st, m, 1.1, '어둠이 덮쳤다!'); }); });
+    later(4.4, () => { if (m.alive && !st.hit && !C6.total) c6Tired(m, '왜… 어둠이 당신을 못 덮는 거죠…'); }); }
+}
+{ const sb = storyBossAbilities; storyBossAbilities = function (m, dt) {
+    const k = m && m.def && m.def.sb; if (!k || !/^c6/.test(k)) return sb.apply(this, arguments);
+    if (m._pBusy) { m.sp1 = Math.max(m.sp1, 2); m.sp3 = Math.max(m.sp3 ?? 0, 2); return; }
+    const r = sb.apply(this, arguments); if (!P.alive || !m.aggro) return r;
+    const ph = (m.bp && m.bp.ph) || 1, near = dxy(m.x, m.y, P.x, P.y) < 15;
+    if (k === 'c6warden') { c6wardenTick(m, dt); return r; }
+    if (k === 'c6meshar') { c6mesharTick(m, dt); return r; }
+    m._pt = (m._pt ?? 6) - dt; if (m._pt > 0 || !near) return r; m._pt = ph >= 3 ? 12 : 15;
+    if (k === 'c6esh') c6Pattern(m, c6eshOil(m, ph >= 3), '헉… 불이… 꺼져 간다…');
+    else if (k === 'c6capt') c6Pattern(m, c6captTide(m, ph >= 3), '물이… 빠졌다…');
+    else if (k === 'c6hunt') c6Pattern(m, c6huntNet(m, ph >= 3), '그물이… 비었다…');
+    else if (k === 'c6legion') c6Pattern(m, c6legRings(m, ph >= 3), '어둠이… 흩어진다…');
+    return r; }; }
+// 메샤르 싸움이 끝나거나 방을 나가면 완전한 어둠을 거둔다
+setInterval(() => { try { if (C6.total && (zoneId !== 'c6d5' || !monsters.some(m => m.alive && m.type === 'meshar'))) { C6.total = 0; C6.pillar = null; } } catch (_) { } }, 500);
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
