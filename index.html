@@ -21262,7 +21262,7 @@ DG_STYLE.summit = function (e) {
 
 /* ===== 2026-12-19 채석 감독 바르갈 · 돌사태 (피하고 때리는 미니게임) =====
    화면 가로(왼→오) 또는 세로(위→아래)로 끝에서 끝까지 큰 돌덩이가 줄지어 굴러온다. 한 줄만 비어 있다.
-   빨간 줄이 차는 2.4초 동안 빈 줄(1~3줄 옆)로 들어가 피하면, 바르갈은 돌을 다 굴리고 숨을 헐떡인다(3.5초 멈춤, 받는 피해 1.5배).
+   빨간 줄이 차는 2.4초 동안 빈 줄(1~3줄 옆)로 들어가 피하면, 바르갈은 돌을 다 굴리고 숨을 헐떡인다(4초 멈춤, 받는 피해 2배 · 늘어난 몫은 '추가 피해'로 따로 표시).
    3단계: 가로 → 세로 두 번 연달아. */
 const C5RB = { img: null };
 function c5rbImg() { if (C5RB.img) return C5RB.img; const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), R = mulberry32(5051), c = S / 2, r = S * .46;
@@ -21298,9 +21298,9 @@ function c5rbVolley(m, vert, onEnd) {
   later(TELE + ROLL, () => { if (onEnd) onEnd(); });
   return TELE + ROLL;
 }
-function c5rbTired(m) { if (!m.alive) return; m._rbTired = time + 3.5; m._hold = time + 3.5; m.actT = 0;
-  try { bossSay(m, '헉… 헉… 돌이… 모자라…', '#d8d0c4'); } catch (_) { } floater(m.x, m.y, '지쳤다! 지금 쳐라', '#ffd36a', 16, 170); ring(m.x, m.y, 1.6, 'rgba(200,190,170,.8)', .5, 4);
-  spxAdd({ dur: 3.5, td: (c, q) => { if (!m.alive) return; const X = sX(m.x, m.y), Y = sY(m.x, m.y) - 150; for (let i = 0; i < 3; i++) { const k = ((q.t * .9 + i / 3) % 1); c.globalAlpha = (1 - k) * .45; c.drawImage(spTex('smoke', '230,228,222', i), X - 20 + i * 14, Y - k * 40, 34, 30); } c.globalAlpha = 1; } }); }
+function c5rbTired(m) { if (!m.alive) return; m._rbTired = time + 4; m._hold = time + 4; m.actT = 0;
+  try { bossSay(m, '헉… 헉… 돌이… 모자라…', '#d8d0c4'); } catch (_) { } floater(m.x, m.y, '지쳤다! 피해 2배', '#ffd36a', 17, 170); ring(m.x, m.y, 1.6, 'rgba(200,190,170,.8)', .5, 4);
+  spxAdd({ dur: 4, td: (c, q) => { if (!m.alive) return; if (q.t < 3.9) { const X0 = sX(m.x, m.y), Y0 = sY(m.x, m.y), pu = .5 + .5 * Math.sin(q.t * 9); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,200,80,${.35 + .3 * pu})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X0, Y0, 48 + pu * 6, 22 + pu * 3, 0, 0, TAU); c.stroke(); c.restore(); } const X = sX(m.x, m.y), Y = sY(m.x, m.y) - 150; for (let i = 0; i < 3; i++) { const k = ((q.t * .9 + i / 3) % 1); c.globalAlpha = (1 - k) * .45; c.drawImage(spTex('smoke', '230,228,222', i), X - 20 + i * 14, Y - k * 40, 34, 30); } c.globalAlpha = 1; } }); }
 { const sb = storyBossAbilities; storyBossAbilities = function (m, dt) {
     if (!m || !m.def || m.def.sb !== 'c5quarry') return sb.apply(this, arguments);
     if (m._rbBusy) { m.sp1 = Math.max(m.sp1, 2); m.sp3 = Math.max(m.sp3 ?? 0, 2); return; }
@@ -21312,7 +21312,13 @@ function c5rbTired(m) { if (!m.alive) return; m._rbTired = time + 3.5; m._hold =
       const d1 = c5rbVolley(m, vert, ph >= 3 ? () => { if (m.alive) c5rbVolley(m, !vert, fin); else m._rbBusy = 0; } : fin);
       m._hold = time + d1 + (ph >= 3 ? 5 : 0); }
     return r; }; }
-{ const dm = dmgMonster; dmgMonster = function (m, base, o) { if (m && m._rbTired && time < m._rbTired && typeof base === 'number') base *= 1.5; return dm.call(this, m, base, o); }; }
+// 돌사태를 다 넘긴 뒤 지친 동안: 받는 피해 2배, 늘어난 몫은 금빛 '추가 피해' 숫자로 따로 띄운다 (여러 번 맞는 기술은 0.15초씩 모아서)
+{ const dm = dmgMonster; dmgMonster = function (m, base, o) {
+    if (!(m && m._rbTired && time < m._rbTired && typeof base === 'number' && m.alive)) return dm.call(this, m, base, o);
+    const a = dm.call(this, m, base * 2, o); const bonus = (typeof a === 'number' ? a : 0) / 2;
+    if (bonus > 0) { m._rbBon = (m._rbBon || 0) + bonus; if (!m._rbBonT || time > m._rbBonT) { m._rbBonT = time + .15; later(.15, () => { const v = Math.round(m._rbBon || 0); m._rbBon = 0; if (v > 0) floater(m.x + 1.3, m.y + 1.1, '추가 피해 +' + v, '#ffcf4a', 18, 70); }); }
+      for (let i = 0; i < 4; i++) { const an = rnd() * TAU, sp = 2 + rnd() * 3; particle({ x: m.x, y: m.y, z: 60 + rnd() * 50, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, vz: 40 + rnd() * 60, grav: 1, life: .35, size: 3, color: '#ffd36a' }); } }
+    return a; }; }
 
 /* ===== 2026-12-19 메인 보스 싸움터 다듬기 (2장 아자르 · 3장 라칸) =====
    들판 안의 보스 자리를 넓게 비우고(반지름 13칸, 바위·나무·잡동사니 치움), 무리 사냥터는 싸움터 밖으로 밀어내고,
