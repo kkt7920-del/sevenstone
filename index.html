@@ -22089,6 +22089,10 @@ function c6SeaGen(id) {
   for (const s of (ZONE.spots || [])) need.push([s.x, s.y]); if (L) need.push([L.x, L.y]); for (const p of C6P) if (p.zone === id) need.push([p.x, p.y]);
   const ok = need.every(([x, y]) => { for (let r = 0; r <= 3; r++) for (let yy = Math.floor(y) - r; yy <= Math.floor(y) + r; yy++) for (let xx = Math.floor(x) - r; xx <= Math.floor(x) + r; xx++) if (seen[yy * N + xx]) return true; return false; });
   if (!ok) { tile.set(save.tile); block.set(save.block); statics.length = 0; statics.push(...save.st); C6WV.mask = null; console.warn('c6 sea reverted', id); return; }
+  // 물속 갯바위: 얕은 물(해안에서 2~3칸)에 솟은 바위 — 파도가 부딪혀 거품이 둘러싼다
+  { const R3 = mulberry32(id.length * 331 + 7); for (let n = 0, tr = 0; n < 9 && tr < 900; tr++) { const x = 3 + Math.floor(R3() * (N - 6)), y = 3 + Math.floor(R3() * (N - 6)), i = y * N + x; if (!sea[i]) continue;
+      let land = 9; for (let r = 1; r <= 4 && land === 9; r++) for (const [ax, ay] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (!sea[(y + ay) * N + x + ax]) { land = r; break; } if (land < 2 || land > 4) continue;
+      if (statics.some(o => o.spr && o.spr.startsWith('prop6_rock') && dxy(o.x, o.y, x, y) < 6)) continue; propAt(['prop6_rockA', 'prop6_rockB', 'prop6_rockA_b', 'prop6_rockB_b'][n % 4], x, y, 1, 1, 1, { flip: R3() < .5, surf: 1 }); n++; } }
   // 모래사장 위 해초 더미·갯바위 몇 개
   const R = mulberry32(id.length * 977); for (let n = 0, tries = 0; n < 14 && tries < 600; tries++) { const x = 2 + Math.floor(R() * (N - 4)), y = 2 + Math.floor(R() * (N - 4)), i = y * N + x; if (block[i] || sea[i]) continue;
     let near = 0; for (const [ax, ay] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (sea[(y + ay) * N + x + ax]) near = 1; if (!near || kept(x, y)) continue; propAt(n % 3 ? 'prop6_kelp' + (n % 2 ? '_b' : '') : 'prop6_rockA_b', x, y, 1, 1, n % 3 ? 0 : 1, { flip: R() < .5 }); n++; }
@@ -22116,6 +22120,8 @@ function c6SeaIndex() {
   const wet = mk(), g4 = wet.getContext('2d'); g4.filter = 'blur(4px)'; g4.drawImage(wr, 0, 0); C6WV.wcv = wet; C6WV.ox = ox; C6WV.q = Q4;
   const mr = mk(), g5 = mr.getContext('2d'); for (const [x, y, d, r, sd] of C6WV.sea) { const a = Math.max(0, 1 - sd / 11); if (a <= 0) continue; g5.beginPath(); dia(g5, x, y, 1.15); g5.fillStyle = `rgba(255,255,255,${a})`; g5.fill(); }
   const msk = mk(), g6 = msk.getContext('2d'); g6.filter = 'blur(3px)'; g6.drawImage(mr, 0, 0); C6WV.mcv = msk;
+  const fr0 = mk(), g7 = fr0.getContext('2d'); g7.beginPath(); for (const [x, y] of C6WV.sea) dia(g7, x, y, 1.12); g7.fillStyle = '#fff'; g7.fill(); const fm = mk(), g8 = fm.getContext('2d'); g8.filter = 'blur(2px)'; g8.drawImage(fr0, 0, 0); C6WV.fcv = fm;
+  C6WV.rocks = statics.filter(o => o.surf).map(o => [o.x + .5, o.y + .5, -(o.x + .5 - 64) * C6WV.dir[1] + (o.y + .5 - 64) * C6WV.dir[0]]);
   const [ddx, ddy] = C6WV.dir; C6WV.sv = [(ddx - ddy) * HW, (ddx + ddy) * HH];   // 바다 쪽 방향을 화면에서 본 벡터(한 칸 길이)
 }
 { const lz = loadZone; loadZone = function () { const r = lz.apply(this, arguments); try { c6SeaIndex(); } catch (_) { } return r; }; }
@@ -22125,6 +22131,15 @@ const C6D2 = (c, x, y, k = 1) => { const X = isoX(x, y), Y = isoY(x, y); c.moveT
 C6LAY({ gd: (c) => { if (!C6WV.sea.length) return; const t = time, vis = (x, y) => { const X = isoX(x, y), Y = isoY(x, y); return X > -40 && X < VW + 40 && Y > -30 && Y < VH + 30; };
     const sw = (Math.sin(t * .9) + 1) / 2, ox = C6WV.ox, W = N * 64, H = N * 32;
     if (C6WV.cv) c.drawImage(C6WV.cv, camOX - ox, camOY, W, H);
+    // 물결: 바다 안에서만, 물 무늬 두 겹이 서로 다른 쪽으로 천천히 흘러 반짝임이 끊임없이 바뀐다
+    const TW = SPR.tex_water && SPR.tex_water.img; if (TW && C6WV.fcv) { const W2 = Math.ceil(VW / 2), H2 = Math.ceil(VH / 2); if (!C6WV.off2) C6WV.off2 = document.createElement('canvas'); const o2 = C6WV.off2; if (o2.width !== W2 || o2.height !== H2) { o2.width = W2; o2.height = H2; }
+      const g = o2.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W2, H2);
+      g.drawImage(C6WV.fcv, (ox - camOX) / 4, -camOY / 4, VW / 4, VH / 4, 0, 0, W2, H2);
+      if (!C6WV.wpat) C6WV.wpat = g.createPattern(TW, 'repeat'); const pp = 128, u0 = (P.x - 34) * pp, v0 = (P.y - 34) * pp;
+      g.setTransform(HW / pp / 2, HH / pp / 2, -HW / pp / 2, HH / pp / 2, camOX / 2, camOY / 2); g.fillStyle = C6WV.wpat;
+      g.globalCompositeOperation = 'source-in'; try { C6WV.wpat.setTransform(new DOMMatrix().translateSelf(t * 9, t * 4)); } catch (_) { } g.fillRect(u0, v0, 68 * pp, 68 * pp);
+      g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .5; try { C6WV.wpat.setTransform(new DOMMatrix().translateSelf(-t * 6, t * 8).scaleSelf(1.37)); } catch (_) { } g.fillRect(u0, v0, 68 * pp, 68 * pp);
+      g.setTransform(1, 0, 0, 1, 0, 0); c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = .5; c.drawImage(o2, 0, 0, W2, H2, 0, 0, VW, VH); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .06; c.drawImage(o2, 0, 0, W2, H2, 0, 0, VW, VH); c.restore(); }
     if (C6WV.wcv) { c.globalAlpha = .55 + .35 * sw; c.drawImage(C6WV.wcv, camOX - ox, camOY, W, H); c.globalAlpha = 1; }
   } });
 // 파도 마루 · 부서지는 거품 · 횃불이 물에 비친 긴 빛 — 빛 자체라 어둠 위에 그린다
@@ -22150,12 +22165,32 @@ C6POST.push((c) => { if (!C6WV.sea.length) return; const t = time, [dx, dy] = C6
         const n = .5 + .5 * Math.sin(al * 1.31 + t * .35 + gap) * Math.sin(al * .47 - t * .21 + gap * 2), a = a0 * Math.max(0, (n - .18) / .82);
         if (prev && a > .01) { c.strokeStyle = `rgba(${rgb},${a})`; c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(X, Y); c.stroke(); } prev = [X, Y]; } };
     c.lineCap = 'round'; c.lineJoin = 'round';
-    const f0 = -(.05 + .55 * sw);
-    curve(f0, 12, '205,215,232', .05 + .05 * sw, .1, 0);
-    curve(f0, 3, '234,239,247', .2 + .18 * sw, .12, 0);
-    curve(f0 + .3, 1.2, '234,239,247', .25 + .15 * sw, .25, 1.7);
-    curve(.5 + .45 * (1 - sw), 1.6, '222,230,242', .14 + .16 * (1 - sw), .32, 3.1);
-    curve(1.4 + .4 * (1 - sw), 1, '210,220,235', .1, .45, 4.4);
+    // 밀려오는 파도: 두 줄기가 번갈아 — 먼바다에서 다가오며 마루가 하얗게 서고, 해안에서 부서져 모래 위로 밀려 올라갔다가 얇게 빠져나간다
+    const wv = (al, w) => { const p = ((t / 7 + w + .06 * Math.sin(al * .13) + .03 * Math.sin(al * .41)) % 1 + 1) % 1;
+      if (p < .62) { const k = p / .62, df = 6.5 - 6.5 * k; return [df, .04 + .34 * k * k * k, 1.2 + 2.6 * k * k]; }
+      if (p < .8) { const q = (p - .62) / .18; return [-.75 * Math.sin(q * Math.PI / 2), .5 - .1 * q, 3.4 - q]; }
+      const q = (p - .8) / .2; return [-.75 + 1 * q, .4 * (1 - q) * (1 - q), 2.2 * (1 - q) + .6]; };
+    const wave = (w, rgb, aMul, wAdd, jit) => { let prev = null;
+      for (let al = -92; al <= 92; al += .3) { const sh = cf.d + C6WOB(al), bx = 64 + px * al + dx * sh, by = 64 + py * al + dy * sh;
+        if (!isSea(bx + dx * .8, by + dy * .8) || isSea(bx - dx * 1.2, by - dy * 1.2)) { prev = null; continue; }
+        const [df, a0, wid] = wv(al, w), o = df + jit * Math.sin(al * 1.1 + t * .7) + .05 * Math.sin(al * 3.7 - t * 1.3), X = isoX(bx + dx * o, by + dy * o), Y = isoY(bx + dx * o, by + dy * o);
+        if (X < -60 || X > VW + 60 || Y < -40 || Y > VH + 40) { prev = null; continue; }
+        const n = .55 + .45 * Math.sin(al * 1.7 + w * 9) * Math.sin(al * .53 - t * .2 + w * 4), a = a0 * aMul * Math.max(0, n);
+        if (prev && a > .01) { c.strokeStyle = `rgba(${rgb},${a})`; c.lineWidth = wid + wAdd; c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(X, Y); c.stroke(); } prev = [X, Y];
+        // 부서지는 마루 뒤로 흩어지는 거품 덩이 (바다 쪽으로 퍼짐)
+        if (foam && a0 > .1) for (let k = 0; k < 4; k++) { const h = Math.sin(al * 13.7 + k * 5.1 + w * 31) * .5 + .5, h2 = Math.sin(al * 7.9 + k * 3.3 + w * 17) * .5 + .5, oo = o + .08 + h * (.25 + .5 * a0), jx = (h2 - .5) * .5;
+          const FX = isoX(bx + dx * oo + px * jx, by + dy * oo + py * jx), FY = isoY(bx + dx * oo + px * jx, by + dy * oo + py * jx); c.fillStyle = `rgba(232,238,246,${a * (.25 + .45 * h2)})`; c.beginPath(); c.ellipse(FX, FY, 2 + 4 * h, 1 + 1.8 * h, 0, 0, TAU); c.fill(); } } };
+    c.lineCap = 'butt'; let foam = 0;
+    for (const w of [0, .5]) { foam = 0; wave(w, '200,212,230', .2, 9, .06); wave(w, '236,241,248', .55, 0, .07); foam = 1; wave(w, '230,236,246', .4, -.8, .2); }
+    c.lineCap = 'round';
+    // 부서진 뒤 남는 거품 레이스
+    curve(.45, 1.2, '222,230,242', .14, .35, 3.1); curve(1.1, 1, '210,220,235', .09, .5, 4.4);
+    // 물속 갯바위를 감싸며 부딪히는 거품
+    for (const [rx, ry, ral] of (C6WV.rocks || [])) { const X = isoX(rx, ry), Y = isoY(rx, ry); if (X < -80 || X > VW + 80 || Y < -60 || Y > VH + 60) continue;
+      for (const w of [0, .5]) { const [df, a0] = wv(ral, w), hit = Math.max(0, 1 - Math.abs(df - 2.5) / 1.5); if (hit <= 0) continue;
+        for (let k = 0; k < 22; k++) { const h = Math.sin(k * 12.9 + rx) * .5 + .5, an = k / 22 * TAU + h * .5, rr = 24 + 16 * h + 18 * (1 - hit); c.fillStyle = `rgba(236,241,248,${(.15 + .35 * h) * hit})`; c.beginPath(); c.ellipse(X + Math.cos(an) * rr, Y + 6 + Math.sin(an) * rr * .45, 2 + 3 * h, 1 + 1.4 * h, 0, 0, TAU); c.fill(); }
+        if (hit > .55) for (let k = 0; k < 10; k++) { const h = Math.sin(k * 7.7 + rx * 3) * .5 + .5, up = (hit - .55) / .45, ang = -Math.PI / 2 + (h - .5) * 1.8, d = (20 + 30 * h) * (1 - up * .3); c.fillStyle = `rgba(240,244,250,${.5 * up})`; c.beginPath(); c.arc(X + Math.cos(ang) * d, Y - 10 + Math.sin(ang) * d * (1.2 - up), 1.2 + h * 1.4, 0, TAU); c.fill(); } }
+      for (let k = 0; k < 12; k++) { const h = Math.sin(k * 9.1 + ry) * .5 + .5, an = k / 12 * TAU + time * .1; c.fillStyle = `rgba(225,232,242,${.08 + .1 * h})`; c.beginPath(); c.ellipse(X + Math.cos(an) * (22 + 6 * h), Y + 6 + Math.sin(an) * (10 + 3 * h), 2 + 2 * h, 1 + h, 0, 0, TAU); c.fill(); } }
     for (let al = -92; al <= 92; al += .9) { const sh = cf.d + C6WOB(al), bx = 64 + px * al + dx * sh, by = 64 + py * al + dy * sh; if (!isSea(bx + dx * .8, by + dy * .8) || isSea(bx - dx * 1.2, by - dy * 1.2)) continue;
       const o = f0 + .35 + .3 * Math.sin(al * 5.1 + t * .6), X = isoX(bx + dx * o, by + dy * o) + Math.sin(al * 13) * 6, Y = isoY(bx + dx * o, by + dy * o); if (X < -20 || X > VW + 20 || Y < -20 || Y > VH + 20) continue;
       c.fillStyle = `rgba(236,240,248,${.2 + .2 * Math.sin(al * 3 + t * 1.5) ** 2})`; c.beginPath(); c.ellipse(X, Y, 1.8, .9, 0, 0, TAU); c.fill(); } }
