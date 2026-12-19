@@ -21017,6 +21017,18 @@ const C5CLOUD = []; for (let i = 0; i < 14; i++) C5CLOUD.push([Math.random(), Ma
           c.restore(); } } } catch (_) { }
     return r; }; }
 
+/* ===== 2026-12-19 5장 보스: 2·3단계에서 부르는 부하를 그 보스의 부하(STORY_BOSS adds)로 — 니므도 부하를 부르게 ===== */
+setTimeout(() => { try { if (typeof bpSummon !== 'function') return; const S0 = bpSummon;
+  bpSummon = function (m) {
+    const B = m && m.def && m.def.sb && /^c5/.test(m.def.sb) && STORY_BOSS[m.def.sb];
+    if (!B || !B.adds || !B.adds.length || !m.bp) return S0.apply(this, arguments);
+    const n = m.bp.ph === 3 ? 3 : 2;
+    for (let k = 0; k < n; k++) { let x, y, ok = false;
+      for (let tr = 0; tr < 12 && !ok; tr++) { const an = rnd() * TAU, rr = 1.6 + rnd() * 1.8; x = m.x + Math.cos(an) * rr; y = m.y + Math.sin(an) * rr; ok = canStand(x, y, false); }
+      if (!ok) continue;
+      const s = spawnMonster(B.adds[k % B.adds.length], x, y, Math.max(1, (m.lvl || 1) - 2)); if (s) { s.aggro = true; s.bpAdd = 1; fx('fx_dark', x, y, { z: 10, size: 120 }); } } };
+} catch (_) { } }, 0);
+
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
    그래서 칸마다 다리가 크게 건너뛰고(뚝뚝 끊김) 다리가 세 배 빨리 움직였다. 16칸을 걸음의 같은 순간끼리
