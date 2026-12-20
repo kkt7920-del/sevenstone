@@ -17330,7 +17330,7 @@ function brkSpawn() {
     if (rnd() < .12) drops.push({ x: m.x + (rnd() - .5), y: m.y + (rnd() - .5), k: rnd() < .6 ? 'hp' : 'mp', n: 1, t: 0 });
     BRK_RUB.push({ x: m.x, y: m.y, spr: b.rub, sc: b.rubSc, flip: m.flip, col: b.chip, seed: (m.x * 31 + m.y * 17) | 0 }); BRK = BRK.filter(o => o !== m); }; }
 // it stands in the way (for the player and the monsters alike)
-{ const cs = canStand; canStand = function (x, y) { for (const m of BRK) if (m.alive && Math.abs(m.x - x) < 1.2 && Math.abs(m.y - y) < 1.2 && dxy(m.x, m.y, x, y) < m.def.r * .85) return false; return cs.apply(this, arguments); }; }
+{ const cs = canStand; canStand = function (x, y) { for (const m of BRK) if (m.alive && Math.abs(m.x - x) < 1.2 && Math.abs(m.y - y) < 1.2 && dxy(m.x, m.y, x, y) < m.def.r * .85 && !brkInside(m, x, y)) return false; return cs.apply(this, arguments); }; }
 // drawn as the prop it is, shaking when struck and darkening as it cracks
 { const dm = drawMonSprite; drawMonSprite = function (c, m, x, y, ld, fl) {
     if (!m.def.brk) return dm.apply(this, arguments);
@@ -17377,6 +17377,34 @@ function brkBreakFx(m) { const b = BRK_KIND[m.def.brk];
   fx('fx_smoke', m.x, m.y, { z: 20, size: 90, cap: 5, alpha: window.BRK_HOLD ? .3 : .55 }); shake(4); sfx('boom');
   for (let i = 0; i < 22; i++) { const a = rnd() * TAU, s = 1 + rnd() * 3.5; particle({ x: m.x, y: m.y, z: 10 + rnd() * b.h * .5, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 40 + rnd() * 70, grav: 150, life: .5 + rnd() * .5, size: 3 + rnd() * 5, color: b.chip }); } }
 
+/* ===== 2026-12-20 길을 막은 나무·바위에 걸려 멈추지 않게 =====
+   1) 이미 그 안에 들어가 버린 사람(밀려 들어갔거나 발밑에 생긴 경우)은 바깥쪽으로는 언제든 걸어 나올 수 있다
+   2) 가려던 길이 그것에 막혀 제자리걸음이면 부수고 지나간다 (부서지면 가던 곳으로 다시 걷는다) */
+function brkInside(m, x, y) {
+  if (!P || Math.abs(x - P.x) > 1 || Math.abs(y - P.y) > 1) return false;
+  const dp = dxy(m.x, m.y, P.x, P.y); return dp < m.def.r * .85 && dxy(m.x, m.y, x, y) >= dp - .001;
+}
+function brkUnblock(mt0, dt) {
+  if (!P || !P.alive || !BRK.length) return;
+  const t = P.target;
+  if (P._blkM) { if (t === P._blkM && t.alive) return; const back = P._blkBack, tg = P._blkTgt; P._blkM = null; P._blkBack = null; P._blkTgt = null;
+    if (!P.target && tg && tg.alive) P.target = tg; else if (!P.target && !P.moveTo && back) { P.moveTo = back; P.path = null; } return; }
+  const nearBrk = () => { let b = null, bd = 2.2; for (const m of BRK) { if (!m.alive) continue; const d = dxy(m.x, m.y, P.x, P.y); if (d < bd) { bd = d; b = m; } } return b; };
+  // chasing a foe but standing still out of reach: something on the road is in the way
+  if (t && t.alive && !(t.def && t.def.brk)) {
+    const reach = curForm().basic.range + t.def.r * .5;
+    if (dist(P, t) > reach + .3 && P._bpx != null && Math.hypot(P.x - P._bpx, P.y - P._bpy) < .02) P._bst = (P._bst || 0) + dt; else P._bst = 0;
+    P._bpx = P.x; P._bpy = P.y;
+    if (P._bst > .8) { P._bst = 0; const b = nearBrk(); if (b) { b._blk = 1; P._blkM = b; P._blkBack = null; P._blkTgt = t; P.path = null; P.target = P.pick = b; } }
+    return; }
+  P._bst = 0;
+  // walking somewhere, and the walk was just given up as stuck (not arrived, not interrupted by a target)
+  if (!mt0 || P.moveTo || P.target || P.interact || dxy(P.x, P.y, mt0.x, mt0.y) < .3) return;
+  const b = nearBrk(); if (!b) return;
+  b._blk = 1; P._blkM = b; P._blkBack = { x: mt0.x, y: mt0.y }; P._blkTgt = null; P.path = null; P.target = P.pick = b;
+}
+{ const up = update; update = function (dt) { const mt0 = P && P.moveTo ? { x: P.moveTo.x, y: P.moveTo.y } : null; const r = up.apply(this, arguments); try { brkUnblock(mt0, dt); } catch (e) { } return r; }; }
+
 
 /* ===== 2026-12-14 임무 자동 진행: 오른쪽 위 '가디언 임무' 창을 누르면 지금 할 일 쪽으로 저절로 걸어가고,
    사람에게 말 걸기·제단·살펴볼 곳·출구·처치할 괴물까지 알아서 찾아가 이야기를 이어 간다.
@@ -17404,8 +17432,8 @@ function qaVStep() {
     if (zoneId === 'c1throne') return ps.find(o => o.id === 'c1throneOut') || ps[0] || null;   // the throne room's only way out
     return null; }; }
 // 2026-12-20 다른 장처럼 먼 곳으로 갈 때는 걸어서 여러 장을 지나지 않고, '이동'처럼 가 본 곳 가운데 목적지에 가장 가까운 곳으로 바로 옮겨 간다
-function qaAutoWarp(z) {
-  if (typeof C1_GATES === 'undefined' || !C1_GATES[z] || !C1_GATES[zoneId] || typeof travel !== 'function') return false;
+function qaAutoWarp(z, off) {   // off: 지도 길에 없는 곳(던전·보스방·외딴 곳)에서 나갈 문이 안 보일 때도 옮겨 간다
+  if (typeof C1_GATES === 'undefined' || !C1_GATES[z] || !(C1_GATES[zoneId] || off) || typeof travel !== 'function') return false;
   if (QAUTO.warpT && time - QAUTO.warpT < 4) return false;
   const d = { [z]: 0 }, q = [z]; while (q.length) { const a = q.shift(); for (const g of Object.values(C1_GATES[a] || {})) { const b = g[2]; if (b in d || !C1_GATES[b]) continue; d[b] = d[a] + 1; q.push(b); } }
   const here = d[zoneId] ?? 99; if (here <= 3) return false;
@@ -17419,6 +17447,7 @@ function qaAutoTick() {
   if (!QAUTO.on || !P || !started) return;
   if (!P.alive) { qaAutoSet(false, '임무 자동 진행을 멈췄습니다'); return; }
   if (paused() || (typeof $ === 'function' && !$('dialog').hidden)) return;   // a dialog is open: the story goes on when it closes
+  if (typeof CS !== 'undefined' && CS.on) { QAUTO.fired = 0; QAUTO.walks = 0; return; }   // 컷신이 대화를 대신하는 동안은 '대화를 마치지 않음'으로 세지 않는다
   if ((JOY.on && Math.hypot(JOY.x, JOY.y) > .25) || keys.up || keys.down || keys.left || keys.right) { qaAutoSet(false, '직접 움직여서 자동 진행을 멈췄습니다'); return; }
   if (time - QAUTO.t < .3) return; QAUTO.t = time;
   if (P.hp < P.maxhp * .3) { qaAutoSet(false, '체력이 낮아 자동 진행을 멈췄습니다'); return; }
@@ -17426,6 +17455,7 @@ function qaAutoTick() {
   const hunt = OPT.qHunt !== false;   // 설정 · 퀘스트 자동 사냥
   if (!hunt) { }   // 꺼져 있으면 길에서 덤비는 적도 알아서 노리지 않는다
   else if (!(P.target && P.target.alive)) { let near = null, nd = 2.4; for (const m of monsters) { if (!m.alive || m.tamed || m.ally || (m.def && m.def.brk) || !m.aggro || (m._qaSkip || 0) > time) continue; const d = dxy(P.x, P.y, m.x, m.y); if (d < nd) { nd = d; near = m; } } if (near) { P.target = P.pick = near; return; } }
+  else if (P.target._blk && P.target === P._blkM) return;   // 길을 막은 나무·바위를 부수는 중
   else if (!(P.target.def && P.target.def.brk) && dxy(P.x, P.y, P.target.x, P.target.y) < 6) {
     // a target that takes no damage for a while (stuck in rock, out of reach) is let go, and left alone for a time
     const t = P.target; if (QAUTO.tg !== t) { QAUTO.tg = t; QAUTO.tgT = time; QAUTO.tgHp = t.hp; }
@@ -17434,21 +17464,32 @@ function qaAutoTick() {
     return; }
   else if (!(P.target.def && P.target.def.boss)) P.target = null;
   const s = storyCur() || qaVStep(), key = s ? Q.stage + ':' + (Q.sq ? Q.sq.i : 0) + ':' + ((Q.sq && Q.sq.c) || 0) + (s.v ? 'v' : '') : 'orna:' + Q.stage;
-  if (key !== QAUTO.key) { QAUTO.key = key; QAUTO.fired = 0; }
+  if (key !== QAUTO.key) { QAUTO.key = key; QAUTO.fired = 0; QAUTO.walks = 0; }
   const here = ZONE.npcs || [], npc = id => here.find(n => n.id === id);
   const go = (x, y) => { if (!P.moveTo || dxy(P.moveTo.x, P.moveTo.y, x, y) > .6) { P.target = null; P.path = null; P.moveTo = { x, y }; } };
   const talkTo = n => {   // walk up and speak; a second try on the same step means the dialog was closed without going on
     if (P.interact === n) return;
-    if (QAUTO.fired >= 2) { qaAutoSet(false, '대화를 마치지 않아 자동 진행을 멈췄습니다'); return; }
-    QAUTO.fired++; P.target = null; P.path = null; P.interact = n; P.moveTo = { x: n.ax ?? n.x, y: n.ay ?? (n.y + .4) };
+    // 말을 건 횟수는 그 사람 곁까지 가서 대화가 열렸을 때만 센다 (가는 길에 싸움·막힘으로 걸음이 끊긴 것은 세지 않는다)
+    const near = dxy(P.x, P.y, n.ax ?? n.x, n.ay ?? (n.y + .4)) < (n.reach || 1.6) + .8;
+    if (QAUTO.fired >= 2 || (QAUTO.walks || 0) > 14) { qaAutoSet(false, '대화를 마치지 않아 자동 진행을 멈췄습니다'); return; }
+    if (near) QAUTO.fired++; else QAUTO.walks = (QAUTO.walks || 0) + 1; P.target = null; P.path = null; P.interact = n; P.moveTo = { x: n.ax ?? n.x, y: n.ay ?? (n.y + .4) };
   };
-  const toZone = z => { if (qaAutoWarp(z)) return; const p = qaAutoPortal(z); if (p) go(p.x, p.y); else qaAutoSet(false, '갈 길을 찾지 못해 자동 진행을 멈췄습니다'); };
-  const homeZone = (typeof C1_GATES !== 'undefined' && C1_GATES[zoneId]) || zoneId === 'c1town' ? 'c1town' : 'mist';
+  const toZone = z => { if (qaAutoWarp(z)) return; const p = qaAutoPortal(z); if (p) go(p.x, p.y); else if (!qaAutoWarp(z, true)) qaAutoSet(false, '갈 길을 찾지 못해 자동 진행을 멈췄습니다'); };
+  const homeZone = ZONES.c1town ? 'c1town' : 'mist';
   if (!s) { const o = npc('orna'); if (o) talkTo(o); else toZone(homeZone); return; }
   if (s.t === 'talk') { if ((!s.zone || s.zone === zoneId) && npc(s.npc)) talkTo(npc(s.npc)); else toZone(s.zone || homeZone); return; }
   if (s.t === 'purify') { if (zoneId === 'c1town' || zoneId === 'mist') talkTo(BELL); else toZone(homeZone); return; }
   if (s.t === 'read' || s.t === 'go') { if (s.zone === zoneId) { const [x, y] = storyXY(s); go(x, y); } else toZone(s.zone); return; }
-  if (s.t === 'equip') { qaAutoSet(false); try { openStones(); } catch (_) { } toast('보석을 장착하면 다음 일이 이어집니다', 'gold'); return; }
+  if (s.t === 'equip') {   // 정화한 보석이면 자동 진행이 인장에 직접 끼운다 (2026-12-20). 아직 끼울 수 없으면 예전처럼 창을 열고 멈춘다
+    if (s.stone && ownStone(s.stone) && pureStone(s.stone) && !hasStone(s.stone)) { try { socketStone(s.stone); } catch (_) { } return; }
+    qaAutoSet(false); try { openStones(); } catch (_) { } toast('보석을 장착하면 다음 일이 이어집니다', 'gold'); return; }
+  if (s.t === 'douse') {   // 6장 남보라 횃대 끄기: 아직 켜진 가장 가까운 횃대 곁에 가서 선다 (2026-12-20)
+    if (s.zone && s.zone !== zoneId) { toZone(s.zone); return; }
+    let bz = null, bd = 1e9; for (const b of ((typeof C6 !== 'undefined' && C6.braz) || [])) { if (!b.on || !b.id) continue; const d = dxy(P.x, P.y, b.x, b.y); if (d < bd) { bd = d; bz = b; } }
+    if (!bz) return;
+    if (bd > 1.4) { const dx = P.x - bz.x, dy = P.y - bz.y, l = Math.hypot(dx, dy) || 1; let tx = bz.x + dx / l * .9, ty = bz.y + dy / l * .9; if (!canStand(tx, ty, false)) { const o = nearestOpen(tx, ty, false); if (o) { tx = o[0] + .5; ty = o[1] + .5; } } go(tx, ty); }
+    else { P.moveTo = null; P.path = null; }
+    return; }
   if (s.t === 'boss') {   // 장의 마지막 보스: 그 자리로 가서 보스를 노린다
     if (s.zone && s.zone !== zoneId) { toZone(s.zone); return; }
     const b = monsters.find(m => m.alive && m.type === s.type);
@@ -17461,7 +17502,10 @@ function qaAutoTick() {
   if (s.t === 'kill') {
     if (s.zone && s.zone !== zoneId) { toZone(s.zone); return; }
     if (!hunt) { qaAutoSet(false, '사냥터에 도착했습니다 · 퀘스트 자동 사냥이 꺼져 있어 직접 사냥해 주세요'); return; }
-    if (P.target && P.target.alive && !(P.target.def && P.target.def.brk)) return;
+    // 특정 우두머리만 세는 단계(only): 그 우두머리가 이 지역에 있으면 멀리 있어도 그쪽으로 간다 (2026-12-20)
+    const lord = s.only ? monsters.find(m => m.alive && m.type === s.only) : null;
+    if (P.target && P.target.alive && !(P.target.def && P.target.def.brk) && !(lord && P.target !== lord && dxy(P.x, P.y, P.target.x, P.target.y) > 2.4)) return;
+    if (lord) { P.moveTo = null; P.interact = null; P.target = P.pick = lord; return; }
     let best = null, bd = 1e9; for (const m of monsters) { if (!m.alive || m.tamed || m.ally || (m.def && m.def.brk) || (m._qaSkip || 0) > time) continue; if (s.far && dxy(m.x, m.y, 24, 24) < TOWN_R + 1) continue; const d = dxy(P.x, P.y, m.x, m.y); if (d < bd) { bd = d; best = m; } }
     if (best) { P.moveTo = null; P.interact = null; P.target = P.pick = best; }
     else if (time - QAUTO.msg > 6) { QAUTO.msg = time; toast('주변에 상대가 없습니다 · 조금 기다리면 다시 나타납니다'); }
@@ -20097,6 +20141,17 @@ setTimeout(() => {
     { t: 'kill', zone: 'c4court', n: 1, only: 'c4mbG', title: '대신전 정문의 경비대장 쓰러뜨리기', hint: '대신전 앞뜰 · 대신전 정문' },
     { t: 'boss', zone: 'c4d6', type: 'helel', title: '대신전 지하 성소에서 대언자 헬렐 막기', hint: '대신전 앞뜰 동쪽 끝 → 대신전 지하 성소' }
   ];
+  // 2026-12-20 4장 마무리: 예전 4장(루멘 교역도시 · 이반·하멜)의 보고 단계가 남아 있어, 이제는 갈 수 없는 곳으로 보내 장이 끝나지 않았다. 바못으로 돌아가는 이야기로 바꾼다
+  const old16 = (STORY[16] || []).filter(s => s.t === 'purify' || s.t === 'equip');
+  STORY[16] = [
+    { t: 'talk', npc: 'c4elihu', zone: T, title: '바못으로 돌아가 엘리후 만나기', hint: '대신전 지하 성소 → 바못 · 우상의 광장',
+      d: `<p>(성문 사제 엘리후가 금이 간 황금 상 앞에 무릎을 꿇고 있다. 상의 이마에서 빛이 꺼져 있다.)</p><p>…대언자께서 쓰러지셨다는 소식을 들었소. 아니, 아벨이라 불러야겠지. 나는 그분 얼굴을 한 번도 똑바로 본 적이 없소. 상만 올려다봤지.</p><p>우리가 그분을 섬길수록 그분은 더 높이 올라가셨고, 우리는 더 낮게 엎드렸소. 빛을 받은 건 우리였는데, 우리는 그 감사를 사람에게 바쳤던 거요.</p>`,
+      ch: [{ label: '빛은 그를 통해 왔을 뿐, 그의 것이 아니었습니다', reply: `<p>(엘리후가 오래 고개를 끄덕인다.) 그래, 그 말이 맞소. 오늘부터 이 광장에서 나는 상이 아니라 하늘을 보겠소.</p>` }] },
+    { t: 'talk', npc: 'c4michal', zone: T, title: '미갈에게 마지막 소식 전하기', hint: '바못 · 우상의 광장 동쪽',
+      d: `<p>(미갈의 아버지가 대장간 앞에서 망치를 고쳐 쥐고 있다. 미갈이 당신을 보고 달려온다.)</p><p>들었어요. 대언자가… 그 사람이 마지막엔 원래 얼굴로 돌아갔다고요. 아버지가 그러셨어요. "저 사람도 처음엔 우리처럼 아무것도 없는 사람이었다."</p><p>아버지가 저 상을 녹여서 마을 우물에 쓸 두레박 쇠고리를 만든대요. 금은 그냥 금이니까요. 이거, 바닥에 떨어져 있던 거예요. 노란 돌이 박혀 있었는데… 가디언님 거죠?</p>`,
+      done: () => { toast('하울 마을 제단으로 돌아가 황옥을 정화하세요', 'gold'); } },
+    ...old16
+  ];
   const ot = ornaTalk;
   ornaTalk = function () {
     if (Q.stage < 13 || Q.stage > 16) return ot();
@@ -22456,7 +22511,7 @@ function csC6A(done) {
     csCamTo(61.6, 67, 1.1); await csWait(1.1);
     csSay(null, '등잔 장수 사라', '가디언님이세요? 여기선 불이 곧 목숨이에요.', 7.6, 'c6cs_sara1'); await csWait(3.9); csCap('등잔 장수 사라', '석 달째 하늘에 별도, 달도 뜨지 않거든요.'); await csWait(4);
     csSay(null, '등잔 장수 사라', '다들 제 손으로 불을 밝히며 버티고 있어요. 그런데… 저기 보세요.', 5, 'c6cs_sara2'); await csWait(5.2);
-    for (const [x, y, tx, ty] of [[55, 57.5, 73, 60.5], [55.8, 59.2, 73.8, 62.2]]) { try { const m = spawnMonster('c6guard', x, y, 61); if (!monsters.includes(m)) monsters.push(m); m.aggro = false; const a = csMon(m); csWalk(a, [[tx, ty]], 1.15); guards.push(m); } catch (_) { } }
+    for (let [x, y, tx, ty] of [[55, 57.5, 73, 60.5], [55.8, 59.2, 73.8, 62.2]]) { try { if (!canStand(x, y, false)) { const o = nearestOpen(x, y, false); if (o) { x = o[0] + .5; y = o[1] + .5; } } const m = spawnMonster('c6guard', x, y, 61); if (!monsters.includes(m)) monsters.push(m); m.aggro = false; const a = csMon(m); csWalk(a, [[tx, ty]], 1.15); guards.push(m); } catch (_) { } }
     csCamTo(62, 59.5, 1.3); csCap('', '(가문 파수병들이 집집마다 문을 두드리며 횃불을 거두어 간다.)'); await csWait(4.8);
     csCamTo(61.6, 66.4, 1.1); await csWait(1);
     csSay(null, '등잔 장수 사라', '불의 파수대장 집안 사람들이에요.', 6.4, 'c6cs_sara3'); await csWait(2.6); csCap('등잔 장수 사라', '불이 많아야 가문이 큰다며, 불씨도 사람도 끌고 가요.'); await csWait(4.1);
@@ -23170,7 +23225,48 @@ function csNpcAdd(a) { csNpcFix(); const d = Object.getOwnPropertyDescriptor(ZON
 function csDrop(a) { CS.act = CS.act.filter(x => x !== a); try { const d = Object.getOwnPropertyDescriptor(ZONE, 'npcs'); if (ZONE.__csx) ZONE.__csx = ZONE.__csx.filter(x => x !== a); else if (ZONE.npcs && !(d && d.get && !d.set)) ZONE.npcs = ZONE.npcs.filter(x => x !== a); } catch (_) { } if (a.mon) a.mon.csLock = 0; }   // 2026-12-20 마을처럼 NPC 목록이 읽기 전용이면 그대로 둔다(예전엔 여기서 멈춰 장면 화면이 남았다)
 function csFaceTo(a, x, y) { const dx = x - a.x, dy = y - a.y, sx = dx - dy, sy = dx + dy; if (Math.abs(sx) > .01) a.fx = sx < 0 ? -1 : 1; a.ne = sy < -.05 ? 1 : 0;
   if (a.mon) { a.mon.sdx = sx; a.mon.sdy = sy * .5; a.mon.face = a.fx; } }
-function csWalk(a, pts, spd) { a.path = pts.map(p => ({ x: p[0], y: p[1] })); if (spd) a.spd = spd; }
+function csWalk(a, pts, spd) { a.path = csRoute(a.x, a.y, pts); if (!a.path.length) a.path = null; if (spd) a.spd = spd; }
+// 2026-12-20 연출 속 인물이 나무·바위·집·울타리를 뚫고 지나가지 않게: 곧장 갈 수 없는 구간은 길찾기로 돌아가고,
+// 막힌 자리에 찍힌 목적지는 바로 옆 빈자리로 옮긴다 (곧장 갈 수 있으면 원래 그대로)
+function csRoute(x0, y0, pts) {
+  // 횃대·등불 기둥, 서 있는 마을 사람과 연출 속 인물도 길을 막는 것으로 본다 (출발점·도착점 곁에 있는 것은 빼고)
+  const keep = [[x0, y0], ...pts], far = (x, y) => keep.every(([a, b]) => Math.hypot(a - x, b - y) > 1.3), tmp = [], seen = new Set();
+  const mark = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y); if (ix < 0 || iy < 0 || ix >= N || iy >= N) return; const i = iy * N + ix; if (block[i] !== 1 && !seen.has(i)) { seen.add(i); tmp.push([i, block[i]]); block[i] = 1; } };
+  try { for (const o of statics) if (o.k === 'lamp' && far(o.x, o.y)) mark(o.x, o.y);
+    for (const n of (ZONE.npcs || [])) if (n && n.x != null && far(n.x, n.y)) mark(n.x, n.y);
+    for (const a of (CS.act || [])) if (a && !a.path && !a.mon && a.x != null && far(a.x, a.y)) mark(a.x, a.y); } catch (e) { }
+  // 막힌 것 둘레를 두 칸, 안 되면 한 칸 비워 두고 돌아간다 (우물·화덕처럼 그림이 바닥 칸보다 큰 것 앞뒤로 몸이 겹치지 않게). 그 길도 없으면 둘레 없이.
+  const near = (x, y, r) => keep.some(([a, b]) => Math.hypot(a - x, b - y) < r);
+  for (const pad of [2, 1]) {
+    const n0 = tmp.length;
+    try {
+      const B = []; for (let i = 0; i < N * N; i++) if (block[i] === 1) B.push(i);
+      for (const i of B) { const x = i % N, y = (i / N) | 0; for (let dy = -pad; dy <= pad; dy++) for (let dx = -pad; dx <= pad; dx++) { const xx = x + dx, yy = y + dy; if ((dx || dy) && dx * dx + dy * dy <= pad * pad + 1 && xx >= 0 && yy >= 0 && xx < N && yy < N && !near(xx + .5, yy + .5, pad + .8)) mark(xx + .5, yy + .5); } }
+      CS_RT.fail = 0; const r = csRoute0(x0, y0, pts); if (!CS_RT.fail) return r;
+    } catch (e) { } finally { for (const [i, v] of tmp.splice(n0)) { block[i] = v; seen.delete(i); } }
+  }
+  try { return csRoute0(x0, y0, pts); } finally { for (const [i, v] of tmp) block[i] = v; }
+}
+const CS_RT = { fail: 0 };
+function csRoute0(x0, y0, pts) {
+  const out = []; let cx = x0, cy = y0;
+  for (const p of pts) {
+    let x = p[0], y = p[1];
+    try {
+      if (!canStand(x, y, false)) { const o = nearestOpen(x, y, false); if (o) { const ox = o[0] + .5, oy = o[1] + .5; x = canStand(x, oy, false) ? x : ox; y = canStand(x, y, false) ? y : oy; if (!canStand(x, y, false)) { x = ox; y = oy; } } }
+      if (!los(cx, cy, x, y, false)) {
+        const path = findPath(cx, cy, x, y, false);
+        if (!(path && path.length)) CS_RT.fail = 1;
+        if (path && path.length) {   // keep only the corners: from each point, jump to the farthest one still in plain sight
+          const P2 = [{ x: Math.floor(cx) + .5, y: Math.floor(cy) + .5 }, ...path.map(q => ({ x: q.x, y: q.y })), { x: Math.floor(x) + .5, y: Math.floor(y) + .5 }, { x, y }]; let k = -1, ax = cx, ay = cy;
+          for (let g = 0; g < 400; g++) { let j = P2.length - 1; while (j > k + 1 && !los(ax, ay, P2[j].x, P2[j].y, false)) j--; if (j === P2.length - 1) break; out.push(P2[j]); ax = P2[j].x; ay = P2[j].y; k = j; }
+        }
+      }
+    } catch (e) { }
+    out.push({ x, y }); cx = x; cy = y;
+  }
+  return out;
+}
 function csSay(a, who, txt, dur, vo) { CS.say = { a, txt, t: 0, d: dur || 2.5 }; csCap(who, txt); if (vo) csVo(vo); if (a && a.base && A8_MAN[a.base + '_talk_SE'] && !a.path) { a.anim = 'talk'; a.talkT = dur || 2.5; } }
 // voices: each line has its own mp3 in vo/ (loaded when the scene starts, stopped when it is skipped)
 const CS_VO = {};
@@ -24054,6 +24150,95 @@ let SH_NODUST = 0;
 { const hd = hhDust; hhDust = function () { if (SH_NODUST) return; return hd.apply(this, arguments); }; }
 { const k0 = kill; kill = function (m) { const crumb = m && m.alive && m.def && !m.def.boss && !m.def.brk && !m.ally && !m.tamed; if (crumb) SH_NODUST++; try { return k0.apply(this, arguments); } finally { if (crumb) SH_NODUST--; } }; }
 { const hf = hhFly; hhFly = function (m) { if (!(m && m.shPending)) return hf.apply(this, arguments); SH_NODUST++; try { return hf.apply(this, arguments); } finally { SH_NODUST--; } }; }
+
+/* ===== 2026-12-20 보스방에서 쓰러지면 되살아나자마자 다시 쓰러지던 일 막기 =====
+   1) 싸우는 동안 보스가 불러내는 졸개는 보스 곁에 14마리까지만 (오래 싸우면 끝없이 쌓여 수백 마리가 되었다)
+   2) 보스가 살아 있는 곳에서 쓰러져 되살아나면, 보스가 불러낸 졸개는 물러가고 3초 동안 무적 (보스 체력은 그대로) */
+const BOSS_ADD_CAP = 14;
+function bossNear(x, y, r) { for (const m of monsters) if (m.alive && m.def && m.def.boss && dxy(m.x, m.y, x, y) < r) return m; return null; }
+{ const sm = spawnMonster; spawnMonster = function (type, x, y, lvl) {
+    const m = sm.apply(this, arguments);
+    try {
+      if (m && started && !(m.def && (m.def.boss || m.def.brk))) { const b = bossNear(x, y, 9);
+        if (b && b.aggro) { m._bAdd = 1; let n = 0; for (const o of monsters) if (o !== m && o.alive && o._bAdd && dxy(o.x, o.y, b.x, b.y) < 18) n++;
+          if (n >= BOSS_ADD_CAP) { m.alive = false; const i = monsters.indexOf(m); if (i >= 0) monsters.splice(i, 1); } } }
+    } catch (e) { }
+    return m; }; }
+{ const rs = respawn; respawn = function () {
+    const r = rs.apply(this, arguments);
+    try { if (monsters.some(m => m.alive && m.def && m.def.boss)) {
+        for (let i = monsters.length - 1; i >= 0; i--) if (monsters[i]._bAdd) monsters.splice(i, 1);
+        P.invulT = Math.max(P.invulT || 0, time + 3); } } catch (e) { }
+    return r; }; }
+
+/* ===== 2026-12-20 가디언이 쓰러지고 2.4초 안에 다른 곳으로 옮겨 가면(자동 진행·이동) 보석을 받는 예약이 지워져,
+   '보석 정화하기·인장에 끼우기'에서 영영 막히던 것: 그 단계인데 보석이 없으면 그 자리에서 받는다 ===== */
+{ const st = storyTick; storyTick = function () {
+    try { const s = storyCur(); if (s && (s.t === 'purify' || s.t === 'equip') && s.stone && !ownStone(s.stone) && !hasStone(s.stone)) stoneGain(s.stone); } catch (e) { }
+    return st.apply(this, arguments); }; }
+
+/* ===== 2026-12-20 밀려나거나 튕겨서 바위·목책 같은 막힌 칸 안에 들어가 버리면 어느 쪽으로도 못 움직이던 것:
+   0.6초 넘게 막힌 자리에 서 있으면 가장 가까운 빈칸으로 옮겨 준다 (도약·돌진·연출 중은 제외) ===== */
+{ const up = update; update = function (dt) {
+    const r = up.apply(this, arguments);
+    try {
+      if (P && P.alive && !P.leap && !P.dash && !(typeof CS !== 'undefined' && CS.on) && !canStand(P.x, P.y, false)) {
+        P._inWall = (P._inWall || 0) + dt;
+        if (P._inWall > .6) { P._inWall = 0; const o = nearestOpen(P.x, P.y, false); if (o) { P.x = o[0] + .5; P.y = o[1] + .5; P.path = null; } }
+      } else if (P) P._inWall = 0;
+    } catch (e) { }
+    return r; }; }
+
+/* ===== 2026-12-20 지역 문(출구)이 집·바위·목책에 둘러싸여 걸어서 닿을 수 없던 것 (4장 바못 → 5장 젖은 갱도 입구 등):
+   지역을 열 때마다 모든 문이 도착 자리에서 걸어 닿는지 보고, 닿지 않으면 가장 적게 허무는 길(막힌 칸을 되도록 덜 지나는 길)을 두 칸 폭으로 낸다 ===== */
+const GATEFIX = { gone: [], n: 0 };
+function gateReachFix() {
+  if (!ZONE || !ZONE.spawn || typeof block === 'undefined') return 0;
+  const open = i => !block[i];
+  let s0 = Math.floor(ZONE.spawn.y) * N + Math.floor(ZONE.spawn.x);
+  if (!open(s0)) { const o = nearestOpen(ZONE.spawn.x, ZONE.spawn.y, false); if (!o) return 0; s0 = o[1] * N + o[0]; }
+  const seen = new Uint8Array(N * N), q = [s0]; seen[s0] = 1;
+  const flood = () => { while (q.length) { const i = q.pop(), x = i % N, y = (i / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + a, yy = y + b; if (xx < 1 || yy < 1 || xx >= N - 1 || yy >= N - 1) continue; const j = yy * N + xx; if (!seen[j] && open(j)) { seen[j] = 1; q.push(j); } } } };
+  flood();
+  let fixed = 0;
+  for (const o of statics) {
+    if (o.k !== 'portal') continue;
+    const px = o.ax ?? o.x, py = o.ay ?? o.y; let ok = false;
+    for (let y = Math.floor(py - 1); y <= Math.floor(py + 1) && !ok; y++) for (let x = Math.floor(px - 1); x <= Math.floor(px + 1); x++) { if (x < 0 || y < 0 || x >= N || y >= N) continue; if (seen[y * N + x] && dxy(px, py, x + .5, y + .5) < 1.3) { ok = true; break; } }
+    if (ok && findPath(ZONE.spawn.x, ZONE.spawn.y, px, py, false)) continue;
+    // cheapest way from the gate to any reachable tile: open tiles cost 1, blocked tiles 7
+    const sx = Math.max(1, Math.min(N - 2, Math.floor(px))), sy = Math.max(1, Math.min(N - 2, Math.floor(py))), si = sy * N + sx;
+    const D = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), H = [[0, si]]; D[si] = 0; let end = -1;
+    while (H.length) { let bi = 0; for (let k = 1; k < H.length; k++) if (H[k][0] < H[bi][0]) bi = k; const [d, i] = H[bi]; H[bi] = H[H.length - 1]; H.pop(); if (d > D[i]) continue;
+      if (seen[i]) { end = i; break; }
+      const x = i % N, y = (i / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + a, yy = y + b; if (xx < 1 || yy < 1 || xx >= N - 1 || yy >= N - 1) continue; const j = yy * N + xx, nd = d + (open(j) ? 1 : 7); if (nd < D[j]) { D[j] = nd; from[j] = i; H.push([nd, j]); } } }
+    if (end < 0) continue;
+    const ref = tile[end], cut = new Set();
+    for (let i = end; i >= 0; i = from[i]) { const x = i % N, y = (i / N) | 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = x + a, yy = y + b; if (xx < 1 || yy < 1 || xx >= N - 1 || yy >= N - 1) continue; cut.add(yy * N + xx); } if (i === si) break; }
+    for (const i of cut) { if (block[i]) { block[i] = 0; if (tile[i] !== 3) tile[i] = ref; } if (!seen[i]) { seen[i] = 1; q.push(i); } }
+    for (let k = statics.length - 1; k >= 0; k--) { const s = statics[k]; if (s.k === 'portal' || s.k === 'npc' || s.k === 'lamp' || s.k === 'brazier') continue; const w = s.w || 1, d2 = s.d || 1; let hit = false;
+      for (let yy = Math.floor(s.y); yy < Math.floor(s.y) + d2 && !hit; yy++) for (let xx = Math.floor(s.x); xx < Math.floor(s.x) + w; xx++) if (cut.has(yy * N + xx)) { hit = true; break; }
+      if (hit) { statics.splice(k, 1); for (let yy = Math.floor(s.y); yy < Math.floor(s.y) + d2; yy++) for (let xx = Math.floor(s.x); xx < Math.floor(s.x) + w; xx++) { const j = yy * N + xx; if (j >= 0 && j < N * N && block[j] && tile[j] !== 3) { block[j] = 0; tile[j] = ref; } } GATEFIX.gone.push(s.spr || s.k); } }
+    flood(); fixed++; GATEFIX.n++;
+  }
+  if (fixed) { try { renderGround(); } catch (e) { } }
+  return fixed;
+}
+// 마을 꾸미기(집·울타리)가 지역을 연 뒤에 얹히는 곳도 있어서, 지역에 들어온 첫 프레임에 본다
+{ const up = update; update = function (dt) { if (zoneId !== GATEFIX.z) { GATEFIX.z = zoneId; try { gateReachFix(); } catch (e) { console.warn('gateReachFix', e); } } return up.apply(this, arguments); }; }
+
+/* ===== 2026-12-20 길찾기가 3000칸만 뒤지고 포기해서, 집이 많은 마을을 가로지르는 먼 길(4장 바못 → 5장 젖은 갱도 입구,
+   5장 마을 → 밧줄 다리)을 못 찾고 곧장 걷다 집에 걸려 서 있던 것: 사람(플레이어·동료)의 길은 더 멀리까지 찾는다 ===== */
+{ const fp0 = findPath; let fpLong = null;
+  try { const src = fp0.toString(); if (src.includes('++exp > 3000')) fpLong = new Function('return ' + src.replace('++exp > 3000', '++exp > 24000'))(); } catch (e) { }
+  findPath = function (sx, sy, gx, gy, mon) { const r = fp0.apply(this, arguments); if (r || mon || !fpLong) return r; return fpLong(sx, sy, gx, gy, mon); }; }
+
+/* ===== 2026-12-20 발사체 수·투사체 연사 접두사가 일부 기술에만 먹던 것:
+   투사체 목록(projs)이 매 프레임 새 배열로 걸러지면서 접두사 처리(pjPush)가 빠지고, 다음 그림 그리기 때에야 다시 붙었다.
+   그 사이(같은 프레임의 기술 효과·소환수·설치물 처리)에 나간 투사체는 갈래·연사가 붙지 않았다.
+   걸러진 새 배열도 같은 종류로 이어지게 해서 언제 나간 투사체든 똑같이 적용한다 ===== */
+class PjArr extends Array { push(...a) { return typeof pjPush === 'function' ? pjPush.apply(this, a) : Array.prototype.push.apply(this, a); } }
+{ const U = update; update = function (dt) { try { if (!(projs instanceof PjArr)) projs = PjArr.from(projs); } catch (e) { } return U.apply(this, arguments); }; }
 
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
