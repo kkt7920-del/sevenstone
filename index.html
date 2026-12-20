@@ -24384,6 +24384,54 @@ setTimeout(() => { try {
     const k = `char_priest_${P.form}_${P.skA}_SE`; if (A8_MAN[k] && P.skT < skDur(k) - .04) { P.atkCd = Math.min(P.atkCd, .05); return; } }
   return BA.apply(this, arguments); }; }
 
+/* ===== 2026-12-20 구르기 (모든 직업) =====
+   화면을 빠르게 두 번 클릭/터치하면 그 방향으로 구름. 쓰던 스킬 동작은 그 자리에서 끊기고, 구르는 동안 짧게 무적. */
+const ROLL = { dist: 3.4, dur: .36, inv: .3, cd: .85, dbl: 320, px: 46 };
+let ROLL_TAP = null;
+function rollCancelSkill() {
+  P.skT = 99; P.skA = null; P.actT = 99; P.swing = 0; P.spin = 0; P.charge = 0; P.leap = null; P.dash = null;
+  P.target = null; P.moveTo = null; P.interact = null; P.path = null; P.walk = 0;
+  for (const k of ['tmChan', 'rgSkip', 'ibJabFly', 'ibFall', 'swDelayTok', 'swSlamTok', 'rgFlipTok']) if (P[k]) P[k] = null;
+  P.swDelayEnd = 0;
+}
+function rollTo(wx, wy) {
+  if (!P || !P.alive || !started || paused() || (typeof CS !== 'undefined' && CS.on)) return false;
+  if ((P.rollCd || 0) > time) return false;
+  let dx = wx - P.x, dy = wy - P.y; const l = Math.hypot(dx, dy); if (l < .05) { dx = P.fdx || 1; dy = P.fdy || 0; } else { dx /= l; dy /= l; }
+  const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  rollCancelSkill(); setFace(dx, dy);
+  P.dash = { dx, dy, t: ROLL.dur, speed: ROLL.dist / ROLL.dur, mult: 0, knock: 0, cols: ['#b8a888', '#8a7a62'], hit: new Set(), m: 1, roll: 1, t0: time };
+  P.rollT = time + ROLL.inv; P.rollCd = time + ROLL.cd; P.rollEnd = time + ROLL.dur;
+  try { sfx('dash'); } catch (_) { }
+  for (let i = 0; i < 6; i++) particle({ x: P.x + (rnd() - .5) * .5, y: P.y + (rnd() - .5) * .5, z: 2 + rnd() * 4, vx: -dx * (1 + rnd() * 2) + (rnd() - .5), vy: -dy * (1 + rnd() * 2) + (rnd() - .5), vz: 10 + rnd() * 10, grav: 30, life: .3 + rnd() * .2, size: 2 + rnd() * 2.5, color: rnd() < .5 ? '#c8b896' : '#a89878' });
+  return true;
+}
+// 구르는 동안 맞으면 '회피'
+{ const H0 = hurtPlayer; hurtPlayer = function (amt, src) { if (P && (P.rollT || 0) > time) { if (rnd() < .35) floater(P.x, P.y, '회피', '#e8e0c8', 13, 60); return; } return H0.apply(this, arguments); }; }
+// 흙먼지와 잔상: 구르기 dash에만
+{ const U0 = updPlayer; updPlayer = function (dt) {
+  const d = P && P.dash; if (d && d.roll) { d.gt = (d.gt || 0) + dt; if (d.gt > .05) { d.gt = 0; addGhost(P.x, P.y, P.fdx - P.fdy, (P.fdx + P.fdy) * .5, { dur: .22, col: '210,200,180', al: .35 }); }
+    if (rnd() < .4) particle({ x: P.x, y: P.y, z: 2, vx: -d.dx * 1.5 + (rnd() - .5), vy: -d.dy * 1.5 + (rnd() - .5), vz: 6 + rnd() * 6, grav: 26, life: .3, size: 2 + rnd() * 2, color: '#bfae8c' }); }
+  const r = U0.apply(this, arguments);
+  if (d && d.roll && P.dash === d) P.swing = 0;
+  return r; }; }
+// 그리기: 구르는 동안은 공격 자세 대신 몸을 낮추고 앞으로 굴러 넘어가듯 기울임
+{ const DP = drawPlayerAt; drawPlayerAt = function (c, cls, form, x, y, flip, swing, t, walk, flash, actT, sdx, sdy) {
+  const d = P && P.dash; if (!d || !d.roll || cls !== P.cls || form !== P.form || Math.abs(x - isoX(P.x, P.y)) > 3 || Math.abs(y - (isoY(P.x, P.y) - (P.z || 0))) > 3) return DP.apply(this, arguments);
+  const p = Math.min(1, Math.max(0, (time - d.t0) / ROLL.dur)), s = Math.sin(p * Math.PI), sxd = Math.sign((d.dx - d.dy) || 1);
+  const e = p < .5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p), ang = sxd * Math.PI * 2 * e, sq = 1 - .38 * s;   // one full tumble, curled up in the middle
+  c.save(); const cy = y - 30 + 8 * s; c.translate(x, cy); c.rotate(ang); c.scale(1 - .1 * s, sq); c.translate(-x, -cy);
+  try { return DP.call(this, c, cls, form, x, y, flip, 0, t, 3, flash, 99, sdx, sdy); } finally { c.restore(); } }; }
+// 빠른 두 번 클릭/터치 → 구르기 (게임 화면 위에서만)
+cv.addEventListener('pointerdown', e => {
+  if (!started || !P || !P.alive || paused() || !$('dialog').hidden) return;
+  const now = performance.now(), T = ROLL_TAP;
+  if (T && now - T.t < ROLL.dbl && Math.hypot(e.clientX - T.x, e.clientY - T.y) < ROLL.px) {
+    ROLL_TAP = null; updatePointer(e);
+    if (rollTo(pointer.wx, pointer.wy)) { e.stopImmediatePropagation(); e.preventDefault(); pointer.down = false; return; }
+  } else ROLL_TAP = { t: now, x: e.clientX, y: e.clientY };
+}, true);
+
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
       가까운 것부터 셋까지, 화면 기준 방향 화살표와 거리(칸)를 붙인다. 끝난 이벤트는 사라진다.
