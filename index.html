@@ -24765,12 +24765,12 @@ const A8_USE = {};
     return r; }; }
 // 휴대폰: 직업을 고르면 두 형태의 동작 그림을 전부(레인저는 약 640MB) 한꺼번에 올리던 것을, 서기·걷기만 먼저 올리고 나머지는 쓸 때 불러오게
 { const AW = a8Want; a8Want = function (pre) {
-    if (A8_MOB() && /^char_[a-z]+_(\d_)?$/.test(pre)) { const ks = [...A8_LAZY, ...A8_Q].filter(k => k.startsWith(pre) && /_(idle|walk|move)_[A-Z]+$/.test(k)); for (const k of ks) AW(k); return; }
+    if (A8_MOB() && /^char_[a-z]+_(\d_)?$/.test(pre)) { const ks = [...A8_LAZY, ...A8_Q].filter(k => k.startsWith(pre) && /_(idle|walk|move|atk|atk2)_[A-Z]+$/.test(k)); for (const k of ks) AW(k); return; }
     return AW.apply(this, arguments); }; }
 function a8Unwant(k) { for (const p of [...A8_WANT]) if (k.startsWith(p)) A8_WANT.delete(p); }
 // 휴대폰: 플레이어 스킬 동작 그림은 처음부터 한꺼번에 올리지 않고, 그 스킬을 처음 쓸 때 그 동작만 불러온다 (안 쓰는 동작이 메모리를 차지하지 않게)
 setInterval(() => { try { if (!A8_MOB()) return; for (let i = A8_Q.length - 1; i >= 0; i--) { const k = A8_Q[i];
-      if (/^char_[a-z]+_\d_/.test(k) && !/_(idle|walk|move)_[A-Z]+$/.test(k) && !A8_ST[k] && !A8_PRI.has(k)) { A8_Q.splice(i, 1); if (!A8_LAZY.includes(k)) A8_LAZY.push(k); } } } catch (_) { } }, 300);
+      if (/^char_[a-z]+_\d_/.test(k) && !/_(idle|walk|move|atk|atk2)_[A-Z]+$/.test(k) && !A8_ST[k] && !A8_PRI.has(k)) { A8_Q.splice(i, 1); if (!A8_LAZY.includes(k)) A8_LAZY.push(k); } } } catch (_) { } }, 300);
 
 // 안전장치: 플레이어 위치가 숫자가 아니게 되면(드물게 계산이 꼬일 때) 마지막 정상 위치로 되돌림
 { const R1 = render; render = function () { try { if (P) { if (!isFinite(P.x) || !isFinite(P.y)) { if (P.lgx != null) { P.x = P.lgx; P.y = P.lgy; } } else { P.lgx = P.x; P.lgy = P.y; } } } catch (_) { } return R1.apply(this, arguments); }; }
