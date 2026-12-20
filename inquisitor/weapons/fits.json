@@ -1,0 +1,905 @@
+{
+ "body": "https://raw.githubusercontent.com/kkt7920-del/sevenstone/main/src3d/inquisitor/body.glb",
+ "weapons": {
+  "S8": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/ffcbfa5844ffe292e2243c51a77d3440.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41863405004636284,
+     "position": [
+      0.13987957725282585,
+      -0.05905040855186949,
+      0.07949886254675068
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168927,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41863405004636284,
+      0.4186340500463629,
+      0.4186340500463629
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.6,
+     "inside": 6.5
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/a4b8290aa2aa2b5e214d9044fbf940c6.glb",
+    "size": 100
+   }
+  },
+  "S7": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/0931e615cfb6c8f59b4fa445914a562a.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41798752370131204,
+     "position": [
+      0.1410468173431563,
+      -0.053012395102270266,
+      0.07842309917230966
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.037974160741689286,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41798752370131204,
+      0.41798752370131204,
+      0.41798752370131204
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.8,
+     "inside": 8.4
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/c78136793221a18346aa18353039f246.glb",
+    "size": 100
+   }
+  },
+  "S6": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/316f77b6c7c2222ca11bc180c0951319.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.42454953983436056,
+     "position": [
+      0.13876017851237968,
+      -0.05900440090998549,
+      0.08093244296490346
+     ],
+     "quaternion": [
+      0.7196478960602396,
+      0.5689647610837253,
+      0.037974160741689286,
+      0.39616154464684517
+     ],
+     "scale": [
+      0.42454953983436045,
+      0.42454953983436045,
+      0.4245495398343604
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0,
+     "inside": 1.7
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/5fab797d114f707a050309629b861486.glb",
+    "size": 100
+   }
+  },
+  "S5": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/bf6d4e8d158692ecbc01f376047eb33a.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41846905252729294,
+     "position": [
+      0.13884547458659025,
+      -0.059125420463478906,
+      0.08080638363730278
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168927,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41846905252729294,
+      0.41846905252729294,
+      0.4184690525272929
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.2,
+     "inside": 3.6
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/150dba65319c1232cbd0eace273ddfc7.glb",
+    "size": 100
+   }
+  },
+  "S4": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/b3692ee1d2631bd85ca103920c71617b.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41774025701602086,
+     "position": [
+      0.13894491411332507,
+      -0.05886513294641402,
+      0.08072647996402679
+     ],
+     "quaternion": [
+      0.5357196939411436,
+      0.12219032615336471,
+      -0.4820161208005107,
+      0.6824473554836075
+     ],
+     "scale": [
+      0.4177402570160209,
+      0.4177402570160209,
+      0.41774025701602086
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0,
+     "inside": 2.4
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/4090634da175dd80058d12c2b94ee0f6.glb",
+    "size": 100
+   }
+  },
+  "S3": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/5a16f2b690532a749679b35e9dca6cf8.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41826761791000366,
+     "position": [
+      0.13913040013507671,
+      -0.05906930738943372,
+      0.08019740443137593
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837254,
+      0.037974160741689286,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41826761791000366,
+      0.4182676179100036,
+      0.4182676179100036
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1,
+     "inside": 9
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/7cd58ff84125f896767a1d4d94090f7b.glb",
+    "size": 100
+   }
+  },
+  "S2": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/a5d9abf4c40bb8c1639e6a8455ac4e07.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4181358950963635,
+     "position": [
+      0.1390659827771233,
+      -0.058750728656527834,
+      0.08066603138626227
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168923,
+      0.39616154464684517
+     ],
+     "scale": [
+      0.4181358950963635,
+      0.4181358950963635,
+      0.4181358950963635
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.8,
+     "inside": 9.2
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/c8f8d29b1b2cd00267f0b65be0ddef8c.glb",
+    "size": 100
+   }
+  },
+  "S1": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/acf27cb00770829c8cb5db8b53933c79.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4189894763758669,
+     "position": [
+      0.13872840580593418,
+      -0.05806314166244775,
+      0.08013158755350819
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168925,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41898947637586686,
+      0.41898947637586703,
+      0.4189894763758669
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1.2,
+     "inside": 9.5
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/e9e7f8facc14b28ba55b5506635e6d61.glb",
+    "size": 100
+   }
+  },
+  "M5": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/8f29e6a953e725ff666da6de47d794d8.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41836681886926,
+     "position": [
+      0.14885421103790372,
+      -0.045331231792263414,
+      0.06852282695360248
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168931,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.4183668188692601,
+      0.41836681886925997,
+      0.41836681886926
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1.1,
+     "inside": 9.7
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/628fc696cc89e712f93460a9a86ab43b.glb",
+    "size": 100
+   }
+  },
+  "M4": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/8e72e884f521a0837ab5203ba527daf1.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.418925434158093,
+     "position": [
+      0.138394074570047,
+      -0.060498242874821834,
+      0.08171346838836724
+     ],
+     "quaternion": [
+      0.5357196939411434,
+      0.12219032615336471,
+      -0.4820161208005106,
+      0.6824473554836076
+     ],
+     "scale": [
+      0.418925434158093,
+      0.41892543415809297,
+      0.418925434158093
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1.3,
+     "inside": 11.2
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/c90941307dd9dfe00c81fdfac988e52a.glb",
+    "size": 100
+   }
+  },
+  "M3": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/98ce0ba9b0a2126b1898cb09806d8e3b.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41836313839435674,
+     "position": [
+      0.13897203620740056,
+      -0.058637241476833635,
+      0.08089349287801748
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.037974160741689286,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41836313839435674,
+      0.41836313839435674,
+      0.41836313839435674
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1.3,
+     "inside": 10.1
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/46752542e7bea6f302fcb63aee27782e.glb",
+    "size": 100
+   }
+  },
+  "M2": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/06a91dd6ced7ae3cfd1566587ba880dc.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4182478082173128,
+     "position": [
+      0.13865211339314448,
+      -0.05911706059699853,
+      0.08072658240517494
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168933,
+      0.39616154464684517
+     ],
+     "scale": [
+      0.41824780821731283,
+      0.4182478082173127,
+      0.41824780821731256
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.9,
+     "inside": 9
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/94aba43a76e290517d8a93b31f5a425a.glb",
+    "size": 100
+   }
+  },
+  "M1": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/039f4344806aa4e20ad78bd6e4443782.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4196267489998342,
+     "position": [
+      0.13970953803722494,
+      -0.05856145537534241,
+      0.08094835271552006
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837254,
+      0.03797416074168933,
+      0.39616154464684517
+     ],
+     "scale": [
+      0.41962674899983415,
+      0.41962674899983415,
+      0.419626748999834
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.1,
+     "inside": 3.4
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/919e68f68ac9ab6c1880bd59194117e0.glb",
+    "size": 100
+   }
+  },
+  "L8": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/4bea696f4c04cdafdbb913d68bcbf48d.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.417824126688523,
+     "position": [
+      0.13921886879780426,
+      -0.05866690679717487,
+      0.08031420479422086
+     ],
+     "quaternion": [
+      0.5357196939411436,
+      0.1221903261533647,
+      -0.4820161208005107,
+      0.6824473554836075
+     ],
+     "scale": [
+      0.417824126688523,
+      0.417824126688523,
+      0.417824126688523
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.9,
+     "inside": 7.6
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/9f94a500a6c2df6d5b069e5793b307e8.glb",
+    "size": 100
+   }
+  },
+  "L7": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/3a8d119494c26c4c4c5292676357942b.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41935157813119867,
+     "position": [
+      0.13840128657112652,
+      -0.05869789386271916,
+      0.08026002646281524
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837254,
+      0.03797416074168933,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.41935157813119867,
+      0.41935157813119867,
+      0.4193515781311986
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.7,
+     "inside": 6.3
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/63308ffb8eb4e1b6e199e7b693eab774.glb",
+    "size": 100
+   }
+  },
+  "L4": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/802c8c40278ca090917331742680d6f0.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4186437862008486,
+     "position": [
+      0.13939554431189377,
+      -0.05967327083602833,
+      0.08043382408441357
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.037974160741689286,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.4186437862008486,
+      0.41864378620084847,
+      0.4186437862008486
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1.1,
+     "inside": 10
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/fd22b6cbb4f6dfe69ccd7ca47bb63087.glb",
+    "size": 100
+   }
+  },
+  "L6": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/8bf470de39e782792eb3436a0089a40e.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4179645634829454,
+     "position": [
+      0.138559757628206,
+      -0.059770126881588864,
+      0.08104852214595593
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.037974160741689286,
+      0.3961615446468452
+     ],
+     "scale": [
+      0.4179645634829454,
+      0.4179645634829454,
+      0.4179645634829454
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.7,
+     "inside": 6
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/f5aa6cc8d4a4674f3771114cfe9119b2.glb",
+    "size": 100
+   }
+  },
+  "L5": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/bbb6a130fbe5abd3bb4b3f5f0745c6a2.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4178095425528705,
+     "position": [
+      0.13906784105615122,
+      -0.05869917083176479,
+      0.08072083263623733
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168933,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.4178095425528705,
+      0.4178095425528705,
+      0.4178095425528705
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.9,
+     "inside": 8.2
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/aabcce5c626098d7a7c8f3f2da682332.glb",
+    "size": 100
+   }
+  },
+  "L3": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/06254830b1f923fb3433e4b34ac402e1.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4204495474070472,
+     "position": [
+      0.13981510338202183,
+      -0.05765283274697283,
+      0.07985636146482977
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168927,
+      0.3961615446468451
+     ],
+     "scale": [
+      0.4204495474070472,
+      0.42044954740704715,
+      0.4204495474070472
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1.2,
+     "inside": 13.5
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/3a30c473dbb67a22c1aa053eb9a7152e.glb",
+    "size": 100
+   }
+  },
+  "L1": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/ae588473032819e18241c83f9316c3ec.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4187677563219753,
+     "position": [
+      0.1402691471661733,
+      -0.05998470827950621,
+      0.07833820565199395
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837255,
+      0.03797416074168925,
+      0.3961615446468452
+     ],
+     "scale": [
+      0.4187677563219753,
+      0.4187677563219754,
+      0.4187677563219754
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 1,
+     "inside": 10.3
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/423605e8a50b0a5c0daca85e412b02a5.glb",
+    "size": 100
+   }
+  },
+  "t4": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/b4b3ef47adb1a86e91a023341a481a3b.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41771650584781234,
+     "position": [
+      0.13951144658115622,
+      -0.058848241520789546,
+      0.07999961122309981
+     ],
+     "quaternion": [
+      0.7196478960602395,
+      0.5689647610837253,
+      0.03797416074168936,
+      0.3961615446468452
+     ],
+     "scale": [
+      0.41771650584781234,
+      0.4177165058478123,
+      0.41771650584781217
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0,
+     "inside": 1.7
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/c9c8d67a1185631ac41d958d2d6db2f8.glb",
+    "size": 100
+   }
+  },
+  "t3": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/6ebc305fc78316b0d2caa709a056c0bc.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4181017168845899,
+     "position": [
+      0.13895312406621668,
+      -0.059013787117013994,
+      0.08092336218523924
+     ],
+     "quaternion": [
+      -0.5689647610837254,
+      0.7196478960602396,
+      -0.3961615446468451,
+      0.03797416074168907
+     ],
+     "scale": [
+      0.4181017168845899,
+      0.41810171688458997,
+      0.41810171688459
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0,
+     "inside": 2.3
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/55d89f054eb0cd2c9fd1321ad3319a52.glb",
+    "size": 100
+   }
+  },
+  "t1": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/370596b23819263cf1ed75e6b3e99d52.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.41847390427085374,
+     "position": [
+      0.1379996008769141,
+      -0.05756787078263691,
+      0.08223731670647869
+     ],
+     "quaternion": [
+      0.5357196939411437,
+      0.12219032615336473,
+      -0.48201612080051076,
+      0.6824473554836072
+     ],
+     "scale": [
+      0.4184739042708538,
+      0.4184739042708538,
+      0.4184739042708538
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0,
+     "inside": 2.1
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/227c78280c269ad73fee93f33602e8b8.glb",
+    "size": 100
+   }
+  },
+  "t2": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/35a71a26811fdb5624a473d7229273a1.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4179874740548756,
+     "position": [
+      0.1336115733372092,
+      -0.05747463738504706,
+      0.08748879476011914
+     ],
+     "quaternion": [
+      0.5357196939411436,
+      0.12219032615336471,
+      -0.4820161208005107,
+      0.6824473554836075
+     ],
+     "scale": [
+      0.41798747405487563,
+      0.4179874740548756,
+      0.4179874740548756
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0,
+     "inside": 0.3
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/25b8494458cdb25696b65dc18c01c0ed.glb",
+    "size": 100
+   }
+  },
+  "L2": {
+   "src_url": "https://storage.googleapis.com/ludo-assets/api/7184b427fe481c4e4ecbfc60c0f33a0c.glb",
+   "fit": {
+    "placement": {
+     "bone": "R_Wrist",
+     "point": "right_hand",
+     "kind": "blade",
+     "flipped": false,
+     "grip": false,
+     "base_scale": 0.4181621038327915,
+     "position": [
+      0.14044857149837092,
+      -0.05509631877067407,
+      0.07886293051040547
+     ],
+     "quaternion": [
+      0.5357196939411436,
+      0.1221903261533647,
+      -0.4820161208005107,
+      0.6824473554836075
+     ],
+     "scale": [
+      0.41816210383279157,
+      0.4181621038327915,
+      0.4181621038327915
+     ]
+    },
+    "checks": {
+     "grip_gap": 0,
+     "sink": 0.5,
+     "inside": 4.9
+    },
+    "model_url": "https://storage.googleapis.com/ludo-assets/api/16aee05f7822a3b759723a0480818ab9.glb",
+    "size": 100
+   }
+  }
+ }
+}
