@@ -24332,6 +24332,44 @@ for (const nm of ['rgPlan', 'sgPlan']) { try { const f0 = eval(nm); if (typeof f
     const w = function (act, ev) { const n = SKN, rr = SKRR; if (n && Array.isArray(ev)) ev = ev.map(([f, fn]) => [f, function () { const p = SKN, pr = SKRR; SKN = n; SKRR = rr; try { return fn.apply(this, arguments); } finally { SKN = p; SKRR = pr; } }]); const a = Array.prototype.slice.call(arguments); a[1] = ev; return f0.apply(this, a); };
     eval(nm + ' = w'); } catch (e) { } }
 
+/* ===== 2026-12-20 심판의 망치: 떨어진 적에게 뛰어올라 내려찍는다 · 스킬 범위 접두사가 있으면 둘레에 번개가 떨어진다 =====
+   · 최대 7칸 떨어진 적(조준한 곳)까지 날아올라, 착지하는 순간 망치가 그 적 자리에 꽂힌다. 가까우면 제자리에서 뛰어올라 내려찍는다
+   · 공중에 있는 동안 빛의 망치도 몸과 함께 떠 있다가 내려온다
+   · 범위 접두사: 내려찍은 둘레에 번개가 3~7번(범위 %에 따라) 떨어져 각 90% 신성 피해와 0.5초 마비 (둘레의 적을 먼저 노림) */
+function prJudgeLeap(orig) {
+  return function (a, lv) {
+    if (!P) return; let dx = a.dx, dy = a.dy; if (a.x != null) { const ex = a.x - P.x, ey = a.y - P.y, l = Math.hypot(ex, ey); if (l > .2) { dx = ex / l; dy = ey / l; } }
+    const D = a.x != null ? Math.hypot(a.x - P.x, a.y - P.y) : 2.05, jump = Math.max(0, Math.min(5.2, D - 2.05));
+    let lx = P.x, ly = P.y; for (let s = .25; s <= jump + 1e-3; s += .25) { const x = P.x + dx * s, y = P.y + dy * s; if (canStand(x, y, false)) { lx = x; ly = y; } }
+    const sx = P.x, sy = P.y, n0 = SKFX.length;
+    P.x = lx; P.y = ly; try { orig.call(this, Object.assign({}, a, { dx, dy }), lv); } finally { P.x = sx; P.y = sy; }
+    const e = SKFX.slice(n0).find(q => q.k8 != null && q.hitT != null);
+    P.target = null; P.moveTo = null; P.path = null;
+    P.leap = { fx: sx, fy: sy, tx: lx, ty: ly, t: 0, dur: e ? e.hitT - .02 : .32, h: 46 + jump * 16, quiet: 1 };
+    try { fx('fx_dust', sx, sy, { z: 4, size: 110, alpha: .5 }); } catch (_) { }
+    if (!e) return;
+    const up = e.upd, tp = e.top, pm = SKM;
+    e.upd = (q, dt) => { if (!q.hit) { q.px = P.x; q.py = P.y; } const was = q.hit, r = up(q, dt); if (!was && q.hit) prJudgeBolts(q, pm); return r; };
+    if (tp) e.top = (c, q) => { if (!q.hit && P.z) { c.save(); c.translate(0, -P.z); try { tp(c, q); } finally { c.restore(); } } else tp(c, q); };
+  };
+}
+function prJudgeBolts(e, m0) {
+  const aoeP = (P && P.aoeP) || 0; if (aoeP <= 0) return;
+  const n = Math.min(7, 2 + Math.round(aoeP * 10)), R0 = e.R, R1 = e.R + 1.2 + aoeP * 4, used = new Set();
+  for (let k = 0; k < n; k++) later(.08 + k * .09, () => {
+    if (!P || !P.alive) return;
+    let x, y; const c = monsters.filter(m => m.alive && !used.has(m) && !m.ally && !m.tamed && dxy(m.x, m.y, e.x, e.y) > R0 * .6 && dxy(m.x, m.y, e.x, e.y) < R1).sort(() => rnd() - .5)[0];
+    if (c) { used.add(c); x = c.x; y = c.y; } else { const an = k / n * TAU + rnd() * .5, r = R0 + rnd() * (R1 - R0); x = e.x + Math.cos(an) * r; y = e.y + Math.sin(an) * r; }
+    prBolt(x, y); try { sfx('boom'); shake(4); } catch (_) { }
+    const pS = SKM; SKM = m0 || 1; try { for (const m of monsters) if (m.alive && dxy(m.x, m.y, x, y) < 1.1 + m.def.r * .5) { holyHit(m, .9); applyO(m, { stun: .5 }); } } finally { SKM = pS; }
+  });
+}
+setTimeout(() => { try {
+  const s = CLASSES.priest.forms[0].s.find(q => q && q.name === '심판의 망치'); if (!s || s._leap) return; s._leap = 1;
+  s.fn = prJudgeLeap(s.fn); s.rng = 7.2;
+  s.desc = '빛의 망치를 들고 최대 7칸 떨어진 적에게 뛰어올라, 내려앉으며 바라보는 방향(8방향)으로 내려찍어 반경 2.3칸에 290% 신성 피해와 1.3초 마비 · 스킬 범위 접두사가 있으면 둘레에 번개가 떨어짐(각 90% · 0.5초 마비) · [신앙 마무리] 모은 신앙을 모두 써서 중첩마다 피해 +30%';
+} catch (e) { console.warn('judge leap', e); } }, 150);
+
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
       가까운 것부터 셋까지, 화면 기준 방향 화살표와 거리(칸)를 붙인다. 끝난 이벤트는 사라진다.
