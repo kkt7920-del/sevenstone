@@ -24240,6 +24240,94 @@ function gateReachFix() {
 class PjArr extends Array { push(...a) { return typeof pjPush === 'function' ? pjPush.apply(this, a) : Array.prototype.push.apply(this, a); } }
 { const U = update; update = function (dt) { try { if (!(projs instanceof PjArr)) projs = PjArr.from(projs); } catch (e) { } return U.apply(this, arguments); }; }
 
+/* ===== 2026-12-20 장비 접두사가 모든 스킬을 바꾸게 (발사체 수 · 투사체 연사 · 스킬 범위 · 스킬 지속시간) =====
+   8직업 스킬을 하나씩 쏴 보며 접두사가 먹지 않던 기술을 찾아 고쳤다.
+   · 발사체 수: 화살·검기·창·폭탄·포격처럼 기술 자체가 날아가는 것은 같은 기술이 양옆으로 갈래져 한 번 더(수치만큼, 갈래마다 70%)
+   · 투사체 연사: 같은 기술이 0.18초 간격으로 다시 나감(수치만큼, 75%)
+   · 설치 장치(레이저 아이·플래시 바이저·점프 레그)는 장치가 쏘는 빔·섬광·착지에, 탄약을 바꾸는 기술(프로스트 셸 등)은 바뀐 기본 공격 탄에 적용
+   · 백스텝 샷은 폭발 화살이, 그래플 애로우는 모은 자리의 회오리 폭발이 늘어남
+   · 스킬 범위: 기술이 만드는 효과의 반경(폭발·장판·지대·내려찍기·빔 폭)과 기술 안에서 쓰는 범위 판정이 넓어짐 (그림도 같이 커짐)
+   · 스킬 지속시간: 소환수(정령·늑대·새·나무·골렘·부대·헬기 등)·장판·지대·지속 효과가 그만큼 오래 감 */
+const SKX = { scaled: new Set(), proj: new Set(["건십 출격", "기가 레이저", "독 화살 비", "드래곤 슬래시", "바인딩 샷", "박격포", "발키리 랜스", "번개 투창", "번개 화살", "블레이드 웨이브", "사슬 던지기", "스타 폴 애로우", "신성한 빛", "실드 부메랑", "천공의 화살", "칼날비", "폭발 화살", "피어싱 샷", "허리케인 딜러", "현상금 사냥", "더블 샷"]), rep: new Set(["건십 출격", "기가 레이저", "독 화살 비", "드래곤 슬래시", "바인딩 샷", "발키리 랜스", "번개 투창", "번개 화살", "블레이드 웨이브", "사슬 던지기", "스타 폴 애로우", "신성한 빛", "실드 부메랑", "에어 스트라이크", "천공의 화살", "칼날비", "클러스터 밤", "폭발 화살", "피어싱 샷", "허리케인 딜러", "더블 샷"]), aoe: new Set(["건카타", "건호크", "겁 주기", "고문대", "공개 처형", "권총 타격", "균열 파동", "그라운드 웨이브", "그리즐리 볼", "그리즐리 클로", "그림자 난무", "그림자 습격", "그림자 일섬", "기가 레이저", "기공 유도탄", "기공탄", "기공파", "낙인 인두", "낙인 폭발", "난도질", "내동댕이치기", "내려치기", "단두", "대거 스로우", "대곰 강림", "대지 강타", "대지의 수호곰", "대화형식", "더블 배럴", "더블 샷", "더블 슬래시", "데스페라도", "독 안개 덫", "독 화살 비", "돌격 찌르기", "돌려차기", "돌진", "듀얼 챌린지", "드래곤 브레스", "드래곤 스피어", "드래곤 슬래시", "드릴 너클", "드릴 암", "라이트닝 볼트", "래피드 스팅", "랜스 차지", "레이저 아이", "렌드", "로켓 암", "리펄서 샷", "망치 던지기", "멀티 샷", "메가 펀치", "물어뜯기", "물의 정령", "미사일 흉갑", "바람의 이동", "바인딩 샷", "발키리 랜스", "백스텝 샷", "벅샷", "번개 투창", "번개 화살", "번개의 정령", "베어 리프", "베어 허그", "불스아이", "불의 정령", "블레이드 웨이브", "블리자드", "빙결 화살", "사냥 신호", "사선 베기", "사슬 던지기", "사슬 도약", "사슬 휘감기", "삼연 창파", "섬광 연환격", "섬광 질주", "성역", "소닉 블레이드", "손목 슈터", "쇼타임", "수직 베기", "쉐도우 클론", "스냅 킥", "스윕 슬래시", "스타 폴 애로우", "스톰프 레그", "스파이크 브레이커", "스플레쉬 나이프", "슬래시", "슬러그 블래스트", "신성의 고리", "신성한 빛", "신성한 손길", "실드 러시", "실드 배시", "실드 부메랑", "심판의 망치", "아이스 랜스", "아이스볼", "아케인 미사일", "아크 방전", "암살", "앞발 후려치기", "야수 질주", "어스 브레이커", "어쌔시네이트", "얼음 화살", "연속 투척", "연환각", "올가미 덫", "올려 베기", "워터 블레스", "위협의 포효", "윙 대시", "육중한 돌진", "음표 세례", "이단 선고", "잿더미 비", "전광석화", "점프 레그", "정령 교감", "정의", "정화의 불길", "족쇄", "질풍 질주", "찌르기", "차지", "차지 샷", "채찍 연타", "처형", "처형인의 일격", "천검 강림", "천공의 화살", "캐터필러", "퀵 샷", "크로스 슬래시", "크로스 파이어", "타이탄 브레이커", "탐지 헤드", "트리플 스러스트", "파쇄 일격", "파이어 스톰", "파천권", "팜 스트라이크", "패닝 샷", "팬 애로우", "팬 오브 나이브즈", "팬텀 엣지", "폭발 화살", "폭염의 검", "프로스트 셸", "플라즈마 캐논 암", "플래시 바이저", "플레임 쓰로워", "피어스 스러스트", "피어싱 샷", "향로 강타", "헌드레드 피스트", "험비 호출", "헤비 스윙", "현상금 사냥", "호격권", "화형대", "회전 사격", "회전 채찍", "회피 사격", "후리기", "휘감아 끌기"]), dur: new Set(["EMP 폭발", "건십 출격", "겁 주기", "광상곡", "그래플 애로우", "뇌신 강림", "늑대 무리", "대곰 강림", "대지의 수호곰", "데스 플립", "독 안개 덫", "독 화살 비", "돌 골렘", "드릴 너클", "마나 회귀", "메테오", "물의 정령", "바람의 이동", "바람의 정령", "백스텝 샷", "번개의 정령", "부대 출동", "불의 정령", "블래스트 점프", "블랙홀", "블리자드", "새 떼", "성역", "스타 폴 애로우", "슬러그 블래스트", "신성의 고리", "썬더 스톰", "아주르 드래곤", "야수 질주", "오비탈 실드", "올가미 덫", "워터 블레스", "잿더미 비", "전광석화", "정령 교감", "정령왕 소환", "정령의 가호", "정령의 나무", "정의", "족쇄", "질풍 질주", "채찍 그네", "채찍 연타", "탐지 헤드", "프로스트 셸", "향로 강타", "헌드레드 피스트", "험비 호출", "헤븐 스피어", "현상금 사냥", "화염 회오리", "화형대", "회피 사격", "휘감아 끌기"]) };
+let SKN = '', SKRR = 0;   // 지금 처리 중인 기술 이름 · 다시 쏘는 중인지
+const skAoeK = () => 1 + ((P && P.aoeP) || 0), skDurK = () => 1 + ((P && P.durP) || 0);
+const skAoeOn = () => !!(SKN && (SKN === '__fx' || SKX.aoe.has(SKN)) && P && P.aoeP > 0), skDurOn = () => !!(SKN && (SKN === '__fx' || SKX.dur.has(SKN)) && P && P.durP > 0);
+// 기술이 예약한 일(later)에도 그 기술 이름이 따라간다
+{ const L0 = later; later = function (t, fn) { const n = SKN, rr = SKRR; if (n && typeof fn === 'function') { const f = fn; fn = function () { const p = SKN, pr = SKRR; SKN = n; SKRR = rr; try { return f.apply(this, arguments); } finally { SKN = p; SKRR = pr; } }; } return L0.call(this, t, fn); }; }
+// 범위 판정 도우미: 기술 안에서 부를 때 반경을 넓힌다
+for (const [nm, ri] of [['arBoom', 2], ['drNear', 2], ['mgNear', 2], ['mgBoom', 2], ['mgBlast', 2], ['mgFireBoom', 2], ['mgArcBurst', 2], ['sgBoom', 2], ['sgExplode', 2], ['sgFireZone', 2], ['tmNear', 2], ['spAoe', 2], ['ring', 2], ['drShock', 2], ['drCrack', 2], ['drDustWave', 2], ['hhRing', 2], ['fQuake', 2], ['fCracks', 2], ['healUnits', 2], ['mgScorch', 2], ['mgCrater', 2], ['rgSmokeCloud', 2], ['arFrost', 2], ['lineHit', 5]]) {
+  try { const f0 = window[nm] || eval(nm); if (typeof f0 !== 'function') continue;
+    const w = function () { if (skAoeOn() && typeof arguments[ri] === 'number') { const a = Array.prototype.slice.call(arguments); a[ri] *= skAoeK(); return f0.apply(this, a); } return f0.apply(this, arguments); };
+    eval(nm + ' = w'); } catch (e) { }
+}
+// 기술이 만드는 효과(SKFX·pfx)·지대(zones)·소환수(allies): 만들어지는 순간 반경·지속시간을 늘린다
+function skScaleFx(e) { if (!e || e.__skx) return; e.__skx = 1;
+  if (skAoeOn()) { const k = skAoeK(); let sc = 0; for (const f of ['R', 'r', 'rad', 'radius']) if (typeof e[f] === 'number' && e[f] > .3 && e[f] < 20) { e[f] *= k; sc = 1; } if (typeof e.w === 'number' && e.w < 6 && e.len) { e.w *= k; sc = 1; } if (sc) { e.__skr = 1; if (SKN && SKN !== '__fx') SKX.scaled.add(SKN); } }
+  if (skDurOn()) { const k = skDurK(); if (typeof e.dur === 'number' && e.dur >= 1 && e.dur < 90) { e.dur *= k; if (typeof e.max === 'number') e.max *= k; } if (typeof e.life === 'number' && e.life >= 1 && e.life < 90) e.life *= k; } }
+function skHookArr(A) { if (!A || A.__skh) return; const p0 = A.push; A.push = function () { try { if (SKN) for (const e of arguments) skScaleFx(e); } catch (_) { } return p0.apply(this, arguments); }; A.__skh = 1; }
+{ const U = update; update = function (dt) { try { skHookArr(SKFX); skHookArr(zones); } catch (e) { } return U.apply(this, arguments); }; }
+{ const AA = addAlly; addAlly = function () { const a = AA.apply(this, arguments); try { if (a && skDurOn() && typeof a.t === 'number' && a.t < 90) { const k = skDurK(); a.t *= k; if (typeof a.dur === 'number') a.dur *= k; } } catch (_) { } return a; }; }
+{ const PD = prDot; prDot = function (m, mult, dur) { return PD.call(this, m, mult, skDurOn() ? dur * skDurK() : dur); }; }
+// 다시 쏘기 (발사체 갈래 · 연사)
+function skReRun(sk, f0, i, a0, mul, rot) {
+  if (!P || !P.alive || P.form !== f0) return; const lv = skLv(f0, i); let a = a0;
+  if (rot) { const c = Math.cos(rot), s = Math.sin(rot), dx = a0.dx * c - a0.dy * s, dy = a0.dx * s + a0.dy * c, L = Math.hypot(a0.x - P.x, a0.y - P.y) || (sk.rng || 5); a = Object.assign({}, a0, { dx, dy, x: P.x + dx * L, y: P.y + dy * L }); }
+  const pS = SKM, pF = FXC, pH = HOLY, pN = SKN, pR = SKRR, rg = typeof rgPlan === 'function' ? rgPlan : null;
+  SKM = skMul(lv) * (1 + (P.skillP || 0)) * routeMul(f0, i) * (sk.bal || 1) * mul; FXC = 1; HOLY = holyNow(); REP_ON = 1; SKRR = 1; SKN = sk.name; LAST_SK_T = time; SK_IN++;
+  // 레인저의 동작 예약(rgPlan)은 같은 동작이면 앞의 것을 덮으므로, 다시 쏠 때는 그 순간들을 시간으로만 예약한다
+  if (rg) rgPlan = function (act, ev) { for (const [f, fn] of ev) later(f * .04, () => { try { fn(f); } catch (_) { } }); };
+  try { sk.fn.call(sk, a, lv); } catch (e) { } finally { if (rg) rgPlan = rg; SK_IN--; SKM = pS; FXC = pF; HOLY = pH; REP_ON = 0; SKRR = pR; SKN = pN; }
+}
+{ const U = useSkill; useSkill = function (i, auto, at) {
+    const f0 = P && P.form, sk = P && curForm().s[i], cd0 = P && P.skillCd ? P.skillCd[i] || 0 : 0, mp0 = P ? P.mp : 0, pN = SKN;
+    SKN = sk ? sk.name : ''; let r; try { r = U.apply(this, arguments); } finally { SKN = pN; }
+    try {
+      if (!sk || sk.tog || SKRR) return r; const cast = (P.skillCd[i] || 0) > cd0 + .01 || P.mp < mp0 - .01; if (!cast) return r;
+      const np = SKX.proj.has(sk.name) ? (P.proj || 0) : 0, nr = SKX.rep.has(sk.name) ? (P.rep || 0) : 0;
+      const aim = () => at ? aimAt(at, sk.rng || 5) : aimPoint(sk.rng || 5, true), a0 = aim();
+      if (np) for (let k = 1; k <= np; k++) later(.05 * k, () => skReRun(sk, f0, i, a0, .7, (k % 2 ? 1 : -1) * .22 * Math.ceil(k / 2)));
+      if (nr) for (let k = 1; k <= nr; k++) later(.18 * k + .05 * np, () => skReRun(sk, f0, i, aim(), .75, 0));
+      // 백스텝 샷: 폭발 화살이 늘어남 · 그래플 애로우: 모은 자리에서 회오리가 다시 터짐
+      const n2 = (P.proj || 0) + (P.rep || 0);
+      if (n2 && sk.name === '백스텝 샷') { const dx = a0.dx, dy = a0.dy;
+        for (let k = 1; k <= n2; k++) later(.18 + .1 * k, () => { if (!P.alive) return; const near = monsters.filter(m => m.alive && dist(P, m) < 7).sort((p, q) => dist(P, p) - dist(P, q)), t = near[k % Math.max(1, near.length)] || null;
+          const an = (k % 2 ? 1 : -1) * .3 * Math.ceil(k / 2), c = Math.cos(an), s = Math.sin(an), tx = t ? t.x : P.x + (dx * c - dy * s) * 3.5, ty = t ? t.y : P.y + (dx * s + dy * c) * 3.5, mul = k <= (P.proj || 0) ? .7 : .75;
+          try { arLoose(dx, dy, 1.2); } catch (_) { } arLob(P.x, P.y, tx, ty, .2, { el: 'fire', h: 30, k: 1.1 }, () => arBoom(tx, ty, 1.6 * skAoeK(), 2 * mul, .8)); }); }
+      if (n2 && sk.name === '그래플 애로우') for (let k = 1; k <= n2; k++) later(.95 + .22 * k, () => { if (!P.alive) return; const x = P.x + P.fdx * 1.3, y = P.y + P.fdy * 1.3, mul = k <= (P.proj || 0) ? .7 : .75;
+          arBoom(x, y, 1.9 * skAoeK(), .8 * mul, .9); try { ring(x, y, 1.9 * skAoeK(), 'rgba(200,235,220,.8)', .4, 4); fx('fx_tornado', x, y, { z: 10, size: 150, cap: 6 }); } catch (_) { } });
+    } catch (e) { }
+    return r; }; }
+// 설치 장치: 레이저 아이는 빔이 갈래·연사, 플래시 바이저는 섬광, 점프 레그는 착지가 늘어남
+try {
+  const wrapDev = (k, extra) => { const f0 = MKB[k]; if (!f0) return; MKB[k] = function (a) { const c0 = a.cd; const r = f0.apply(this, arguments); try { if (c0 <= 0 && a.cd > 0 && P && ((P.proj || 0) + (P.rep || 0)) > 0) extra(a); } catch (_) { } return r; }; };
+  wrapDev('eye', a => { const L = monsters.filter(m => m.alive && dxy(a.x, a.y, m.x, m.y) < 7).sort((p, q) => dxy(a.x, a.y, p.x, p.y) - dxy(a.x, a.y, q.x, q.y));
+    for (let k = 1; k <= (P.proj || 0); k++) { const t = L[k] || L[0]; if (t) mkBeam(a, t, 7, .55 * .7, 1.7, '160,240,255', 9); }
+    for (let k = 1; k <= (P.rep || 0); k++) later(.12 * k, () => { if (a.dead) return; const t = MK.near(a.x, a.y, 7); if (t) mkBeam(a, t, 7, .55 * .75, 1.7, '160,240,255', 9); }); });
+  wrapDev('visor', a => { const R = 1.8 * skAoeK();
+    for (let k = 1; k <= (P.proj || 0); k++) { const an = k * 2.1, x = a.x + Math.cos(an) * 1.2, y = a.y + Math.sin(an) * 1.2; aoe(x, y, R * .8, P.power * .6 * .7, MK.o(a)); sparks(x, y, '#e8ffff', 6, 20); }
+    for (let k = 1; k <= (P.rep || 0); k++) later(.15 * k, () => { if (a.dead) return; aoe(a.x, a.y, R, P.power * .6 * .75, MK.o(a)); sparks(a.x, a.y, '#e8ffff', 8, 24); }); });
+  wrapDev('jump', a => {
+    for (let k = 1; k <= (P.proj || 0); k++) { const an = k * 2.4, x = a.x + Math.cos(an) * 1.6, y = a.y + Math.sin(an) * 1.6; aoe(x, y, 1.3, P.power * 1.5 * .7, MK.o(a, { knock: 2 })); try { fx('fx_dust', x, y, { z: 10, size: 110, cap: 8 }); } catch (_) { } }
+    for (let k = 1; k <= (P.rep || 0); k++) later(.25 * k, () => { if (a.dead) return; aoe(a.x, a.y, 1.6, P.power * 1.5 * .75, MK.o(a, { knock: 2 })); try { fx('fx_dust', a.x, a.y, { z: 10, size: 130, cap: 8 }); shake(2); } catch (_) { } }); });
+} catch (e) { console.warn('skx dev', e); }
+// 탄약을 바꾸는 기술(프로스트 셸·썬더 셸·폭렬 슬러그): 바뀐 기본 공격 탄에도 발사체 수·연사가 붙는다
+{ const PJ0 = pjPush; pjPush = function () { try { if (P && P.cls === 'gun' && P.form === 1 && typeof sgAmmo === 'function' && sgAmmo()) { const L = []; for (const q of arguments) if (q && q.basic && !q.hostile && !q.__pj) { L.push(q); q.basic = 0; } SK_IN++; try { return PJ0.apply(this, arguments); } finally { SK_IN--; for (const q of L) q.basic = 1; } } } catch (_) { } return PJ0.apply(this, arguments); }; }
+
+// 기술 효과(SKFX)가 움직이며 때리는 동안에도: 범위·지속이 빠져 있던 기술의 효과가 살아 있으면 그 처리 중에는 그 기술로 본다
+{ const U = updSkfx; updSkfx = function (dt) { let on = false; try { if (P && (P.aoeP > 0 || P.durP > 0)) for (const e of SKFX) if (e.__skn && !(e.__skr && P.durP <= 0)) { on = true; break; } } catch (_) { }
+    if (!on) return U.apply(this, arguments); const p = SKN; SKN = '__fx'; try { return U.apply(this, arguments); } finally { SKN = p; } }; }
+{ const sf = skScaleFx; skScaleFx = function (e) { if (e && SKN && SKN !== '__fx' && (SKX.aoe.has(SKN) || SKX.dur.has(SKN))) e.__skn = SKN; return sf.apply(this, arguments); }; }
+// 범위: 판정 반경이 기술 안에 박혀 있는 기술은, 맞은 적 둘레로 넓어진 만큼 같은 피해가 번진다 (한 번 휘두름에 한 마리당 한 번)
+const SKSPL = { t: -1, key: '', hit: new Set() };
+{ const DM = dmgMonster; dmgMonster = function (m, base, o) {
+    const r = DM.apply(this, arguments);
+    try { if (m && !(o && (o.__spl || o.ally || o.dot)) && skAoeOn() && !SKX.scaled.has(SKN) && typeof base === 'number' && base > 0 && !(m.def && m.def.brk)) {
+        if (SKSPL.key !== SKN || time - SKSPL.t > .25) { SKSPL.key = SKN; SKSPL.hit = new Set(); } SKSPL.t = time; SKSPL.hit.add(m);
+        const ext = (skAoeK() - 1) * 1.8;
+        if (ext > .05) for (const q of monsters) { if (!q.alive || q === m || SKSPL.hit.has(q) || q.tamed || q.ally) continue; if (dxy(m.x, m.y, q.x, q.y) > ext + q.def.r * .5) continue;
+          SKSPL.hit.add(q); SKSPL.n = (SKSPL.n || 0) + 1; DM.call(this, q, base, Object.assign({}, o || {}, { __spl: 1 })); try { if (rnd() < .5) ring(q.x, q.y, .45, 'rgba(255,235,190,.7)', .25, 2); } catch (_) { } } } } catch (_) { }
+    return r; }; }
+
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
       가까운 것부터 셋까지, 화면 기준 방향 화살표와 거리(칸)를 붙인다. 끝난 이벤트는 사라진다.
