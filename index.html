@@ -9352,7 +9352,7 @@ function sgStrike(a, lv) {   // 에어 스트라이크: three jets in a V; their
   floater(P.x, P.y, '공습 3기 진입!', '#ffcf8a', 15, 96);
 }
 function sgGunship(a, lv) {   // 건십 출격: the helicopter's shadow hangs over the spirit, rotor turning; cannon and gun fire from above, then it falls in front and goes up in flames
-  const DUR = SGR.lv(lv, 10, .3), BODY = [[1.1, 0], [.9, .28], [.3, .36], [-.4, .3], [-.6, .1], [-2.1, .06], [-2.2, .3], [-2.35, .3], [-2.3, 0], [-2.35, -.3], [-2.2, -.3], [-2.1, -.06], [-.6, -.1], [-.4, -.3], [.3, -.36], [.9, -.28]];
+  const DUR = SGR.lv(lv, 10, .3) * (1 + ((P && P.durP) || 0)), BODY = [[1.1, 0], [.9, .28], [.3, .36], [-.4, .3], [-.6, .1], [-2.1, .06], [-2.2, .3], [-2.35, .3], [-2.3, 0], [-2.35, -.3], [-2.2, -.3], [-2.1, -.06], [-.6, -.1], [-.4, -.3], [.3, -.36], [.9, -.28]];
   const H = { x: P.x, y: P.y, ang: Math.atan2(P.fdy, P.fdx), mg: 0, can: .8, rot: 0 };
   pfx({ x: P.x, y: P.y, ground: 1, dur: DUR + 2.2, H, upd: (e, dt) => {
     const h = e.H; h.rot += dt * 26;
@@ -24327,6 +24327,10 @@ const SKSPL = { t: -1, key: '', hit: new Set() };
         if (ext > .05) for (const q of monsters) { if (!q.alive || q === m || SKSPL.hit.has(q) || q.tamed || q.ally) continue; if (dxy(m.x, m.y, q.x, q.y) > ext + q.def.r * .5) continue;
           SKSPL.hit.add(q); SKSPL.n = (SKSPL.n || 0) + 1; DM.call(this, q, base, Object.assign({}, o || {}, { __spl: 1 })); try { if (rnd() < .5) ring(q.x, q.y, .45, 'rgba(255,235,190,.7)', .25, 2); } catch (_) { } } } } catch (_) { }
     return r; }; }
+// 동작에 맞춰 나중에 터지는 기술(레인저 rgPlan · 스피릿 sgPlan)도 그 기술 이름을 기억해, 범위·지속시간이 똑같이 붙는다
+for (const nm of ['rgPlan', 'sgPlan']) { try { const f0 = eval(nm); if (typeof f0 !== 'function') continue;
+    const w = function (act, ev) { const n = SKN, rr = SKRR; if (n && Array.isArray(ev)) ev = ev.map(([f, fn]) => [f, function () { const p = SKN, pr = SKRR; SKN = n; SKRR = rr; try { return fn.apply(this, arguments); } finally { SKN = p; SKRR = pr; } }]); const a = Array.prototype.slice.call(arguments); a[1] = ev; return f0.apply(this, a); };
+    eval(nm + ' = w'); } catch (e) { } }
 
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
