@@ -24369,6 +24369,14 @@ setTimeout(() => { try {
   s.fn = prJudgeLeap(s.fn); s.rng = 7.2;
   s.desc = '빛의 망치를 들고 최대 7칸 떨어진 적에게 뛰어올라, 내려앉으며 바라보는 방향(8방향)으로 내려찍어 반경 2.3칸에 290% 신성 피해와 1.3초 마비 · 스킬 범위 접두사가 있으면 둘레에 번개가 떨어짐(각 90% · 0.5초 마비) · [신앙 마무리] 모은 신앙을 모두 써서 중첩마다 피해 +30%';
 } catch (e) { console.warn('judge leap', e); } }, 150);
+// 2026-12-20 정의: 하늘에서 떨어진 빛의 망치가 땅에 박히면, 스킬 범위 접두사가 있을 때 둘레에 번개가 떨어진다 (심판의 망치와 같은 방식)
+setTimeout(() => { try {
+  const s = CLASSES.priest.forms[0].s.find(q => q && q.name === '정의'); if (!s || s._bolt) return; s._bolt = 1; const f0 = s.fn;
+  s.fn = function (a, lv) { const n0 = SKFX.length, pm = SKM; const r = f0.apply(this, arguments);
+    try { const e = SKFX.slice(n0).find(q => q.fall != null && q.R != null); if (e) { const up = e.upd; e.upd = (q, dt) => { const was = q.hit, rr = up(q, dt); if (!was && q.hit) prJudgeBolts(q, pm); return rr; }; } } catch (_) { }
+    return r; };
+  s.desc = s.desc.replace(/ · 스킬 범위 접두사.*$/, '') + ' · 스킬 범위 접두사가 있으면 망치가 박힌 둘레에 번개가 떨어짐(각 90% · 0.5초 마비)';
+} catch (e) { console.warn('justice bolt', e); } }, 160);
 
 /* ===== 2026-12-18 임무 창: 필드 이벤트 · 모바일 한 줄 칩 · 보상 상자 등급 =====
    1) 지금 지역의 필드 이벤트(습격·축복·사연·숨긴 상자·구출·호위)와 아직 안 연 보상 상자를 임무 창에 보여 준다.
