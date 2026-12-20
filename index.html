@@ -22380,6 +22380,34 @@ setTimeout(() => { Object.assign(A8_MAN, C6_MAN); for (const k in C6_MAN) if (!A
   look('c6warden', 'bw6', { scale: 1.8, h: 180, r: 1, standA: 'move' });       // 등대 수문장 · 미늘창 (휩쓸기 / 내려찍기)
   look('meshar', 'bx6', { scale: 1.7, h: 164, r: 1.05, standA: 'move' });      // 메샤르 · 남보라 돌 지팡이 (내밀기 / 치켜들기)
 })();
+// 선장 · 메샤르 몸에서 피어오르는 연기 — 3D 모델에 연기를 넣으면 덩어리가 되므로 게임 안에서 그린다.
+// 입자는 세계 좌표에 두어 화면이 움직여도 제자리에서 흩어지고, 발치 연기는 몸 뒤(먼저), 피어오르는 자락은 몸 앞(나중)에 그린다.
+const C6SMK = {
+  c6capt: { col: ['70,72,82', '92,94,104', '118,118,128', '140,140,150'], rate: 34, a: 1, w: 30, hi: [.08, .7] },     // 난파선 그림자: 젖은 숯빛 검은 연기
+  meshar: { col: ['96,88,140', '118,110,160', '142,136,182', '168,162,200'], rate: 30, a: .95, w: 28, hi: [.05, .55] } // 남보라 돌의 그을음
+};
+{ const dm = drawMonster;
+  const smk = (c, m, gnd) => { const L = m._smk; if (!L || !L.length || typeof spTex !== 'function') return; const T = time;
+    for (const p of L) { if (!!p.g !== gnd) continue; const k = (T - p.t0) / p.life; if (k < 0 || k >= 1) continue;
+      const ease = 1 - Math.pow(1 - k, 1.6), X = isoX(p.x, p.y) + (p.ox || 0) + p.dx * ease + Math.sin(T * 1.3 + p.ph) * 4 * k, Y = isoY(p.x, p.y) - p.h - p.rise * ease,
+        S = p.s * (1 + (p.grow - 1) * ease), al = Math.min(1, p.a * 1.3 * Math.min(1, k / .18) * Math.pow(1 - k, 1.1));
+      if (al < .01) continue; c.save(); c.globalAlpha = al; c.translate(X, Y); c.rotate(p.rot + p.vr * k); if (p.sq) c.scale(1, p.sq);
+      const tx = spTex('smoke', p.col, p.vv); c.drawImage(tx, -S / 2, -S / 2, S, S); if (al > .5) { c.globalAlpha = al - .5; c.drawImage(tx, -S * .4, -S * .4, S * .8, S * .8); } c.restore(); } };
+  drawMonster = function (c, m) {
+    const S = m && C6SMK[m.type];
+    if (S) { const T = time, L = m._smk || (m._smk = []);
+      if (m.alive) { const dt = Math.max(0, Math.min(.1, T - (m._smkT == null ? T : m._smkT))); m._smkA = (m._smkA || 0) + dt * S.rate * (OPT.fxLow ? .45 : 1);
+        const H = (m.def && m.def.h) || 170;
+        while (m._smkA >= 1) { m._smkA--; const col = S.col[(rnd() * S.col.length) | 0], a = rnd() * TAU;
+          if (rnd() < .42) L.push({ g: 1, x: m.x + Math.cos(a) * .35, y: m.y + Math.sin(a) * .35, h: 2, dx: Math.cos(a) * 26, rise: 4 + rnd() * 6, s: 30 + rnd() * 22, grow: 2.3, sq: .55, life: 1.6 + rnd() * .9, a: S.a * .85, col, vv: (rnd() * 3) | 0, rot: rnd() * TAU, vr: (rnd() - .5) * .8, ph: rnd() * 9, t0: T });   // 발치를 기는 연기
+          else { const hy = H * (S.hi[0] + rnd() * (S.hi[1] - S.hi[0])), sd = (rnd() - .5) * S.w * 1.2;
+            L.push({ g: 0, x: m.x, y: m.y, h: hy, dx: sd * .7 + (rnd() - .5) * 22, rise: 34 + rnd() * 40, s: 16 + rnd() * 16, grow: 2.8, life: 1.3 + rnd() * .8, a: S.a * .7, col, vv: (rnd() * 3) | 0, rot: rnd() * TAU, vr: (rnd() - .5) * 1.2, ph: rnd() * 9, t0: T, ox: sd });   // 몸에서 피어올라 흩어지는 자락
+          } } }
+      m._smkT = T; for (let i = L.length - 1; i >= 0; i--) if (T - L[i].t0 > L[i].life) L.splice(i, 1); if (L.length > 90) L.splice(0, L.length - 90);
+      smk(c, m, true); }
+    const r = dm.apply(this, arguments);
+    if (S) smk(c, m, false);
+    return r; }; }
 
 /* ===== 걷기 동작 바로잡기 (2026-12-15) =====
    몇몇 몬스터의 걷기 시트는 4~5초짜리 걷기 동작을 16칸에 담아, 한 시트 안에 걸음이 세 번 들어 있었다.
