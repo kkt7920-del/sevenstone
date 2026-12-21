@@ -22782,7 +22782,7 @@ const TWC = {
     gem: { id: 'c2gem', name: '세공사 마할라', spr: 'npc_nina', line: '<p>샘이 마르니 물 대신 돌을 캐는 집이 늘었지요. 빛나는 돌은 많은데, 그 돌을 제대로 다룰 줄 아는 손은 드물어요.</p>' },
     smith: { id: 'c2smith', name: '대장장이 두발', spr: 'npc_bron', line: '<p>모래바람에 날이 금방 무뎌져. 두드려 줄 테니 무기든 갑옷이든 이리 내놔.</p>' },
     store: { id: 'c2store', name: '상인 라반', spr: 'npc_toby', line: '<p>물 한 모금이 금보다 비싼 땅이오. 그래도 물약만큼은 넉넉히 들여 놨지.</p>' } },
-  c3town: { C: [64, 62], RV: 28, layout: 'street', base: 1, road: 0, plaza: 0, alt: 1, ring: 0, carve: 1, mark: 2, deco: [['prop_timbers', 2, .06], ['prop_hiderack', 2, .05]], stall: 0,
+  c3town: { C: [64, 62], RV: 28, layout: 'street', base: 1, road: 0, plaza: 0, alt: 1, ring: 0, carve: 1, mark: 2, deco: [], stall: 0,
     gem: { id: 'hiram', name: '세공사 하이람' },
     smith: { id: 'c3smith', name: '대장장이 브살렐', spr: 'npc_derek', line: '<p>광산에서 나온 쇠는 다 이 모루를 거쳐 간다. 부자들 칼이든 광부 곡괭이든 똑같이 두드리지.</p>' },
     store: { id: 'c3toby', name: '장사꾼 아들 엘단' } },
@@ -22815,7 +22815,7 @@ function twGen(z) {
   const walk = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x + .5, Y = y + .5, d = dxy(X, Y, cx, cy); if (d >= RV) continue; const i = y * N + x; if (!own(i)) continue;
     block[i] = 0; treeTile[i] = 0; let t = nP(x, y) > .66 ? T.alt : T.base;
-    if (T.layout === 'street') { if (Math.abs(Y - 64) < 3 || (Math.abs(X - 64) < 2.05 && Y > 64) || ((Math.abs(Y - 54) < 1 || Math.abs(Y - 71) < 1) && Math.abs(X - 64) < 24) || ((Math.abs(X - 47) < 1 || Math.abs(X - 68) < 1) && Y > 48 && Y < 61)) t = T.road; }
+    if (T.layout === 'street') { t = T.base; if (Math.abs(Y - 64) < 3 || (Math.abs(X - 64) < 2.05 && Y > 64) || ((Math.abs(Y - 55) < 1 || Math.abs(Y - 71) < 1) && Math.abs(X - 64) < 26) || ((Math.abs(X - 48) < 1 || Math.abs(X - 80) < 1) && Y > 44 && Y < 83)) t = T.road; }
     else { if (d < 6.6) t = T.plaza; if (T.ring && d >= 13.4 && d < 15.4) t = T.road;
     if ((Math.abs(X - cx) < 2.05 || Math.abs(Y - cy) < 2.05) && d >= 6) t = T.road; }
     tile[i] = t; if (t === T.road || t === T.plaza) walk[i] = 1; }
@@ -22962,23 +22962,25 @@ function twPond(c, o) {
   c.restore();
 }
 
-// 카르세드: 광장 없는 상업 · 광산 도시. 동서로 넓은 큰길이 마을을 가로지르고, 큰길 북쪽에 가게와 집이 처마를 맞대고 늘어선다.
-// 큰길 남쪽 네거리 곁엔 장터 좌판, 남쪽 광산 길가엔 광석 더미와 광차, 집들 사이로 뒷골목.
+// 카르세드: 광장 없는 상업 · 광산 도시. 길이 먼저 있고, 건물은 모두 길을 따라 줄을 맞춰 선다.
+//   큰길(동서) · 남쪽 광산 길 · 북쪽 뒷골목 · 남쪽 뒷골목 · 남북 샛길 둘. 건물은 앞면(남서쪽)이 길에 닿게 놓는다.
 function twStreet(z, T, put) {
-  const P2 = z.slice(0, 2), MIX = ['tw_c3_house_a', 'bld_house_a', 'tw_c3_house_b', 'bld_house_c', 'bld_bakery', 'tw_c3_house_a', 'bld_house_d', 'tw_c3_house_b', 'bld_l_house', 'bld_house_b', 'tw_c3_house_b', 'bld_house_a'];
-  let mi = 0; const H = () => MIX[mi++ % MIX.length];   // 집 그림을 섞어 같은 집이 줄줄이 늘어서지 않게
-  const row = (y0, list) => { for (const [k, x, f, flip] of list) { const o = put(k, x, y0 - f, f, f, { flip: !!flip, twhouse: /house|bakery/.test(k) ? 1 : 0 }, 0); if (o && /gem|smithy|store/.test(k)) { const key = /gem/.test(k) ? 'gem' : /store/.test(k) ? 'store' : 'smith'; T.bld[key] = o; o.label = key === 'gem' ? '세공소' : key === 'store' ? '상점' : '대장간'; } } };
-  // 큰길 북쪽 가게 거리 (앞면이 큰길을 본다)
-  row(61, [[H(), 38, 3], ['tw_c3_smithy', 41, 4], [H(), 48, 3, 1], ['tw_c3_gem', 51, 3], [H(), 54, 3, 1], ['tw_c3_store', 57, 4], [H(), 61, 3], [H(), 64, 3, 1],
-    [H(), 69, 3], [H(), 72, 3, 1], [H(), 75, 3], [H(), 78, 3, 1], [H(), 81, 3], [H(), 84, 3, 1]]);
-  // 뒷골목 너머 북쪽 집들
-  row(53, [[H(), 40, 3, 1], [H(), 43, 3], ['bld_mansion', 48, 4], ['prop_guildhall', 53, 3, 1], ['bld_bank', 57, 4], [H(), 62, 3, 1], [H(), 70, 3], [H(), 73, 3, 1], [H(), 76, 3], [H(), 80, 3, 1], [H(), 83, 3]]);   // 뒷줄 가운데: 부자들의 저택 · 상인 조합 · 금고
-  // 큰길 남쪽: 네거리 곁 장터, 양쪽으로 집
-  for (const [k, x] of [['prop_stall_a', 55], ['prop_stall_b', 58], ['prop_stall_b', 67], ['prop_stall_a', 70]]) put(k, x, 67, 2, 2, { flip: x > 64 }, 0);
-  row(70, [[H(), 39, 3, 1], [H(), 42, 3], [H(), 45, 3, 1], [H(), 48, 3], [H(), 51, 3, 1], [H(), 73, 3], [H(), 76, 3, 1], [H(), 79, 3], [H(), 82, 3, 1], [H(), 85, 3]]);
-  // 남쪽 광산 길가: 광석 더미 · 부서진 광차 · 목재
-  put('prop_orepile', 59, 73, 2, 2, {}, 1); put('prop_cart_broken', 66, 73, 2, 2, { flip: true }, 1); put('prop_timbers', 59, 76, 2, 2, {}, 1); put('prop_orepile', 67, 77, 2, 2, { flip: true }, 1);
-  row(78, [[H(), 44, 3], [H(), 48, 3, 1], [H(), 52, 3], [H(), 55, 3, 1], [H(), 70, 3], [H(), 73, 3, 1], [H(), 77, 3], [H(), 81, 3, 1]]);
+  const MIX = ['tw_c3_house_a', 'bld_house_a', 'tw_c3_house_b', 'bld_house_c', 'bld_bakery', 'tw_c3_house_a', 'bld_house_d', 'tw_c3_house_b', 'bld_l_house', 'bld_house_b', 'tw_c3_house_b', 'bld_house_a'];
+  let mi = 0; const H = () => MIX[mi++ % MIX.length];
+  const at = (k, x, y, f, flip) => { const o = put(k, x, y, f, f, { flip: !!flip, twhouse: /house|bakery/.test(k) ? 1 : 0 }, 0);
+    if (o && /tw_c3_(gem|smithy|store)/.test(k)) { const key = /gem/.test(k) ? 'gem' : /store/.test(k) ? 'store' : 'smith'; T.bld[key] = o; o.label = key === 'gem' ? '세공소' : key === 'store' ? '상점' : '대장간'; } return o; };
+  const line = (yb, list) => { for (const [k, x, f, fl] of list) at(k, x, yb - f + 1, f, fl); };   // yb: 건물 앞줄(길 바로 위 칸)
+  const lineTop = (yt, list) => { for (const [k, x, f, fl] of list) at(k, x, yt, f, fl); };        // yt: 건물 뒷줄(길 바로 아래 칸)
+  // 큰길 북쪽 가게 거리: 앞면이 큰길에 닿는다 (가운데에 대장간 · 세공소 · 상점)
+  line(60, [[H(), 37, 3, 1], ['tw_c3_smithy', 40, 4], [H(), 44, 3, 1], ['tw_c3_gem', 49, 3], [H(), 52, 3, 1], ['tw_c3_store', 55, 4], [H(), 59, 3, 1], [H(), 62, 3], [H(), 65, 3, 1], [H(), 68, 3], [H(), 71, 3, 1], [H(), 74, 3], [H(), 81, 3, 1], [H(), 84, 3], [H(), 87, 3, 1]]);
+  // 북쪽 뒷골목 너머: 앞면이 뒷골목에 닿는다 (가운데 부자 저택 · 상인 조합 · 금고)
+  line(53, [[H(), 39, 3], [H(), 42, 3, 1], [H(), 49, 3], ['bld_mansion', 52, 4], ['prop_guildhall', 56, 3, 1], ['bld_bank', 59, 4], [H(), 63, 3, 1], [H(), 66, 3], [H(), 69, 3, 1], [H(), 72, 3], [H(), 75, 3, 1], [H(), 81, 3], [H(), 84, 3, 1]]);
+  // 큰길 남쪽: 뒤가 큰길, 앞면이 남쪽 뒷골목에 닿는다. 남쪽 길 네거리 양옆은 큰길을 보는 장터 좌판
+  lineTop(67, [[H(), 37, 3, 1], [H(), 40, 3], [H(), 43, 3, 1], [H(), 49, 3], [H(), 52, 3, 1], [H(), 72, 3], [H(), 75, 3, 1], [H(), 81, 3], [H(), 84, 3, 1], [H(), 87, 3]]);
+  for (const [k, x] of [['prop_stall_a', 56], ['prop_stall_b', 59], ['prop_stall_b', 66], ['prop_stall_a', 69]]) put(k, x, 67, 2, 2, { flip: x > 64 }, 0);
+  // 남쪽 뒷골목 아래: 앞면이 남쪽을 본다. 남쪽 광산 길 양옆은 광석 더미 · 광차 · 목재
+  lineTop(72, [[H(), 38, 3], [H(), 41, 3, 1], [H(), 44, 3], [H(), 49, 3, 1], [H(), 52, 3], [H(), 55, 3, 1], [H(), 69, 3], [H(), 72, 3, 1], [H(), 75, 3], [H(), 81, 3, 1], [H(), 84, 3]]);
+  put('prop_orepile', 59, 72, 2, 2, {}, 0); put('prop_cart_broken', 66, 72, 2, 2, { flip: true }, 0); put('prop_timbers', 59, 75, 2, 2, {}, 0); put('prop_orepile', 66, 75, 2, 2, { flip: true }, 0);
 }
 
 /* ===== 7장 서막 · 불타는 하울 (2026-12-21)
