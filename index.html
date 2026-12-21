@@ -22993,6 +22993,48 @@ function twStreet(z, T, put) {
   si = 1; back(72, [['H', 38, 3], ['H', 42, 3], ['H', 50, 3], ['H', 54, 3], ['H', 58, 3], ['H', 67, 3], ['H', 71, 3], ['H', 75, 3], ['H', 82, 3], ['H', 86, 3]]);
 }
 
+/* ---------- 네르: 바위 위 등대 · 바닷물이 바위 · 건물 그림 위로 번지지 않게 ---------- */
+// 마을 남쪽 갯바위 위에 등대를 세운다 (바위 꼭대기에 있던 소나무 · 갈대 · 통나무 · 횃불은 걷어 낸다)
+function twLighthouse() {
+  const x0 = 65, y0 = 81, f = 3, lift = 150, sc = .6;   // 그리는 차례가 바위보다 뒤가 되도록 앞 칸에 두고, 그만큼 끌어올려 바위 윗면 한가운데에 선다   // 갯바위 윗면은 바닥보다 95px쯤 솟아 그려진다: 등대도 그만큼 올려 바위 위에 서게   // 6장 바닷가의 둥근 돌 등대 그림(prop6_light)을 갯바위 위에
+  for (let k = statics.length - 1; k >= 0; k--) { const o = statics[k]; if (o.k !== 'prop' || !o.spr) continue; if (o.x >= x0 - 1 && o.x <= x0 + f && o.y >= y0 - 1 && o.y <= y0 + f && !/cliff/.test(o.spr)) statics.splice(k, 1); }
+  for (let k = LAMPS.length - 1; k >= 0; k--) { const l = LAMPS[k]; if (l.x >= x0 - 1 && l.x <= x0 + f + 1 && l.y >= y0 - 1 && l.y <= y0 + f + 1) LAMPS.splice(k, 1); }
+  if (typeof C6_TORCHES !== 'undefined') for (let k = C6_TORCHES.length - 1; k >= 0; k--) if (!LAMPS.includes(C6_TORCHES[k])) C6_TORCHES.splice(k, 1);
+
+  propAt('prop6_light', x0, y0, f, f, 1, { lhouse: 1, oy: 10 - lift, sc });
+  LAMPS.push({ k: 'lamp', x: x0 + 1.5, y: y0 + 1.5, z: 260, r: 200, a: .5 });
+  TWC.c6town.lh = { x: x0 + f, y: y0 + f, oy: 10 - lift, sc };
+}
+{ const t0 = twGen; twGen = function (z) { const r = t0.apply(this, arguments); if (z === 'c6town') try { twLighthouse(); } catch (e) { console.warn('lighthouse', e); } return r; }; }
+// 등대 불빛: 꼭대기에서 바다 쪽으로 천천히 도는 빛줄기
+if (typeof C6POST !== 'undefined') C6POST.push((c) => { if (zoneId !== 'c6town') return; const L = TWC.c6town.lh, S = SPR.prop6_light; if (!L || !S) return;
+  const X = isoX(L.x, L.y), Y = isoY(L.x, L.y) + L.oy - S.h * L.sc * .83, a = time * .45, len = 900;   // 등불 칸: 그림 꼭대기에서 17% 아래
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const s of [1, -1]) { const ang = a + (s < 0 ? Math.PI : 0), w = .16, g = c.createRadialGradient(X, Y, 6, X, Y, len);
+    g.addColorStop(0, 'rgba(255,214,150,.34)'); g.addColorStop(.35, 'rgba(255,200,130,.12)'); g.addColorStop(1, 'rgba(255,190,120,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(X, Y); c.ellipse(X, Y, len, len * .5, 0, ang - w, ang + w); c.closePath(); c.fill(); }
+  const gl = c.createRadialGradient(X, Y, 2, X, Y, 70); gl.addColorStop(0, 'rgba(255,220,160,.6)'); gl.addColorStop(1, 'rgba(255,180,90,0)'); c.fillStyle = gl; c.fillRect(X - 70, Y - 70, 140, 140);
+  c.restore(); });
+// 파도 · 거품 · 너울은 바닥 높이의 물이므로, 바위 · 건물 · 나무 그림 위에는 그리지 않는다 (그림 모양대로 지운다)
+if (typeof C6POST !== 'undefined') for (let k = 0; k < C6POST.length; k++) { const f = C6POST[k]; if (!/C6WV\.sea|C6LG/.test(f.toString())) continue;
+  C6POST[k] = function (c) { if (zoneId !== 'c6town') return f(c);
+    const cv = c.canvas, off = TW.seaCv || (TW.seaCv = document.createElement('canvas')); if (off.width !== cv.width || off.height !== cv.height) { off.width = cv.width; off.height = cv.height; }
+    const g = off.getContext('2d'), T0 = c.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, off.width, off.height); g.setTransform(T0);
+    f(g); g.setTransform(T0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1;
+    for (const o of statics) { if (o.k !== 'prop' || !o.spr || o.surf) continue; const S = SPR[o.spr]; if (!S || S.h < 30) continue;
+      const ax = isoX(o.x + o.w, o.y + o.d), ay = isoY(o.x + o.w, o.y + o.d) + (o.oy ?? (o.w > 1 ? 10 : 6)); if (ax < -S.w || ax > VW + S.w || ay < -20 || ay - S.h > VH) continue;
+      const k2 = o.sc || 1; g.save(); g.translate(ax, ay); if (o.flip) g.scale(-1, 1); g.drawImage(S.img, -S.w * k2 / 2, -S.h * k2, S.w * k2, S.h * k2); g.restore(); }
+    // 갯바위(바위 바닥 칸)는 높이 솟아 그려지므로, 그 뒤쪽 4칸까지의 물 무늬는 바위 위로 올라오지 않게 지운다 (앞쪽 바위 발치의 물은 그대로)
+    if (!TW.cragCells) { TW.cragCells = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (tile[y * N + x] === 4) TW.cragCells.push([x, y]); TW.cragZone = zoneId; }
+    if (TW.cragZone !== zoneId) { TW.cragCells = null; } else { g.beginPath(); for (const [x, y] of TW.cragCells) { const X = isoX(x + .5, y + .5), Y = isoY(x + .5, y + .5); if (X < -300 || X > VW + 300 || Y < -300 || Y > VH + 300) continue;
+      for (let a = -4; a <= 0; a++) for (let b = -4; b <= 0; b++) { const xx = x + a, yy = y + b; if (tile[yy * N + xx] === 4 && (a || b)) continue; const X2 = isoX(xx + .5, yy + .5), Y2 = isoY(xx + .5, yy + .5); g.moveTo(X2, Y2 - HH * 1.08); g.lineTo(X2 + HW * 1.08, Y2); g.lineTo(X2, Y2 + HH * 1.08); g.lineTo(X2 - HW * 1.08, Y2); g.closePath(); } }
+      g.fillStyle = '#000'; g.fill(); }
+    g.globalCompositeOperation = 'source-over'; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(off, 0, 0); c.restore(); }; }
+{ const lz = loadZone; loadZone = function () { TW.cragCells = null; return lz.apply(this, arguments); }; }
+
+// 등대는 그림을 줄여 그린다 (바위 크기에 맞게)
+{ const dp = drawProp; drawProp = function (c, o) { if (o && o.lhouse && SPR[o.spr]) { const ax = isoX(o.x + o.w, o.y + o.d), ay = isoY(o.x + o.w, o.y + o.d) + (o.oy || 0); drawSpr(c, o.spr, ax, ay, { scale: o.sc || 1, flip: o.flip }); return; } return dp.apply(this, arguments); }; }
+
 /* ===== 7장 서막 · 불타는 하울 (2026-12-21)
    6장이 끝나면 오르나가 북쪽 하늘에 멈춘 별을 보고 오라고 한다. 가디언이 북쪽 언덕에 오른 사이 회색 망토와 어둠의 소환체들이
    하울을 덮친다. 도망쳐 온 오스의 말을 듣고 돌아오면 마을이 불타고 있다: 소환체를 물리치고, 갇힌 하나·미로·세린을 구하고,
