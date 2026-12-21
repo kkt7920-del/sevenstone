@@ -22782,11 +22782,11 @@ const TWC = {
     gem: { id: 'c2gem', name: '세공사 마할라', spr: 'npc_nina', line: '<p>샘이 마르니 물 대신 돌을 캐는 집이 늘었지요. 빛나는 돌은 많은데, 그 돌을 제대로 다룰 줄 아는 손은 드물어요.</p>' },
     smith: { id: 'c2smith', name: '대장장이 두발', spr: 'npc_bron', line: '<p>모래바람에 날이 금방 무뎌져. 두드려 줄 테니 무기든 갑옷이든 이리 내놔.</p>' },
     store: { id: 'c2store', name: '상인 라반', spr: 'npc_toby', line: '<p>물 한 모금이 금보다 비싼 땅이오. 그래도 물약만큼은 넉넉히 들여 놨지.</p>' } },
-  c3town: { C: [64, 62], RV: 28, base: 1, road: 0, plaza: 0, alt: 1, ring: 1, carve: 1, mark: 4, deco: [['prop_timbers', 2, .15], ['prop_hiderack', 2, .12]], stall: 1,
+  c3town: { C: [64, 62], RV: 28, base: 1, road: 0, plaza: 0, alt: 1, ring: 1, carve: 1, mark: 6, center: [['prop_stall_a', -3, -3, 2, 2], ['prop_stall_b', 1, -3, 2, 2, { flip: true }], ['prop_stall_b', -3, 1, 2, 2], ['prop_stall_a', 1, 1, 2, 2, { flip: true }]], deco: [['prop_timbers', 2, .15], ['prop_hiderack', 2, .12]], stall: 0,
     gem: { id: 'hiram', name: '세공사 하이람' },
     smith: { id: 'c3smith', name: '대장장이 브살렐', spr: 'npc_derek', line: '<p>광산에서 나온 쇠는 다 이 모루를 거쳐 간다. 부자들 칼이든 광부 곡괭이든 똑같이 두드리지.</p>' },
     store: { id: 'c3toby', name: '장사꾼 아들 엘단' } },
-  c4town: { C: [64, 57], RV: 28, base: 1, road: 0, plaza: 0, alt: 1, ring: 1, carve: 1, mark: 4, deco: [['prop_tent', 2, .3], ['pillar', 1, .25]], stall: 1,
+  c4town: { C: [64, 57], RV: 28, base: 1, road: 0, plaza: 0, alt: 1, ring: 1, carve: 1, mark: 2, center: [['prop4_idolG_b', -1, -1, 2, 2]], deco: [['prop_tent', 2, .3], ['pillar', 1, .25]], stall: 1,
     gem: { id: 'c4gem', name: '세공사 아홀랍', spr: 'npc_ivan', line: '<p>순례자들은 금붙이를 바치러 오지만, 나는 돌에 새긴 이름이 더 오래 간다고 믿소.</p>' },
     smith: { id: 'c4michal', name: '대장장이의 딸 미갈' },
     store: { id: 'c4trader', name: '순례자 상인 나단' } },
@@ -22794,7 +22794,7 @@ const TWC = {
     gem: { id: 'c5gem', name: '세공사 노가', spr: 'npc_marta', line: '<p>탑 아래 돌에서 가끔 맑은 수정이 나와요. 높이 쌓는 것보다 곱게 깎는 게 내 일이에요.</p>' },
     smith: { id: 'c5smith', name: '대장장이 갈렙', spr: 'npc_gorm', line: '<p>산바람에 쇠가 쉬이 언다. 불을 세게 지펴 두었으니 맡길 게 있으면 말해라.</p>' },
     store: { id: 'c5store', name: '상인 하밀', spr: 'npc_hamel', line: '<p>짐꾼들이 오르내리며 사 가는 건 늘 같소. 물약, 밧줄, 그리고 따뜻한 것.</p>' } },
-  c6town: { C: [64, 60], RV: 14, base: 0, road: 1, plaza: 1, alt: 9, ring: 0, carve: 0, keep: [3, 4, 8], mark: 3, deco: [['prop6_net', 1, .3], ['prop6_jar', 1, .3], ['prop6_salt', 1, .2]], stall: 0,
+  c6town: { C: [64, 60], RV: 14, base: 0, road: 1, plaza: 1, alt: 9, ring: 0, carve: 0, keep: [3, 4, 8], mark: 4, torches: [[3, -3], [-3, 3], [3, 3]], deco: [['prop6_net', 1, .3], ['prop6_jar', 1, .3], ['prop6_salt', 1, .2]], stall: 0,
     gem: { id: 'c6gem', name: '진주 세공사 미리암', spr: 'npc_luna', line: '<p>바다가 주는 진주와 바위틈의 돌을 다듬어요. 등불 아래에서 보면 둘 다 꼭 별 같지요.</p>' },
     smith: { id: 'c6smith', name: '대장장이 야빈', spr: 'npc_han', line: '<p>닻이든 칼이든 소금물에 녹슬기 전에 가져와. 내가 새것처럼 만들어 주지.</p>' },
     store: { id: 'c6sara', name: '등잔 장수 사라' } }
@@ -22811,6 +22811,7 @@ function twGen(z) {
   for (let k = statics.length - 1; k >= 0; k--) { const o = statics[k]; if (o.k === 'portal') continue; const ox = o.x + (o.w || 1) / 2, oy = o.y + (o.d || 1) / 2; if (!inV(ox, oy, .5)) continue;
     if (keep.length) { const i = Math.floor(oy) * N + Math.floor(ox); if (!own(i) && o.k !== 'lamp') continue; } statics.splice(k, 1); }
   for (let k = LAMPS.length - 1; k >= 0; k--) if (inV(LAMPS[k].x, LAMPS[k].y, .5)) LAMPS.splice(k, 1);
+  if (typeof C6_TORCHES !== 'undefined') for (let k = C6_TORCHES.length - 1; k >= 0; k--) if (!LAMPS.includes(C6_TORCHES[k])) C6_TORCHES.splice(k, 1);
   const walk = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x + .5, Y = y + .5, d = dxy(X, Y, cx, cy); if (d >= RV) continue; const i = y * N + x; if (!own(i)) continue;
     block[i] = 0; treeTile[i] = 0; let t = nP(x, y) > .66 ? T.alt : T.base;
@@ -22829,7 +22830,9 @@ function twGen(z) {
       if (ok(X, Y, w, d)) { propAt(spr, X, Y, w, d, 1, o || {}); return statics[statics.length - 1]; } } console.warn('tw: no room', z, spr, x, y); return null; };
   // 3. 광장 한가운데 상징물
   const m = T.mark;
-  if (T.pond) { statics.unshift({ k: 'twpond', ground: 1, x: cx - 3, y: cy - 3, w: 6, d: 6, cx, cy, seed: R() * 9 }); T.bld.mark = null; }   // 마른 샘 자리에 고인 얕은 물웅덩이
+  if (T.center) { T.bld.mark = null; for (const [k, dx, dy, w, d, o] of T.center) { const x = Math.round(cx + dx), y = Math.round(cy + dy); for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) walk[yy * N + xx] = 0; put(k, x, y, w, d, Object.assign({ twmark: 1 }, o || {}), 1); } }
+  else if (T.torches) { T.bld.mark = null; if (typeof c6Torch === 'function') for (const [dx, dy] of T.torches) { const x = cx + dx, y = cy + dy; walk[Math.floor(y) * N + Math.floor(x)] = 0; c6Torch(x, y); } }   // 네르: 횃불을 나누던 광장, 네 귀퉁이 횃불대
+  else if (T.pond) { statics.unshift({ k: 'twpond', ground: 1, x: cx - 3, y: cy - 3, w: 6, d: 6, cx, cy, seed: R() * 9 }); T.bld.mark = null; }   // 마른 샘 자리에 고인 얕은 물웅덩이
   else { for (let yy = 0; yy < m; yy++) for (let xx = 0; xx < m; xx++) walk[(Math.round(cy - m / 2) + yy) * N + Math.round(cx - m / 2) + xx] = 0;
     T.bld.mark = put(T.markSpr || 'tw_' + z.slice(0, 2) + '_mark', Math.round(cx - m / 2), Math.round(cy - m / 2), m, m, Object.assign({ twmark: 1 }, T.markO || {}), 2);
     if (T.markO && T.markO.twfire) { const l = { k: 'lamp', x: cx, y: cy, z: 14, r: 110, a: .42 }; LAMPS.push(l); } }   // 미그달: 짐꾼들이 둘러앉아 몸을 녹이는 돌 화덕
@@ -22871,7 +22874,7 @@ function twPlaceNpcs(z) {
   const all = (() => { try { return ZONES[z].npcs || []; } catch (e) { return []; } })();
   const free = (x, y) => { const i = Math.floor(y) * N + Math.floor(x); if (x < 1 || y < 1 || x > N - 2 || y > N - 2 || block[i] || tile[i] === 3 || tile[i] === 4) return false;
     for (const [dx, dy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (block[Math.floor(y + dy) * N + Math.floor(x + dx)]) return false;
-    return !spots.some(([a, b]) => dxy(a, b, x, y) < 2.3) && !twHides(x, y, 44, 96); };
+    return !spots.some(([a, b]) => dxy(a, b, x, y) < 2.3) && !LAMPS.some(l => l.k === 'torch6' && dxy(l.x, l.y, x, y) < 2.2) && !twHides(x, y, 44, 96); };
   const pick = cands => { for (const [x, y] of cands) if (free(x, y)) { spots.push([x, y]); return [x, y]; } return null; };
   const seen = new Set(); let k = 0;
   for (const n of all.concat(L)) { if (seen.has(n)) continue; seen.add(n); const sv = TW.svc[n.id];
