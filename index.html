@@ -12648,7 +12648,7 @@ function setMapSize(n) {
   nG = new Float32Array(S); nPar = new Int32Array(S); nSeen = new Uint32Array(S); nClosed = new Uint32Array(S);
   HGT = new Uint8Array(S); RAMP = new Uint8Array(S);
 }
-const BM = { CS: 16, cache: new Map(), max: 24, job: null, queue: [], noise: {}, mini: null, fog: null, fogT: 0, packs: [], wakeT: 0, key: '' };
+const BM = { CS: 16, cache: new Map(), max: window.MB_BUILD === 'mobile' ? 14 : 24, job: null, queue: [], noise: {}, mini: null, fog: null, fogT: 0, packs: [], wakeT: 0, key: '' };
 const BM_TEX = { 0: 'tex_g_grass', 4: 'tex_mistgrass', 1: 'tex_g_path', 2: 'tex_g_cobble', 3: 'tex_water', 5: 'tex_foundry', 7: 'tex_molten', 8: 'tex_pave', 9: 'tex_g_dirt', 10: 'tex_swamp', 11: 'tex_wood' };
 const BM_ORDER = [0, 4, 10, 9, 11, 5, 7, 8, 1, 2, 3];
 const BM_MINICOL = { 0: '#4b6b3a', 4: '#3f5d58', 1: '#8a7454', 2: '#8e8676', 3: '#2c5468', 9: '#6e5a3e', 10: '#3e4a34', 5: '#4a4038', 7: '#c8582a', 8: '#9a9284', 11: '#6a4a30' };
@@ -12697,7 +12697,7 @@ function* bmChunkJob(cx, cy) {
   yield;
   const hw = Math.ceil(W / Q), hh = Math.ceil(H / Q);
   const m = document.createElement('canvas'); m.width = m.height = MS; const mc = m.getContext('2d');
-  const hc = Object.assign(document.createElement('canvas'), { width: hw, height: hh }).getContext('2d');
+  const hc = Object.assign(document.createElement('canvas'), { width: hw, height: hh }).getContext('2d', { willReadFrequently: true });   // 2026-12-22: 읽어 오는 판은 CPU 쪽에 두어 그래픽 카드에서 되읽는 멈칫거림을 없앰
   const L = Object.assign(document.createElement('canvas'), { width: W, height: H }), lc = L.getContext('2d');
   for (const t of kinds) {
     if (t === base) continue;
@@ -12748,7 +12748,7 @@ function bmDrawGround(c) {
   }
   // keep every chunk on screen plus a few spare; ring chunks are only painted ahead while there is room for them,
   // so a wide screen never paints and throws away the same chunks over and over (which kept a slow machine busy)
-  const cap = Math.max(BM.max, seen.size + 8), t0 = performance.now(), budget = want.length ? 10 : 4;
+  const cap = Math.max(BM.max, seen.size + (window.MB_BUILD === 'mobile' ? 4 : 8)), t0 = performance.now(), budget = want.length ? 8 : 3;   // 2026-12-22: 한 프레임에 쓰는 시간을 줄여 걷는 중 끊김 완화
   while (performance.now() - t0 < budget) {
     if (!BM.job) { const nx = want.shift() || (BM.cache.size < cap ? ring.shift() : null); if (!nx) break; BM.job = { k: bmChunkKey(nx[0], nx[1]), it: bmChunkJob(nx[0], nx[1]) }; }
     const r = BM.job.it.next(); if (r.done) { BM.cache.set(BM.job.k, r.value); BM.job = null; }
@@ -13687,13 +13687,18 @@ setTimeout(function btTex() {
 
 /* ---------- 목소리 ---------- */
 const BT_VO = {};
+// 2026-12-22: 바르톨 기술 대사 녹음은 이 아티팩트 파일 칸이 가득 차서 따로 올린 자료(_blob)로도 둔다. 깃허브 페이지에서는 vo/ 파일을 그대로 쓴다
+const BT_VO_BL = { bt_sk_quake: 'c0f31945f3b30148afc60f5e6ae27631', bt_sk_triple: 'c15b0f57f5c45018d97e8fa3259a85df', bt_sk_charge: '99fe2d0c54184ebaac73717da3686d56', bt_sk_jump: 'b0e6545b81de70edf774191e69074a6b' };
+function btVoUrl(k) { const gh = /github\.io$|^127\.|^localhost$/.test(location.hostname); return !gh && BT_VO_BL[k] ? '/_blob/' + BT_VO_BL[k] : 'vo/' + k + '.mp3'; }
 function btVoice(k) {
-  const go = buf => { try { if (!AUD.ctx || !AUD.on) return; const s = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); g.gain.value = 1.1; s.buffer = buf; s.connect(g); g.connect(AUD.ctx.destination); s.start(); } catch (e) { } };
+  const go = buf => { try { if (!AUD.ctx || !AUD.on) return;
+      if (window.__btCur) { const o = window.__btCur; window.__btCur = null; try { o.g.gain.setTargetAtTime(0, AUD.ctx.currentTime, .06); o.s.stop(AUD.ctx.currentTime + .25); } catch (_) { } }   // 2026-12-22: 대사가 겹치지 않게 앞 대사는 짧게 줄이고 끝낸다
+      const s = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); g.gain.value = 1.1; s.buffer = buf; s.connect(g); g.connect(AUD.ctx.destination); s.start(); window.__btCur = { s, g }; s.onended = () => { if (window.__btCur && window.__btCur.s === s) window.__btCur = null; }; } catch (e) { } };
   if (BT_VO[k] && BT_VO[k].buf) return go(BT_VO[k].buf);
   if (!AUD.ctx) return; BT_VO[k] = BT_VO[k] || {};
-  fetch('vo/' + k + '.mp3').then(r => r.arrayBuffer()).then(a => AUD.ctx.decodeAudioData(a)).then(b => { BT_VO[k].buf = b; go(b); }).catch(() => { });
+  fetch(btVoUrl(k)).then(r => r.arrayBuffer()).then(a => AUD.ctx.decodeAudioData(a)).then(b => { BT_VO[k].buf = b; go(b); }).catch(() => { });
 }
-function btPreload() { if (!AUD.ctx) return; for (const k of ['bt_intro', 'bt_ph2', 'bt_ph3', 'bt_die', 'bt_summon']) if (!BT_VO[k]) { BT_VO[k] = {}; fetch('vo/' + k + '.mp3').then(r => r.arrayBuffer()).then(a => AUD.ctx.decodeAudioData(a)).then(b => { BT_VO[k].buf = b; }).catch(() => { }); } }
+function btPreload() { if (!AUD.ctx) return; for (const k of ['bt_intro', 'bt_ph2', 'bt_ph3', 'bt_die', 'bt_summon', 'bt_sk_quake', 'bt_sk_triple', 'bt_sk_charge', 'bt_sk_jump']) if (!BT_VO[k]) { BT_VO[k] = {}; fetch(btVoUrl(k)).then(r => r.arrayBuffer()).then(a => AUD.ctx.decodeAudioData(a)).then(b => { BT_VO[k].buf = b; }).catch(() => { }); } }
 
 /* ---------- 연출 화면: 위아래 검은 띠, 자막, 이름 ---------- */
 function btUi() {
@@ -14967,7 +14972,7 @@ function blFinish(m) {
   for (let i = 0; i < 30; i++) btxP({ k: 'ember', x: m.x + (rnd() - .5) * 1.2, y: m.y + (rnd() - .5) * 1.2, z: 5 + rnd() * 40, vx: (rnd() - .5) * .4, vy: (rnd() - .5) * .4, vz: 15 + rnd() * 30, life: 2 + rnd() * 2, size: 1.5 + rnd() * 2 });
   // 2026-12-17 쓰러진 뒤에도 미리 예약된 공격(검기·파동)이 플레이어를 때리던 문제: 몇 초 동안 남은 공격을 지운다
   for (let i = 1; i <= 25; i++) later(i * .2, () => { BTS.waves = []; BTS.fx = []; });
-  later(1.9, () => { if (!Q.cs1b) bgChoice(); else { btBars(0); window.BT_CAM = null; } });
+  later(1.9, () => { if (!Q.cs1b && !Q.gem1) bgChoice(); else { btBars(0); window.BT_CAM = null; } });
 }
 function blSkip() { const m = BL.m; if (!m) return; blVoStop(); if (m.bt.ph) blGemOut(m); blFinish(m); }
 // the killing blow starts the scene instead
@@ -17268,8 +17273,11 @@ function drawBuildShadows(c) {
       const W = c.canvas.width, H = c.canvas.height, desert = !!ZONE.ch2; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalCompositeOperation = 'soft-light'; c.globalAlpha = desert ? .22 : .16; c.fillStyle = desert ? '#d09a62' : '#6e6656'; c.fillRect(0, 0, W, H);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-      const hz = c.createLinearGradient(0, 0, 0, H * .55); hz.addColorStop(0, desert ? 'rgba(230,190,140,.12)' : 'rgba(150,150,140,.08)'); hz.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H);
-      const vg = c.createRadialGradient(W / 2, H * .46, Math.min(W, H) * .42, W / 2, H * .46, Math.max(W, H) * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, desert ? 'rgba(40,22,8,.34)' : 'rgba(10,12,10,.38)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+      // 2026-12-22 최적화: 위쪽 먼지빛 + 가장자리 어둑함은 화면 크기가 같으면 늘 같으므로 한 장에 미리 그려 두고 한 번에 덮는다
+      const key = W + 'x' + H + (desert ? 'd' : ''); let A = window.__airCv; if (!A || A.key !== key) { A = window.__airCv = document.createElement('canvas'); A.width = W; A.height = H; A.key = key; const q = A.getContext('2d');
+        const hz = q.createLinearGradient(0, 0, 0, H * .55); hz.addColorStop(0, desert ? 'rgba(230,190,140,.12)' : 'rgba(150,150,140,.08)'); hz.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = hz; q.fillRect(0, 0, W, H);
+        const vg = q.createRadialGradient(W / 2, H * .46, Math.min(W, H) * .42, W / 2, H * .46, Math.max(W, H) * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, desert ? 'rgba(40,22,8,.34)' : 'rgba(10,12,10,.38)'); q.fillStyle = vg; q.fillRect(0, 0, W, H); }
+      c.drawImage(A, 0, 0);
       c.restore(); } } catch (_) { }
     return lg.apply(this, arguments); }; }
 
@@ -17833,7 +17841,9 @@ const BOSS_LINES = {
 // 1장 흑철 기사단장 바르톨: 바닥 경고를 그리지 않고, 큰 기술마다 대사로 알린다
 { if (typeof BT_ACTS !== 'undefined') {
     const say = { quake: '땅을 갈라 주마! 내 앞에 서지 마라!', triple: '세 번 베어 주마, 받아 보아라!', charge: '길을 비켜라! 그대로 짓밟고 지나간다!', jump: '하늘에서 내려찍는다! 그 자리에 있어 보아라!' };
-    for (const k in say) { const f = BT_ACTS[k]; if (f) BT_ACTS[k] = function (m) { bossSay(m, say[k], '#ff9a6a'); return f.apply(this, arguments); }; }
+    // 2026-12-22: 기술 대사는 바르톨 등장 · 페이즈 대사와 같은 목소리(bt_intro를 본뜬 녹음 vo/bt_sk_*.mp3)로 읽는다. 공용 보스 목소리 묶음은 쓰지 않는다
+    window.BT_SK_TEXT = new Set(Object.values(say));
+    for (const k in say) { const f = BT_ACTS[k]; if (f) BT_ACTS[k] = function (m) { bossSay(m, say[k], '#ff9a6a'); try { btVoice('bt_sk_' + k); } catch (_) { } return f.apply(this, arguments); }; }
     const fl = floater; floater = function (x, y, t) { if (zoneId === 'c1throne' && (t === '돌진' || t === '내려찍기')) return; return fl.apply(this, arguments); };
   }
   const BT_TELE = { cone: 1, fan: 1, line: 1, circle: 1 };
@@ -18551,6 +18561,7 @@ const BV_IDX = {"932cebec": [5996785, 30978], "8c390fa5": [6027763, 39128], "7b9
 let BV_CUR = null;
 function bvPlay(text) {
   if (!AUD.ctx || !AUD.on || typeof text !== 'string') return;
+  if (window.BT_SK_TEXT && BT_SK_TEXT.has(text)) return;   // 바르톨 기술 대사는 바르톨 목소리로 따로 읽는다
   const key = text.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(), h = nvHash(key), at = BV_IDX[h]; if (!at) return;
   const go = buf => { try { if (BV_CUR) { try { BV_CUR.g.gain.setTargetAtTime(0, AUD.ctx.currentTime, .05); BV_CUR.s.stop(AUD.ctx.currentTime + .2); } catch (_) { } }
       const s = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); g.gain.value = 1.5; s.buffer = buf; s.connect(g); g.connect(AUD.sfx || AUD.master || AUD.ctx.destination); s.start(); BV_CUR = { s, g };
@@ -19709,9 +19720,13 @@ let SWAY_K = 0, SWAY_F = 1.6;
   const ds0 = drawSpr; drawSpr = function (c, k, x, y, o) { if (!SWAY_K) return ds0.apply(this, arguments); const S = SPR[k]; if (!S) return false; o = o || {};
     const sc = o.scale || 1, w = S.w * sc, h = S.h * sc, img = o.img || S.img, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     c.save(); c.translate(x, y); if (o.flip) c.scale(-1, 1); c.scale(o.sx || 1, o.sy || 1); if (o.alpha != null) c.globalAlpha *= o.alpha;
-    const n = h > 120 ? 8 : 4, dir = o.flip ? -1 : 1;
-    for (let q = 0; q < n; q++) { const t0 = q / n, t1 = (q + 1) / n, u = 1 - (t0 + t1) / 2, dx = dir * SWAY_K * h * u * u;
-      c.drawImage(img, 0, ih * t0, iw, ih * (t1 - t0) + (q < n - 1 ? 1 : 0), -w / 2 + (o.ox || 0) + dx, -h + (o.oy || 0) + h * t0, w, h * (t1 - t0) + (q < n - 1 ? .6 : 0)); }
+    // 2026-12-22 최적화: 예전엔 나무 한 그루를 4~8조각으로 잘라 그렸다(숲에서 한 화면 그림 호출 1000번 이상). 흔들림 폭이 꼭대기에서 1~3픽셀이라
+    // 아래 절반은 그대로, 위 절반은 기울여(전단) 두 번만 그린다 — 줄기는 가만히, 위쪽이 더 크게 휘는 모양은 그대로
+    const dir = o.flip ? -1 : 1, K = dir * SWAY_K, X0 = -w / 2 + (o.ox || 0), Y0 = -h + (o.oy || 0), hb = .5;
+    c.drawImage(img, 0, ih * hb, iw, ih * (1 - hb), X0, Y0 + h * hb, w, h * (1 - hb));
+    // 위 절반: 자른 경계(y = 절반)에서 0, 꼭대기에서 K*h 만큼 밀림 (원래 이차 곡선의 끝값과 같음)
+    c.save(); c.transform(1, 0, -K / hb, 1, 0, 0); c.translate(K * (Y0 + h * hb) / hb, 0);
+    c.drawImage(img, 0, 0, iw, ih * hb + 1, X0, Y0, w, h * hb + .6); c.restore();
     c.restore(); return true; };
   const T = () => (window.__swayT != null ? window.__swayT : performance.now() / 1000);
   const dp0 = drawProp; drawProp = function (c, o) { const a = amp(o.spr); if (!a) return dp0.apply(this, arguments);
@@ -22423,13 +22438,16 @@ C6LAY({ gd: (c) => { if (!C6LG.on || !c6On()) return; const t = time, ox = C6LG.
     if (!C6WV.sea.length) c6WaterTex(c, C6LG, C6LG.fcv, ox, t);
     if (C6LG.wcv) { c.globalAlpha = .5 + .3 * sw; c.drawImage(C6LG.wcv, camOX - ox, camOY, W, H); c.globalAlpha = 1; } } });
 // 물가를 따라 찰랑이는 거품: 앞자락(빽빽한 거품)이 모래 쪽, 뒤로 성긴 거품 레이스가 물 위로 풀려 나간다 — 항구 안쪽이라 부서지는 파도 없이 잔잔하게 들고 난다
-function c6FoamBandN(c, tex, pts, thick, alpha, keep, flipLand) { const W = tex.width, H = tex.height;
-  for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay, aa, u0, vx, vy] = pts[i], [bx, by, , u1] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < .5 || L > 40 || aa <= .01) continue;
+// 2026-12-22 최적화: 물가선 점(0.3칸 간격)마다 그림을 한 번씩 그려 한 화면에 5천 번 가까이 그렸다 → 화면 밖 토막은 건너뛰고, 두 점씩 묶어 그린다
+function c6FoamBandN(c, tex, pts, thick, alpha, keep, flipLand) { const W = tex.width, H = tex.height, M = 70, XR = VW + M, YR = VH + M;
+  for (let i = 0; i + 1 < pts.length; i += 2) { const j = Math.min(pts.length - 1, i + 2), [ax, ay, aa, u0, vx, vy] = pts[i], [bx, by, , u1] = pts[j], L = Math.hypot(bx - ax, by - ay);
+    if ((ax < -M && bx < -M) || (ax > XR && bx > XR) || (ay < -M && by < -M) || (ay > YR && by > YR)) continue;
+    if (L < .5 || L > 60 || aa <= .01) continue;
     const ang = Math.atan2(by - ay, bx - ax), nyx = -Math.sin(ang), nyy = Math.cos(ang), flip = (nyx * vx + nyy * vy) < 0 ? -1 : 1, u = ((u0 % W) + W) % W, uw = Math.max(2, Math.min(W - u, Math.abs(u1 - u0) || 2));
     if (keep) c.setTransform(...keep); else c.setTransform(1, 0, 0, 1, 0, 0); c.translate(ax, ay); c.rotate(ang); c.scale(1, flip * (flipLand ? -1 : 1)); c.globalAlpha = alpha * aa; c.drawImage(tex, u, 0, uw, H, -.5, -thick * .14, L + 1.2, thick); }
   if (keep) c.setTransform(...keep); else c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; }
 C6POST.push((c) => { if (!C6LG.on || !c6On() || !C6LG.lines.length) return; const t = time, FT = c6FoamTex(), m = c.getTransform ? c.getTransform() : null, keep = m ? [m.a, m.b, m.c, m.d, m.e, m.f] : null;
-  const tx0 = P.x - 26, tx1 = P.x + 26, ty0 = P.y - 26, ty1 = P.y + 26;
+  const vr = Math.ceil((VW / HW + VH / HH) / 2) + 3, tx0 = P.x - vr, tx1 = P.x + vr, ty0 = P.y - vr, ty1 = P.y + vr;
   c.save();
   for (const ln of C6LG.lines) { const [x0, y0, x1, y1] = ln.bb; if (x1 < tx0 || x0 > tx1 || y1 < ty0 || y0 > ty1) continue;
     const n = ln.q.length, E = ln.loop ? 0 : Math.min(8, n / 2), A = [], B = [], C = [];
@@ -22770,6 +22788,35 @@ function h3Stair(c, st, S, poly, pat) {
     const fx = isoX(o.x + o.w, o.y + o.d), fy = isoY(o.x + o.w, o.y + o.d) + 10, w = S ? S.w * .5 : 140, h = S ? S.h : 300, pad = pointer.mouse ? 0 : 14;
     return Math.abs(px - fx) < w + pad && py < fy + 12 + pad && py > fy - h - pad; }; }
 
+/* 2026-12-22 최적화: 하울 언덕(세 단의 윗면 · 옹벽 · 계단)은 움직이지 않으므로 마을에 들어오면 조금씩(한 프레임 몇 ms) 바닥 조각을 준비해
+   한 장으로 미리 그려 두고, 그 뒤로는 매 프레임 그 한 장만 찍는다 (전에는 한 프레임에 칠하기 700번 + 바닥 그림 세 겹). 해상도는 그대로 */
+{ const H3D = h3Draw; let BK = null, ZN = 0;
+  const lz = loadZone; loadZone = function () { ZN++; BK = null; return lz.apply(this, arguments); };
+  const start = () => {
+    if (BM.key !== zoneId + ':' + N) bmPrep();
+    const C = H3.C, E = Math.max(...H3.E) + 3, CS = BM.CS, c0 = Math.floor((C - E) / CS), c1 = Math.floor((C + E) / CS), need = [];
+    for (let cy = c0; cy <= c1; cy++) for (let cx = c0; cx <= c1; cx++) need.push([cx, cy]);
+    return { zn: ZN, E, need, LC: new Map(), job: null };
+  };
+  const step = (b, ms) => { const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      if (!b.job) { const nx = b.need.shift(); if (!nx) return true; const k = bmChunkKey(nx[0], nx[1]), ch = BM.cache.get(k); if (ch) { b.LC.set(k, ch); continue; } b.job = { k, it: bmChunkJob(nx[0], nx[1]) }; }
+      const r = b.job.it.next(); if (r.done) { b.LC.set(b.job.k, r.value); b.job = null; } }
+    return false; };
+  const bake = b => {
+    const C = H3.C, E = b.E, x0 = -2 * E * HW - 8, x1 = 2 * E * HW + 8, y0 = (2 * C - 2 * E) * HH - 7 * LV - 8, y1 = (2 * C + 2 * E) * HH + 8, W = Math.ceil(x1 - x0), Hh = Math.ceil(y1 - y0);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
+    const sv = [camOX, camOY, VW, VH, BM.cache]; camOX = -x0; camOY = -y0; VW = W; VH = Hh; BM.cache = b.LC;
+    try { H3D(g); } finally { [camOX, camOY, VW, VH] = sv; BM.cache = sv[4]; }
+    b.cv = cv; b.x0 = x0; b.y0 = y0; b.LC = null; };
+  h3Draw = function (c) {
+    if (!h3On() || !TERR) return;
+    try { if (!BK || BK.zn !== ZN) BK = start();
+      if (!BK.cv && !BK.fail && step(BK, 6)) bake(BK); } catch (e) { console.warn('h3 bake', e); if (BK) BK.fail = 1; }
+    if (!BK || !BK.cv) return H3D(c);
+    c.drawImage(BK.cv, camOX + BK.x0, camOY + BK.y0);
+  }; }
+
 /* ===== 장별 마을 새로 짓기 (2026-12-21) · 아인샘 · 카르세드 · 바못 · 미그달 · 네르 =====
    마을마다 한가운데 광장과 상징물, 광장 둘레에 세공소 · 대장간 · 상점(3D 건물 그림 tw_*), 둥근 길과 네 갈래 길, 바깥 둘레에 집.
    세 가게에는 그 일을 하는 사람이 서 있고, 말을 걸면 하울과 같은 일(접두사 · 소켓 / 무기 단련 · 장비 강화 / 물약 · 물건)을 해 준다.
@@ -23016,8 +23063,10 @@ if (typeof C6POST !== 'undefined') C6POST.push((c) => { if (zoneId !== 'c6town')
   const gl = c.createRadialGradient(X, Y, 2, X, Y, 70); gl.addColorStop(0, 'rgba(255,220,160,.6)'); gl.addColorStop(1, 'rgba(255,180,90,0)'); c.fillStyle = gl; c.fillRect(X - 70, Y - 70, 140, 140);
   c.restore(); });
 // 파도 · 거품 · 너울은 바닥 높이의 물이므로, 바위 · 건물 · 나무 그림 위에는 그리지 않는다 (그림 모양대로 지운다)
-if (typeof C6POST !== 'undefined') for (let k = 0; k < C6POST.length; k++) { const f = C6POST[k]; if (!/C6WV\.sea|C6LG/.test(f.toString())) continue;
-  C6POST[k] = function (c) { if (zoneId !== 'c6town') return f(c);
+// 2026-12-22 최적화: 물결 층마다 따로 화면 크기 판에 그리고 지우던 것을 한 판에 모아 한 번만 지우고 한 번만 덮는다
+if (typeof C6POST !== 'undefined') { const FS = C6POST.filter(f => /C6WV\.sea|C6LG/.test(f.toString())); if (FS.length) { const k = C6POST.indexOf(FS[0]); for (const f of FS) C6POST.splice(C6POST.indexOf(f), 1);
+  const f = (g) => { for (const h of FS) { g.save(); h(g); g.restore(); } };
+  C6POST.splice(k, 0, function (c) { if (zoneId !== 'c6town') return f(c);
     const cv = c.canvas, off = TW.seaCv || (TW.seaCv = document.createElement('canvas')); if (off.width !== cv.width || off.height !== cv.height) { off.width = cv.width; off.height = cv.height; }
     const g = off.getContext('2d'), T0 = c.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, off.width, off.height); g.setTransform(T0);
     f(g); g.setTransform(T0); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1;
@@ -23029,7 +23078,7 @@ if (typeof C6POST !== 'undefined') for (let k = 0; k < C6POST.length; k++) { con
     if (TW.cragZone !== zoneId) { TW.cragCells = null; } else { g.beginPath(); for (const [x, y] of TW.cragCells) { const X = isoX(x + .5, y + .5), Y = isoY(x + .5, y + .5); if (X < -300 || X > VW + 300 || Y < -300 || Y > VH + 300) continue;
       for (let a = -4; a <= 0; a++) for (let b = -4; b <= 0; b++) { const xx = x + a, yy = y + b; if (tile[yy * N + xx] === 4 && (a || b)) continue; const X2 = isoX(xx + .5, yy + .5), Y2 = isoY(xx + .5, yy + .5); g.moveTo(X2, Y2 - HH * 1.08); g.lineTo(X2 + HW * 1.08, Y2); g.lineTo(X2, Y2 + HH * 1.08); g.lineTo(X2 - HW * 1.08, Y2); g.closePath(); } }
       g.fillStyle = '#000'; g.fill(); }
-    g.globalCompositeOperation = 'source-over'; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(off, 0, 0); c.restore(); }; }
+    g.globalCompositeOperation = 'source-over'; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(off, 0, 0); c.restore(); }); } }
 { const lz = loadZone; loadZone = function () { TW.cragCells = null; return lz.apply(this, arguments); }; }
 
 // 등대는 그림을 줄여 그린다 (바위 크기에 맞게)
@@ -24203,7 +24252,7 @@ window.frameRecover = function (e) {
    정체(벨)는 끝까지 숨긴다: 이름 없이 '회색 망토의 나그네'. */
 const BG_CHOICE = { on: 0, lie: null };
 function bgChoice() {
-  if (Q.cs1b || zoneId !== 'c1throne') return;
+  if (Q.gem1 || Q.cs1b || zoneId !== 'c1throne') return;
   const b = Q.btBody || { x: P.x + 1, y: P.y }; BG_CHOICE.on = 1; BG_CHOICE.lie = BG_CHOICE.lie || { x: b.x + .35, y: b.y + .35, t0: time };
   btBars(1); window.BT_CAM = csCamPt(b.x + .3, b.y + .3);
   DLG_MODE = 'npc';
@@ -24217,8 +24266,46 @@ function bgPick(k) {
     for (let i = 0; i < 36; i++) { const a = rnd() * 6.283, sp = .6 + rnd() * 2.2; btxP({ k: 'ember', x: L.x, y: L.y, z: 10 + rnd() * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 30 + rnd() * 70, life: 1 + rnd(), size: 2 + rnd() * 2.5 }); }
     L.pure = time; }
   else if (L) L.keep = time;
-  later(k === 'pure' ? 1.3 : .5, () => csBelGem(k));
+  // 2026-12-22: 회색 망토는 여기서 바로 나오지 않는다. 플레이어가 왕좌의 방을 완전히 떠난 뒤(빈 방) 쓰러진 바르톨 곁에 나타난다 → csBelLeave
+  later(1.4, () => { BG_CHOICE.lie = null; window.BT_CAM = null; if (!CS.on && !BG_CHOICE.on) btBars(0);
+    toast(k === 'pure' ? '초록 보석이 정화되었습니다. 왕좌의 방을 나가면 이야기가 이어집니다' : '정화하지 않은 초록 보석이 품 안에서 희미하게 속삭입니다', 'gold'); });
 }
+/* 2026-12-22 · 1장: 보석을 고른 뒤 플레이어가 왕좌의 방을 떠나면(출구 · 귀환 · 지도 이동 무엇이든) 그 순간 빈 방으로 화면이 돌아가,
+   쓰러진 바르톨 곁에 회색 망토가 나타나 한마디 하고 사라진다. 그다음 원래 가려던 곳으로 간다. 플레이어는 이미 떠났으므로 화면에 나오지 않는다 */
+function csBelLeave(go) {
+  const k = Q.gem1 === 'keep' ? 'keep' : 'pure', body = Q.btBody || { x: BT_TH.x + 1.5, y: BT_TH.y + 1.5 }, bx = body.x + 1.6, by = body.y + 1.3; let bel;
+  window.__csHideP = 1; P.target = null; P.moveTo = null; P.interact = null;
+  csRun('belg', async () => {
+    csLockPlayer(); csCamTo(body.x + .7, body.y + .6, 1.2);
+    await csWait(1.6);
+    csMistAt(bx, by, 22); bel = csActor({ base: 'npc_bel', x: bx, y: by, alpha: 0, fade: .9, scale: 1.25, spd: .6 }); csFaceTo(bel, body.x, body.y);
+    await csWait(1.4);
+    csWalk(bel, [[body.x + 1.05, body.y + .85]], .5); await csUntil(() => !bel.path, 2.5); csFaceTo(bel, body.x, body.y);
+    await csWait(.6);
+    if (k === 'pure') { csSay(bel, '회색 망토의 나그네', '흠… 흥미롭군.', 2.6, 'cs_bel_pure'); await csWait(2.9); }
+    else { csFaceTo(bel, 45.6, 45.6); csSay(bel, '회색 망토의 나그네', '그래~ 조금 더 지켜볼까?', 3.0, 'cs_bel_keep'); await csWait(3.3); }   // 정화하지 않았으면 플레이어가 떠난 문 쪽을 본다
+    csCap('', ''); csMistAt(bel.x, bel.y, 24); bel.fade = -1.2; await csWait(1.6);
+  }, () => { Q.cs1b = 1; persist(); window.__csHideP = 0; window.BT_CAM = null; Promise.resolve().then(go); });
+}
+{ const dp = drawPlayer; drawPlayer = function () { if (window.__csHideP && zoneId === 'c1throne') return; return dp.apply(this, arguments); }; }
+{ const tr = travel; travel = function () {
+    if (zoneId === 'c1throne' && Q.gem1 && !Q.cs1b && Q.btBody && !CS.on && P && P.alive && !monsters.some(m => m.alive && m.bt)) { const a = arguments, self = this; csBelLeave(() => tr.apply(self, a)); return; }
+    return tr.apply(this, arguments); }; }
+// 2026-12-22 · 쓰러진 바르톨을 누르면 초록 보석을 정화했는지 알려 준다 (아직 고르지 않았으면 다시 고르게)
+function btBodyInfo() {
+  if (!Q.gem1) { bgChoice(); return; }
+  DLG_MODE = 'npc';
+  const pure = Q.gem1 === 'pure';
+  showDialog('흑철 기사단장 바르톨', pure ? '초록 보석 · 정화함' : '초록 보석 · 정화하지 않음',
+    pure ? '<p>바르톨이 원래의 모습으로 고요히 잠들어 있다. 일그러졌던 얼굴에 이제 평온함이 남아 있다.</p><p>그의 가슴에서 빠져나온 <b>초록 보석은 정화되었다.</b> 더 이상 아무것도 속삭이지 않는다.</p>'
+      : '<p>바르톨이 원래의 모습으로 쓰러져 있다. 마지막 말을 남긴 입가가 아직 굳어 있지 않다.</p><p>그의 가슴에서 빠져나온 <b>초록 보석은 정화하지 않은 채</b> 당신의 품에 있다. 귀를 기울이면 아직도 희미하게 들린다. <i>…더. 더.</i></p>',
+    [{ label: '닫기', fn: () => closeDialog() }]);
+}
+{ const hc = handleClick; handleClick = function () {
+    try { if (zoneId === 'c1throne' && Q.btBody && P && P.alive && !CS.on && !monsters.some(m => m.alive && m.bt)) { const b = Q.btBody, sx = isoX(b.x, b.y), sy = isoY(b.x, b.y), { x: px, y: py } = pointer;
+        if (Math.abs(px - sx) < 62 && py > sy - 46 && py < sy + 22) { P.target = null; P.moveTo = null; P.interact = null; btBodyInfo(); return; } } } catch (_) { }   // 바르톨은 단 위 왕좌 앞에 쓰러져 있어 걸어갈 자리가 막힐 수 있으므로 누르면 바로 알려 준다
+    return hc.apply(this, arguments); }; }
+{ const oi = openInteract; openInteract = function (it) { if (it && it.id === 'btBody') { btBodyInfo(); return; } return oi.apply(this, arguments); }; }
 function csBelGem(k) {
   const body = Q.btBody || { x: P.x + 1, y: P.y }, bx = body.x + 1.6, by = body.y + 1.2; let bel;
   csRun('belg', async () => {
