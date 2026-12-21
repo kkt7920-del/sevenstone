@@ -22968,7 +22968,7 @@ function twPond(c, o) {
 //   집은 4칸마다 하나(3칸 집 + 1칸 골목 틈), 한 줄의 집은 모두 같은 쪽(앞면이 길)을 보고, 집 모양은 정해진 순서로 돈다.
 function twStreet(z, T, put) {
   // 집은 한 집안(같은 목골조 · 붉은 기와) 그림만 쓴다. 그림마다 문이 난 쪽이 달라서, 문이 모두 앞(남서쪽) 길을 보도록 b · d는 뒤집는다
-  const SEQ = [['c3r_house_a', 0], ['c3r_house_b', 1], ['c3r_house_c', 0], ['c3r_house_d', 1], ['c3r_house_c', 0], ['c3r_house_a', 0], ['c3r_house_b', 1]];   // c3r_*: 같은 집 그림의 지붕만 밝은 붉은 기와로 다시 칠한 것
+  const SEQ = [['c3r_house_a', 0], ['c3r_house_b', 0], ['c3r_house_c', 0], ['c3r_house_d', 1], ['c3r_house_c', 0], ['c3r_house_a', 0], ['c3r_house_b', 0]];   // 박공(세모 지붕 끝)이 모두 같은 쪽을 보도록: d만 그림이 반대라 뒤집는다   // c3r_*: 같은 집 그림의 지붕만 밝은 붉은 기와로 다시 칠한 것
   let si = 0; const H = () => SEQ[si++ % SEQ.length];
   const at = (k, x, y, f, fl) => { const o = put(k, x, y, f, f, { twhouse: /house/.test(k) ? 1 : 0, flip: !!fl }, 0);
     if (o && /tw_c3_(gem|smithy|store)/.test(k)) { const key = /gem/.test(k) ? 'gem' : /store/.test(k) ? 'store' : 'smith'; T.bld[key] = o; o.label = key === 'gem' ? '세공소' : key === 'store' ? '상점' : '대장간'; } return o; };
