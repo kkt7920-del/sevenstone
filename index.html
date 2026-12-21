@@ -22888,6 +22888,7 @@ function twPlaceNpcs(z) {
   const pick = cands => { for (const [x, y] of cands) if (free(x, y)) { spots.push([x, y]); return [x, y]; } return null; };
   const seen = new Set(); let k = 0;
   for (const n of all.concat(L)) { if (seen.has(n)) continue; seen.add(n); const sv = TW.svc[n.id];
+    if (T.npcFix && T.npcFix[n.id]) { const [fx0, fy0] = T.npcFix[n.id]; n.x = fx0; n.y = fy0; n.fx = -1; spots.push([fx0, fy0]); continue; }
     const b = sv && T.bld && T.bld[sv.svc === 'smith' ? 'smith' : sv.svc];
     if (b) { const fx = b.x + b.w, fy = b.y + b.d, c = [];
       for (const r of [1.1, 1.6, 2.2, 2.9, 3.6]) c.push([fx + r * .72, fy + r * .72], [fx + r, fy + r * .3], [fx + r * .3, fy + r], [b.x + b.w / 2, fy + r + .4], [fx + r + .4, b.y + b.d / 2]);
@@ -22981,7 +22982,8 @@ function twStreet(z, T, put) {
   si = 2; front(53, [['H', 37, 3], ['H', 41, 3], ['H', 50, 3], ['bld_mansion', 54, 4], ['prop_guildhall', 59, 4], ['bld_bank', 64, 4], ['H', 69, 3], ['H', 73, 3], ['H', 82, 3], ['H', 86, 3]]);
   // 큰길 남쪽: 네거리 양옆은 빵집 · 장터 좌판, 그 밖은 집
   si = 4; back(67, [['H', 37, 3], ['H', 41, 3], ['H', 50, 3], ['c3r_bakery', 54, 3], ['H', 70, 3], ['H', 74, 3], ['H', 82, 3], ['H', 86, 3]]);
-  for (const [k, x] of [['prop_stall_a', 59], ['prop_stall_b', 66]]) put(k, x, 67, 2, 2, {}, 0);
+  put('prop_stall_b', 66, 67, 2, 2, {}, 0);   // 서쪽 좌판 자리는 비워 세공사 하이람이 선다
+  T.npcFix = { hiram: [60, 68] };
   // 남쪽 뒷골목 아래
   si = 1; back(72, [['H', 38, 3], ['H', 42, 3], ['H', 50, 3], ['H', 54, 3], ['H', 58, 3], ['H', 67, 3], ['H', 71, 3], ['H', 75, 3], ['H', 82, 3], ['H', 86, 3]]);
 }
