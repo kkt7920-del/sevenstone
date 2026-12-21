@@ -22790,7 +22790,7 @@ const TWC = {
     gem: { id: 'c4gem', name: '세공사 아홀랍', spr: 'npc_ivan', line: '<p>순례자들은 금붙이를 바치러 오지만, 나는 돌에 새긴 이름이 더 오래 간다고 믿소.</p>' },
     smith: { id: 'c4michal', name: '대장장이의 딸 미갈' },
     store: { id: 'c4trader', name: '순례자 상인 나단' } },
-  c5town: { C: [64, 62], RV: 28, base: 0, road: 1, plaza: 9, alt: 9, ring: 1, carve: 1, mark: 3, deco: [['prop5_pine5', 1, .35], ['prop5_cairnA', 1, .2], ['prop5_blocksA', 1, .2], ['prop5_shrub5', 1, .25]], stall: 0,
+  c5town: { C: [64, 62], RV: 28, base: 0, road: 1, plaza: 9, alt: 9, ring: 1, carve: 1, mark: 3, markSpr: 'prop6_hearth', markO: { sc: 1.22, twfire: [.52, .78] }, deco: [['prop5_pine5', 1, .35], ['prop5_cairnA', 1, .2], ['prop5_blocksA', 1, .2], ['prop5_shrub5', 1, .25]], stall: 0,
     gem: { id: 'c5gem', name: '세공사 노가', spr: 'npc_marta', line: '<p>탑 아래 돌에서 가끔 맑은 수정이 나와요. 높이 쌓는 것보다 곱게 깎는 게 내 일이에요.</p>' },
     smith: { id: 'c5smith', name: '대장장이 갈렙', spr: 'npc_gorm', line: '<p>산바람에 쇠가 쉬이 언다. 불을 세게 지펴 두었으니 맡길 게 있으면 말해라.</p>' },
     store: { id: 'c5store', name: '상인 하밀', spr: 'npc_hamel', line: '<p>짐꾼들이 오르내리며 사 가는 건 늘 같소. 물약, 밧줄, 그리고 따뜻한 것.</p>' } },
@@ -22831,7 +22831,8 @@ function twGen(z) {
   const m = T.mark;
   if (T.pond) { statics.unshift({ k: 'twpond', ground: 1, x: cx - 3, y: cy - 3, w: 6, d: 6, cx, cy, seed: R() * 9 }); T.bld.mark = null; }   // 마른 샘 자리에 고인 얕은 물웅덩이
   else { for (let yy = 0; yy < m; yy++) for (let xx = 0; xx < m; xx++) walk[(Math.round(cy - m / 2) + yy) * N + Math.round(cx - m / 2) + xx] = 0;
-    T.bld.mark = put('tw_' + z.slice(0, 2) + '_mark', Math.round(cx - m / 2), Math.round(cy - m / 2), m, m, { twmark: 1 }, 2); }
+    T.bld.mark = put(T.markSpr || 'tw_' + z.slice(0, 2) + '_mark', Math.round(cx - m / 2), Math.round(cy - m / 2), m, m, Object.assign({ twmark: 1 }, T.markO || {}), 2);
+    if (T.markO && T.markO.twfire) { const l = { k: 'lamp', x: cx, y: cy, z: 14, r: 110, a: .42 }; LAMPS.push(l); } }   // 미그달: 짐꾼들이 둘러앉아 몸을 녹이는 돌 화덕
   // 4. 광장 둘레 세 가게: 세공소(뒤 왼쪽) · 상점(뒤 오른쪽) · 대장간(앞 왼쪽). 문은 앞(남서)쪽
   const P2 = z.slice(0, 2), at = (deg, r, f) => [Math.round(cx + Math.cos(deg * Math.PI / 180) * r - f / 2), Math.round(cy + Math.sin(deg * Math.PI / 180) * r - f / 2)];
   const shop = (key, deg, f, label, flip) => { const [x, y] = at(deg, 9.9, f); const o = put('tw_' + P2 + '_' + key, x, y, f, f, { label, flip: !!flip }, 4); if (o) T.spots.push([key, o.x + f / 2, o.y + f + .9]); return o; };
@@ -22915,9 +22916,10 @@ function twTalk(it) {
 TW.mini = () => { const o = {}; for (const id in TW.svc) { const n = TW.svc[id]; o[id] = n.svc === 'gem' ? ['gem', '세공소'] : n.svc === 'smith' ? ['anvil', '대장간'] : ['bag', '상점']; } return o; };
 // 네르의 등불탑: 꼭대기 화로에 실제 불꽃
 { const dp = drawProp; drawProp = function (c, o) { const r = dp.apply(this, arguments);
-    if (o && o.twmark && o.spr === 'tw_c6_mark' && SPR[o.spr] && typeof sgFire === 'function') { const S = SPR[o.spr], X = isoX(o.x + o.w, o.y + o.d), Y = isoY(o.x + o.w, o.y + o.d) - S.h * .9;
-      c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(X, Y - 10, 2, X, Y - 10, 90); g.addColorStop(0, 'rgba(255,170,80,.45)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(X - 90, Y - 100, 180, 180); c.restore();
-      sgFire(c, X, Y + 6, .62, 1, .3, time, 1); }
+    const F = o && o.twmark && (o.spr === 'tw_c6_mark' ? [.9, .62] : o.twfire);
+    if (F && SPR[o.spr] && typeof sgFire === 'function') { const S = SPR[o.spr], sc = o.sc || 1, X = isoX(o.x + o.w, o.y + o.d), Y = isoY(o.x + o.w, o.y + o.d) - S.h * sc * F[0];
+      c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(X, Y - 10, 2, X, Y - 10, 100); g.addColorStop(0, 'rgba(255,170,80,.45)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(X - 100, Y - 110, 200, 200); c.restore();
+      sgFire(c, X, Y + 6, F[1], 1, .3, time, 1); }
     return r; }; }
 // 마을 안에는 부술 거리(바위 · 수레 · 나무)를 두지 않는다
 { const bs = brkSpawn; brkSpawn = function () { if (TWC[zoneId]) { BRK = []; BRK_RUB = []; return; } return bs.apply(this, arguments); }; }
