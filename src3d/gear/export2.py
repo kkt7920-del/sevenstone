@@ -48,6 +48,15 @@ async def main():
                 it['atk.skin']=np.array(S,'<f4').tobytes()
                 for n,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'atk.{n}']=np.array(x,'<f4').tobytes()
                 m['clip']['atk']={'n':44,'bones':len(S)//528}
+            if c=='war':   # 도끼·둔기는 메는 방향이 달라 동작을 한 벌 더 둔다 (이름 뒤에 H)
+                gr=json.dumps(m['grip']['R']); gl=json.dumps(m['grip']['L']); await g.evaluate('haftOn(true)')
+                for cl,n in (('idle',16),('walk',16),('run',16),('atk',44)):
+                    S=[];H=[];R=[];L=[]
+                    for k in range(n):
+                        t=k/n; await g.evaluate({'idle':f'poseStand({t});shoulderCarry({gr},{t},0)','walk':f"poseGait('walk',{t});freeArm('walk',{t});shoulderCarry({gr},{t},1)",'run':f'runWar({t},{gr})','atk':f'atkAt({t},{gr},{gl})'}[cl]); j=json.loads(await g.evaluate('expFrame()')); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']
+                    it[cl+'H.skin']=np.array(S,'<f4').tobytes()
+                    for q,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'{cl}H.{q}']=np.array(x,'<f4').tobytes()
+                    m['clip'][cl+'H']={'n':n,'bones':len(S)//(12*n)}
             save(c,it,m); man['cls'][c]=1; await g.close()
         g=await page(); await g.evaluate("init('/inq/rebuild/inq_body2.glb')")
         for n,(f,s,y) in HEL.items():
@@ -57,7 +66,8 @@ async def main():
         for n,(f,gt,ln,fl,tn) in W.items():
             if only and n not in only: continue
             await g.evaluate(f"itemGrip('/{f}.glb',{gt},{ln},{'true' if fl else 'false'},{tn})"); open(O+f'th/{n}.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.5]}})")).split(',')[1])); it={}; save(n,it,put(it,json.loads(await g.evaluate("expItem(3000,1024)")))); man['wp'][n]=1
-        if not only or 'great' in only:
-            await g.evaluate("(()=>{ const M=makeGreatsword(); window.IT={M,m:new THREE.Matrix4().makeScale(.84,.84,.84)}; })()"); open(O+'th/great.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.5]}})")).split(',')[1])); it={}; save('great',it,put(it,json.loads(await g.evaluate("expItem(3000,1024)")))); man['wp']['great']=1
+        for n in ['great','gs2','gs3','gs4','ax1','ax2','ax3','ax4','mc1','mc2','mc3','mc4']:   # 직접 만든 양손 무기
+            if only and n not in only and '2H' not in only: continue
+            await g.evaluate(f"(()=>{{ const M=make2H('{n}'); window.IT={{M,m:new THREE.Matrix4().makeScale(.84,.84,.84)}}; }})()"); open(O+f'th/{n}.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.72]}})")).split(',')[1])); it={}; save(n,it,put(it,json.loads(await g.evaluate("expItem(9000,1024)")))); man['wp'][n]=1
         json.dump(man,open(O+'man2.json','w')); print(await g.evaluate("JSON.stringify(LOG.slice(-3))")); await b.close()
 asyncio.run(main())

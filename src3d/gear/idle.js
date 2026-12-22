@@ -112,3 +112,6 @@ window.runWar=(t,m)=>{ const D=Math.PI/180,c=Math.cos(2*Math.PI*t),R=WR; poseGai
  // 칼은 어깨에 얹힌 채, 디딜 때마다 손이 눌렸다 올라오고(칼끝이 출렁) 몸통을 따라 좌우로 조금 흔들린다
  const K=SC, q=Math.cos(4*Math.PI*(t-.27)); window.SC=Object.assign({},K,{hy:K.hy+.13*q, hx:K.hx+.10*c, py:K.py+.01, pole:[-.75,-.75-.1*q,-.1]}); try{ shoulderCarry(m,0,0); } finally { window.SC=K; } };
 window.runStride=k=>GP[k].S*LEG.L.L/GP[k].duty;   // 발을 한 바퀴 구를 때 나아가는 거리 (몸 크기 단위)
+
+// ===== 도끼·둔기를 멘 자세: 앞날이 위를 보게 메고, 자루가 어깨에 걸친다. window.HAFT=1 이면 전사 동작이 모두 이 자세를 쓴다
+window.haftOn=on=>{ if(!window.SC0) window.SC0=Object.assign({},SC); window.SC=on?Object.assign({},SC0,{X:[-1,.15,0],py:SC0.py-.02}):Object.assign({},SC0); };
