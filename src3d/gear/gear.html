@@ -1,0 +1,29 @@
+<!doctype html><html><body style="margin:0;background:#54483a">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+window.THREE=THREE;
+const S=+(new URLSearchParams(location.search).get("s")||256); const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(S,S); r.setClearColor(0,0); r.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff6e8,0x6a5c50,2.6)); const dl=new THREE.DirectionalLight(0xfff0d8,2.6); dl.position.set(-2,4,2.4); sc.add(dl);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,50);
+const L=new GLTFLoader(), ld=u=>new Promise((a,b)=>L.load(u,a,0,b));
+const root=new THREE.Group(); sc.add(root); let B={},mix,clips={};
+window.init=async(body)=>{ const g=await ld(body); root.add(g.scene); g.scene.traverse(o=>{ if(o.isBone)B[o.name]=o; if(o.isMesh){o.frustumCulled=false; o.material.metalness=.25; o.material.roughness=.75; window.MESH=o;} });
+ mix=new THREE.AnimationMixer(g.scene); clips.walk=g.animations[0]; const bx=new THREE.Box3().setFromObject(g.scene); window.BX=bx; window.B=B; window.root=root; window.sc=sc; const h=bx.max.y-bx.min.y; window.HGT=h; const k=h*.78; cam.left=-k;cam.right=k;cam.top=k;cam.bottom=-k; cam.updateProjectionMatrix(); const el=(window.EL??30)*Math.PI/180; cam.position.set(0,h*.5+Math.sin(el)*10,Math.cos(el)*10); cam.lookAt(0,h*.5,0); return JSON.stringify({min:bx.min,max:bx.max,dur:clips.walk.duration,tr:clips.walk.tracks.map(t=>t.name).slice(0,6)}); };
+window.addClip=async(n,u)=>{ const g=await ld(u); clips[n]=g.animations[0]; return clips[n].duration; };
+window.addItem=async(u,bone,name)=>{ const g=await ld(u); const m=g.scene; m.name=name; m.traverse(o=>{ if(o.isMesh){o.material.metalness=.35;o.material.roughness=.6;} }); const bx=new THREE.Box3().setFromObject(m); B[bone].add(m); window[name]=m; return JSON.stringify(bx); };
+window.pose=(n,t)=>{ mix.stopAllAction(); const a=mix.clipAction(clips[n]); a.reset(); a.play(); mix.setTime(t*clips[n].duration*.9999); };
+window.shot=(yaw)=>{ root.rotation.y=yaw; r.render(sc,cam); return r.domElement.toDataURL(); };
+
+const dom=(g,i)=>{ const a=g.attributes.skinIndex,w=g.attributes.skinWeight; let b=0,k=0; for(let q=0;q<4;q++){const v=w.getComponent(i,q); if(v>b){b=v;k=a.getComponent(i,q);} } return k; };
+const hw=(g,i,S)=>{ const a=g.attributes.skinIndex,w=g.attributes.skinWeight; let t=0; for(let q=0;q<4;q++) if(S.has(a.getComponent(i,q))) t+=w.getComponent(i,q); return t; };
+window.frame=()=>{ pose('walk',0); root.rotation.y=0; root.updateMatrixWorld(true); const bx=new THREE.Box3().setFromObject(MESH,true); const h=bx.max.y-bx.min.y; window.H2=h; const k=h*(window.ZM||.72); cam.left=-k;cam.right=k;cam.top=k;cam.bottom=-k;cam.updateProjectionMatrix(); const c=new THREE.Vector3(); bx.getCenter(c); const p=new THREE.Vector3(); B.Pelvis.getWorldPosition(p); root.children[0].position.x-=p.x; root.children[0].position.z-=p.z; const y=c.y+h*(window.YO||.06), el=30*Math.PI/180; cam.position.set(0,y+Math.sin(el)*10,Math.cos(el)*10); cam.lookAt(0,y,0); return h; };
+window.splitHead=(names,th)=>{ const g=MESH.geometry, bs=MESH.skeleton.bones, S=new Set(names.map(n=>bs.findIndex(b=>b.name===n))), ix=g.index.array, A=[],C=[]; for(let i=0;i<ix.length;i+=3){ const m=Math.min(hw(g,ix[i],S),hw(g,ix[i+1],S),hw(g,ix[i+2],S)); (m>=th?C:A).push(ix[i],ix[i+1],ix[i+2]); } window.IX0=ix; window.IXN=new Uint32Array(A); return [A.length/3,C.length/3]; };
+window.headOn=v=>{ MESH.geometry.setIndex(new THREE.BufferAttribute(v?IX0:IXN,1)); };
+// 다른 모델에서 머리(투구)만 떼어 내 머리뼈 좌표로 옮긴다
+window.takeHead=async(u,name,names,th,opt)=>{ const g=await ld(u); let M=null; g.scene.traverse(o=>{ if(o.isSkinnedMesh)M=o; }); g.scene.updateMatrixWorld(true); const bs=M.skeleton.bones, hi=bs.findIndex(b=>b.name==='Head'), S=new Set(names.map(n=>bs.findIndex(b=>b.name===n))), G=M.geometry, ix=G.index.array, C=[]; const inv=M.skeleton.boneInverses[hi].clone().multiply(M.bindMatrix); const P=G.attributes.position, v=new THREE.Vector3(), N=G.attributes.normal; const pos=new Float32Array(P.count*3), nor=new Float32Array(P.count*3), nm=new THREE.Matrix3().getNormalMatrix(inv); for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(inv); v.toArray(pos,i*3); if(N){ v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize(); v.toArray(nor,i*3);} }
+ for(let i=0;i<ix.length;i+=3){ if(Math.min(hw(G,ix[i],S),hw(G,ix[i+1],S),hw(G,ix[i+2],S))>=th){ const y=Math.min(pos[ix[i]*3+1],pos[ix[i+1]*3+1],pos[ix[i+2]*3+1]); if(opt.ymin===undefined||y>opt.ymin) C.push(ix[i],ix[i+1],ix[i+2]); } }
+ const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.BufferAttribute(pos,3)); q.setAttribute('normal',new THREE.BufferAttribute(nor,3)); q.setAttribute('uv',G.attributes.uv); q.setIndex(C); const mt=M.material; mt.metalness=.25; mt.roughness=.6; const m=new THREE.Mesh(q,mt); m.name=name; m.frustumCulled=false; B.Head.add(m); window[name]=m; const bx=new THREE.Box3(); C.forEach(i=>bx.expandByPoint(v.fromArray(pos,i*3))); m.userData.bx=bx; return JSON.stringify({n:C.length/3,min:bx.min,max:bx.max}); };
+window.headBox=()=>{ const g=MESH.geometry, hi=MESH.skeleton.bones.findIndex(b=>b.name==='Head'), inv=MESH.skeleton.boneInverses[hi].clone().multiply(MESH.bindMatrix), bx=new THREE.Box3(), v=new THREE.Vector3(), s=new Set(IXN); for(const i of IX0) if(!s.has(i)) bx.expandByPoint(v.fromBufferAttribute(g.attributes.position,i).applyMatrix4(inv)); return JSON.stringify(bx); };
+window.READY=1;
+</script></body></html>
