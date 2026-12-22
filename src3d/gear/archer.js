@@ -58,8 +58,12 @@ window.poseArc=(nm,t,mR,mL)=>{ const T=THREE,Q=ARP[nm],V=(...a)=>new T.Vector3(.
  const ax=n=>LEG.px.x+LEG[n].hx*Q.sp, rf=k(24); legTo('L',ax('L'),LEG.L.ay+k(22)*L,LEG.px.z+k(20)*L,k(22)*1.2); legTo('R',ax('R'),LEG.R.ay+k(23)*L+.20*L*Math.sin(rf)*.9,LEG.px.z+k(21)*L,rf);
  const w=Q.st?Math.max(0,Math.min(1,(t-Q.st[0])/1.5+ (Q.st[0]<3?1:0)))*(t<=Q.st[1]?1:0):0; const e=armsBow(mR,mL,[k(1),k(2),k(3)],[k(4),k(5),k(6)],[k(7),k(8),k(9)],[k(10),k(11),k(12)],[k(13),k(14),k(15)],w,null,Q.st&&t>Q.st[0]-2&&t<Q.st[1]+12?[-.85,.10,-.75]:null);
  if(Q.yw) yaw('Pelvis',kcur(Q.yw,t,1)); if(Q.rx) bodyRot([1,0,0],kcur(Q.rx,t,1)); if(Q.rz){ bodyRot([0,0,1],kcur(Q.rz,t,1)); } if(Q.ya) bodyRot([0,1,0],Q.ya); root.updateMatrixWorld(true); return {miss:+e[1].toFixed(3),left:+e[0].toFixed(3)}; };
-GP.arun={duty:.36,S:1.06,h:.94,bob:-.055,ph:.18,lift:.40,roll:1.0,toe:-.05,lean:.32,wx:.42,ball:.20,sway:.016,twist:.17,sh:-.12,kick:.52,lag:1.24};
+GP.arun={duty:.36,S:1.06,h:.94,bob:-.065,ph:.18,lift:.44,roll:1.05,toe:-.05,lean:.50,wx:.40,ball:.20,sway:.016,twist:.20,sh:-.13,kick:.52,lag:1.24};
 // 걷기·달리기: 활은 왼손에 눕혀 들고(윗활대가 앞), 오른팔을 흔든다
-window.gaitArc=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)),run=kind==='run'; poseGait(run?'arun':'walk',t);
- const e=run?armsBow(mR,mL,[.70-.02*c,-.52+.04*q,.24-.20*c],[.10,-1,.20],[.22,.24+.06*q,1],[-.56,-.44+.05*q,.30+.42*c],[.20,.15+.25*c,1],0):armsBow(mR,mL,[.64,-.68+.015*q,.24-.10*c],[.24,-.90,.36],[.24,.42+.03*q,.90],[-.50,-.80+.02*q,.16+.26*c],[-.02,-1,.45+.3*c],0);
+window.gaitArc=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)),run=kind!=='walk'; poseGait(run?'arun':'walk',t); let e;
+ if(kind==='run'){ yaw('Spine1',-.16); yaw('Spine2',-.16); yaw('Neck',.14); yaw('Head',.16);   // 활을 앞으로 내민 채, 오른팔은 크게 흔든다
+  e=armsBow(mR,mL,[.26-.05*c,-.06+.05*q,.98-.05*c],[-.05,.02+.05*q,1],[-.34-.05*c,1,.10+.05*q],[-.50+.15*c,-.42+.17*c+.03*q,.10+.52*c],[.10+.22*c,.10+.55*c,1],0,[.70,-.75,-.1]); }
+ else if(kind==='runb'){ yaw('Spine1',-.30); yaw('Spine2',-.34); yaw('Neck',.26); yaw('Head',.34);   // 화살을 메긴 채
+  e=armsBow(mR,mL,[.06-.04*c,-.12+.05*q,.96-.04*c],[0,-.10+.05*q,1],[-.42-.05*c,1,.0],[-.12-.03*c,-.20+.05*q,.52-.05*c],[.05,0,1],1,[.70,-.75,-.1],[-.85,-.20,-.55]); }
+ else e=armsBow(mR,mL,[.64,-.68+.015*q,.24-.10*c],[.24,-.90,.36],[.24,.42+.03*q,.90],[-.50,-.80+.02*q,.16+.26*c],[-.02,-1,.45+.3*c],0);
  root.updateMatrixWorld(true); return {miss:+e[1].toFixed(3),left:+e[0].toFixed(3)}; };

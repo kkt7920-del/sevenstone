@@ -55,9 +55,9 @@ async def main():
         if 'clip' in do:
             grip=json.loads(read_wasm(O+'g_arc.wasm')['man'])['grip']; gr,gl=json.dumps(grip['R']),json.dumps(grip['L']); g=await page(); await g.evaluate("init('/gear3d/cls/sword1b.glb')"); await g.evaluate("frame()"); await g.evaluate("window.SFL=[\"Permissive\",\"Prune\"];splitHead(['Head','bone_5'].filter(n=>B[n]),.6)")
             await g.evaluate("mkIdle(); window.IDR=[]; window.IDK=Object.fromEntries(Object.keys(B).map(k=>[k,1])); ['Shoulder','Elbow','Wrist','Collar'].forEach(k=>{IDK['L_'+k]=.7;IDK['R_'+k]=.7}); IDK.Head=.75; ['Hip','Knee','Ankle','Foot'].forEach(k=>{IDK['L_'+k]=1;IDK['R_'+k]=1}); legRest(); B.Head.scale.setScalar(.82)")
-            I=json.loads(await g.evaluate("JSON.stringify(Object.fromEntries(Object.entries(ARP).map(([k,v])=>[k,{n:v.n,st:v.st,ar:v.ar}])))")); I={'walk':{'n':16},'run':{'n':16},**I}; it={}; C={}
+            I=json.loads(await g.evaluate("JSON.stringify(Object.fromEntries(Object.entries(ARP).map(([k,v])=>[k,{n:v.n,st:v.st,ar:v.ar}])))")); I={'walk':{'n':16},'run':{'n':16},'runb':{'n':16,'st':[0,16],'ar':[0,16]},**I}; it={}; C={}
             for nm,x in I.items():
-                n=x['n']; call=f"gaitArc('{nm}',k/16,{gr},{gl})" if nm in ('walk','run') else f"poseArc('{nm}',k,{gr},{gl})"
+                n=x['n']; call=f"gaitArc('{nm}',k/16,{gr},{gl})" if nm in ('walk','run','runb') else f"poseArc('{nm}',k,{gr},{gl})"
                 R=json.loads(await g.evaluate(f"(()=>{{ const o={{skin:[],Head:[],R_Wrist:[],L_Wrist:[],e:[0,0]}}; window.__px=null; for(let k=0;k<{n};k++){{ const r={call}; o.e[0]=Math.max(o.e[0],r.miss); o.e[1]=Math.max(o.e[1],r.left); const f=JSON.parse(expFrame()); o.skin.push(...f.s); for(const q of ['Head','R_Wrist','L_Wrist']) o[q].push(...f[q]); }} return JSON.stringify(o); }})()"))
                 e=R.pop('e'); q=max(abs(np.array(v)).max() for v in R.values())/32767
                 for k,v in R.items(): it[f'{nm}.{k}']=np.round(np.array(v)/q).astype('<i2').tobytes()
