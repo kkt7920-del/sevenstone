@@ -1,0 +1,3 @@
+import { MeshoptSimplifier as MS } from '/home/claude/r3d/node_modules/meshoptimizer/index.js'; import fs from 'fs';
+const [,,f,target,err]=process.argv; await MS.ready; const b=fs.readFileSync(f), L=new DataView(b.buffer,b.byteOffset), n=L.getUint32(0,true), m=L.getUint32(4,true); let o=8; const cp=(T,c)=>{ const a=new T(c); Buffer.from(a.buffer).set(b.subarray(o,o+c*4)); o+=c*4; return a; };
+const P=cp(Float32Array,n*3),A=cp(Float32Array,n*3),I=cp(Uint32Array,m); const r=MS.simplifyWithAttributes(I,P,3,A,3,[.10,.10,.10],null,+target*3,+(err||.02),['Permissive','Prune'].filter(()=>false)); fs.writeFileSync(f+'.o',Buffer.from(r[0].buffer,r[0].byteOffset,r[0].byteLength)); console.log(m/3,'→',r[0].length/3,'err',r[1].toFixed(5));

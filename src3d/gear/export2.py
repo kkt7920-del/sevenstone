@@ -72,7 +72,7 @@ async def main():
             if only and n not in only: continue
             await g.evaluate(f"itemGrip('/{f}.glb',{gt},{ln},{'true' if fl else 'false'},{tn})"); open(O+f'th/{n}.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.5]}})")).split(',')[1])); it={}; save(n,it,put(it,json.loads(await g.evaluate("expItem(3000,1024)")))); man['wp'][n]=1
         for n in ['great','gs2','gs3','gs4','ax1','ax2','ax3','ax4','mc1','mc2','mc3','mc4']+[a+x for x in 'RELMS' for a in ('gs','ax','mc')]:   # 직접 만든 양손 무기
-            if only and n not in only and not ('2H' in only and n[-1] not in 'RELMS') and not ('RAR' in only and n[-1] in 'RELMS'): continue
+            if only and n not in only and not ('2H' in only and n[-1] not in 'RELMS') and not ('RAR' in only and n[-1] in 'RE'): continue
             await g.evaluate(f"(()=>{{ const M=make2H('{n}'); window.IT={{M,m:new THREE.Matrix4().makeScale(.84,.84,.84)}}; }})()"); open(O+f'th/{n}.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.72]}})")).split(',')[1])); it={}; save(n,it,put(it,json.loads(await g.evaluate(f"expItem({6500 if n in ('gsM','gsS') else 9000},1024)")))); man['wp'][n]=1
         json.dump(man,open(O+'man2.json','w')); print(await g.evaluate("JSON.stringify(LOG.slice(-3))")); await b.close()
 asyncio.run(main())

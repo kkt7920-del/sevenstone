@@ -1,0 +1,3 @@
+import sys,cv2,importlib; from relief import *; import mesh
+W={'gsL':('swords','dragon'),'gsM':('swords','demon'),'gsS':('swords','angel'),'axL':('others','dragon_axe'),'axM':('others','demon_axe'),'axS':('others','angel_axe'),'mcL':('others','dragon_mace'),'mcM':('others','demon_mace'),'mcS':('others','angel_mace')}
+for k in sys.argv[1:]: m,f=W[k]; o=getattr(importlib.import_module(m),f)(); o.look(f'/tmp/sk_{k}.jpg'); mesh.build(k,cv2.resize(o.H,(TW,TH),interpolation=cv2.INTER_AREA),o.tex,o.alpha); cv2.imwrite(f'/home/claude/gear3d/out/th/{k}_rel.png',cv2.resize(np.dstack([cv2.imread(f'/tmp/sk_{k}.jpg'),(np.clip(o.alpha,0,1)*255).astype(np.uint8)]),(512,1024),interpolation=cv2.INTER_AREA))
