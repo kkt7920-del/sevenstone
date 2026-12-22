@@ -4,7 +4,7 @@ const b64=a=>{ const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength); let s
 window.LOG=[];
 async function simp(geo,index,target,xf,err){ await MS.ready; const P=geo.attributes.position,N=geo.attributes.normal,U=geo.attributes.uv,n=P.count,pos=new Float32Array(n*3),at=new Float32Array(n*5),v=V3(),nm=new T.Matrix3().getNormalMatrix(xf);
  for(let i=0;i<n;i++){ v.fromBufferAttribute(P,i).applyMatrix4(xf).toArray(pos,i*3); v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize().toArray(at,i*5); at[i*5+3]=U.getX(i); at[i*5+4]=U.getY(i); }
- let r=new Uint32Array(index); if(target*3<r.length){ const o=MS.simplifyWithAttributes(r,pos,3,at,5,[.3,.3,.3,1.4,1.4],null,target*3,err||.03,[]); LOG.push([r.length/3,o[0].length/3,+o[1].toFixed(4)]); r=o[0]; } return {pos,at,idx:r}; }
+ let r=new Uint32Array(index); if(target*3<r.length){ const o=MS.simplifyWithAttributes(r,pos,3,at,5,[.3,.3,.3,1.4,1.4],null,target*3,err||.03,window.SFL||[]); LOG.push([r.length/3,o[0].length/3,+o[1].toFixed(4)]); r=o[0]; } return {pos,at,idx:r}; }
 function pack(m,ranges,geo){ const map=new Map(),out=[],ix=[],rg=[]; for(const r of ranges){ const s=ix.length; for(const i of r){ let k=map.get(i); if(k===undefined){k=map.size;map.set(i,k);out.push(i);} ix.push(k);} rg.push([s,ix.length-s]); }
  const n=out.length; if(n>65535) throw 'verts '+n; let q=0; for(const i of out) for(let c=0;c<3;c++) q=Math.max(q,Math.abs(m.pos[i*3+c])); const pos=new Int16Array(n*4),nor=new Int8Array(n*4),uv=new Uint16Array(n*2),J=geo&&new Uint8Array(n*4),W=geo&&new Uint8Array(n*4);
  out.forEach((i,k)=>{ for(let c=0;c<3;c++){ pos[k*4+c]=Math.round(m.pos[i*3+c]/q*32767); nor[k*4+c]=Math.round(m.at[i*5+c]*127); } for(let c=0;c<2;c++) uv[k*2+c]=Math.round(Math.min(1,Math.max(0,m.at[i*5+3+c]))*65535);

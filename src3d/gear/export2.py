@@ -3,7 +3,8 @@ import sys,os; exec(open('/tmp/g1.py').read().split('async def main')[0])
 import json,numpy as np
 sys.path.insert(0,'/home/claude/deploy3'); from bundle import write_bin,bin_to_wasm
 O='/home/claude/gear3d/out/'; only=sys.argv[1:]
-CLS={'inq':'inq/rebuild/inq_body2','mage':'mage2/model','tamer':'tamer/m_BASE','elem':'tamer/t1s'}
+CLS={'inq':'inq/rebuild/inq_body2','mage':'mage2/model','tamer':'tamer/m_BASE','elem':'tamer/t1s','war':'gear3d/cls/sword1b'}
+CARRY={'war'}
 G4='c4mon/glb/'
 HEL={'steel':('r3d/c3_gladC',1.42,0),'plume':('r3d/c3b_dagan',1.5,0),'glad':('r3d/c3_gladA',1.5,-.035),'horn':('r3d/d2_guard',1.22,-.01),'kettle':('r3d/c3b_or',1.3,0),'hood':(G4+'176dae3e9edb67e635e77b983ed266af',1.25,0),'exec':(G4+'adb2a9e36982cbaa132b57dcb616fe37',1.25,0)}
 # 파일, 쥐는 높이, 길이, 뒤집기, 돌리기
@@ -26,16 +27,16 @@ async def main():
             g=await b.new_page(); g.on('pageerror',lambda e:print('E',str(e)[:200])); await g.goto('http://127.0.0.1:8931/r3d/gear.html?s=128'); await g.wait_for_function('window.EXP===2&&!!window.WK&&!!window.snap'); return g
         for c,f in CLS.items():
             if only and c not in only: continue
-            g=await page(); await g.evaluate(f"init('/{f}.glb')"); await g.evaluate("frame()"); await g.evaluate("splitHead(['Head','bone_5'].filter(n=>B[n]),.6)")
+            g=await page(); await g.evaluate(f"init('/{f}.glb')"); await g.evaluate("frame()"); await g.evaluate("window.SFL=[\"Permissive\",\"Prune\"];splitHead(['Head','bone_5'].filter(n=>B[n]),.6)")
             it={}; m=put(it,json.loads(await g.evaluate("expBody(11000)"))); m['grip']={s:[round(x,5) for x in json.loads(await g.evaluate(f"gripFrame('{s}')"))['m']] for s in 'RL'}
             await g.evaluate("mkIdle(); window.IDR=[]; window.IDK=Object.fromEntries(Object.keys(B).map(k=>[k,1])); ['Shoulder','Elbow','Wrist','Collar'].forEach(k=>{IDK['L_'+k]=.7;IDK['R_'+k]=.7}); IDK.Head=.75; mix.stopAllAction(); poseIdle(0); window.FL=lowY();")
             # 무기 방향이 (바깥 .5, 위 .7, 앞 .4)에 가장 가깝도록 손목 돌림을 찾는다
-            best=await g.evaluate("""(gm)=>{ const Y=new THREE.Vector3(gm[1],gm[5],gm[9]), want=new THREE.Vector3(-.52,.72,.42).normalize(), out=[]; for(let a=-1;a<=2.6;a+=.05){ let s=0; for(const t of [0,.25,.5,.75]){ poseWalk(t,FL); abd(-.18); twist(a*.56,a*.44); root.updateMatrixWorld(true); s+=Y.clone().transformDirection(B.R_Wrist.matrixWorld).dot(want); } out.push([s/4,a]); } out.sort((x,y)=>y[0]-x[0]); return out[0]; }""",m['grip']['R']); print(c,'twist',best)
+            best=[1,0] if c in CARRY else await g.evaluate("""(gm)=>{ const Y=new THREE.Vector3(gm[1],gm[5],gm[9]), want=new THREE.Vector3(-.52,.72,.42).normalize(), out=[]; for(let a=-1;a<=2.6;a+=.05){ let s=0; for(const t of [0,.25,.5,.75]){ poseWalk(t,FL); abd(-.18); twist(a*.56,a*.44); root.updateMatrixWorld(true); s+=Y.clone().transformDirection(B.R_Wrist.matrixWorld).dot(want); } out.push([s/4,a]); } out.sort((x,y)=>y[0]-x[0]); return out[0]; }""",m['grip']['R']); print(c,'twist',best)
             a=best[1]; m['clip']={}
             for cl in ('walk','idle'):
                 S=[];H=[];R=[];L=[]
                 for k in range(16):
-                    await g.evaluate(f"poseWalk({k/16},FL);abd(-.18)" if cl=='walk' else f"mix.stopAllAction();poseIdle({k/16});abd(-.08)"); await g.evaluate(f"twist({a*.56},{a*.44})"); j=json.loads(await g.evaluate("expFrame()")); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']
+                    await g.evaluate(f"poseWalk({k/16},FL);{'' if c in CARRY else 'abd(-.18)'}" if cl=='walk' else f"mix.stopAllAction();poseIdle({k/16});{'' if c in CARRY else 'abd(-.08)'}"); await g.evaluate(f"shoulderCarry({json.dumps(m['grip']['R'])},{k/16},{1 if cl=='walk' else 0})" if c in CARRY else f"twist({a*.56},{a*.44})"); j=json.loads(await g.evaluate("expFrame()")); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']
                 it[cl+'.skin']=np.array(S,'<f4').tobytes()
                 for n,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'{cl}.{n}']=np.array(x,'<f4').tobytes()
                 m['clip'][cl]={'n':16,'bones':len(S)//192}
@@ -48,5 +49,7 @@ async def main():
         for n,(f,gt,ln,fl,tn) in W.items():
             if only and n not in only: continue
             await g.evaluate(f"itemGrip('/{f}.glb',{gt},{ln},{'true' if fl else 'false'},{tn})"); open(O+f'th/{n}.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.5]}})")).split(',')[1])); it={}; save(n,it,put(it,json.loads(await g.evaluate("expItem(3000,512)")))); man['wp'][n]=1
+        if not only or 'great' in only:
+            await g.evaluate("(()=>{ const M=makeGreatsword(); window.IT={M,m:new THREE.Matrix4().makeScale(.84,.84,.84)}; })()"); open(O+'th/great.png','wb').write(base64.b64decode((await g.evaluate(f"({TH})({{o:IT.M,m:IT.m,r:[0,0,-.5]}})")).split(',')[1])); it={}; save('great',it,put(it,json.loads(await g.evaluate("expItem(3000,512)")))); man['wp']['great']=1
         json.dump(man,open(O+'man2.json','w')); print(await g.evaluate("JSON.stringify(LOG.slice(-3))")); await b.close()
 asyncio.run(main())
