@@ -10,6 +10,8 @@ sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 TB=cv2.GaussianBlur(T,(0,0),2.2); lumB=TB@np.array([.3,.59,.11],np.float32); red=ok&(Z!=1)&((H>338)|(H<9))&(Sa>.68)&(V>.30)&(Z!=2)&(Y>.02)
 hair=ok&(Z==3)
 skin=ok&~hair&(H>8)&(H<30)&(V>.62)&(Sa>.35)&(TB[...,0]-TB[...,2]>.26)&((Z==1)|(Y>.05))&(cv2.GaussianBlur(T,(0,0),4)[...,0]/(cv2.GaussianBlur(T,(0,0),4)[...,1]+.01)>1.36)
+_ra=np.hypot(X+.002,ZZ+.006); neck=ok&(Z==0)&(Y>.118)&(_ra<.082); fore=ok&(Z==1)&(H>9)&(H<27)&(V>.50)&(Sa>.30)&(TB[...,0]/(TB[...,1]+.01)>1.27)
+hair|=neck&((V<.24)|(Sa<.30))&(ZZ<-.005)&(Y>.124)&~((Y<.150)&(Sa>.33)); hair|=ok&(Z==0)&(Y>.152)&(ZZ<-.02)&(V<.42)&(Sa<.42); skin|=(neck&~red&~hair&(H>6)&(H<26)&(Sa>.34)&(TB[...,0]/(TB[...,1]+.01)>1.30)&(V>.31)&(ZZ>-.03))|fore; skin&=~hair
 beige=ok&~hair&~red&~skin&(H>18)&(H<48)&(V>.36)&(Sa>.24)&(Sa<.68)&(Z<2)   # 갈색 셔츠
 brass=ok&(Z==0)&(H>22)&(H<48)&(Sa>.68)&(V>.42); beige&=~brass
 steel_=ok&~hair&~red&~beige&(Sa<.20)&(V>.50)&(Z==0)
@@ -20,6 +22,15 @@ lea=base&~pants&~green   # 띠·권총집·장갑·신발
 def clean(m,k=5): m=m.astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); return cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((k,k),np.uint8)).astype(bool)&ok
 beige,pants,lea,steel_,red,green=[clean(m) for m in(beige,pants,lea,steel_,red,green)]; pants=(cv2.morphologyEx(pants.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((11,11),np.uint8))>0)&ok&~hair&~red&~beige&(Z!=1)&(Y<-.12)&(Y>-.448)&~((ZZ>.012)&(Y<-.405)); green&=~pants; lea&=~(beige|pants|steel_|hair|skin|red|green)
 if __name__=='__main__' and 'mask' in sys.argv: C=np.zeros((S,S,3),np.uint8); [C.__setitem__(m,c) for m,c in((lea,(150,90,40)),(green,(40,160,70)),(beige,(220,210,170)),(pants,(60,60,90)),(steel_,(180,200,255)),(hair,(255,120,20)),(brass,(255,210,0)),(red,(230,20,60)),(skin,(255,180,160)))]; Image.fromarray(C).resize((1024,1024)).save('/tmp/rnx/mask.jpg')
+for _m in (lea,green,beige,steel_,pants):   # 작은 섬 얼룩은 둘레 재질을 따른다
+    n_,lb,st,_c=cv2.connectedComponentsWithStats(_m.astype(np.uint8)); sml=(st[:,4]<140)[lb]&_m; _m&=~sml
+_a=(np.abs(X)-.19)*.389-(Y+.115)*.888+(ZZ-.009)*.23; slv=ok&~skin&~hair&~red&(((Z==0)&(np.abs(X)>.120)&(Y>-.03))|((Z==1)&(_a<-.066)))   # 소매 그늘도 소매다
+for _m in (lea,green,steel_,pants,brass): _m&=~slv
+beige|=slv
+_lab=np.zeros((S,S),np.uint8)
+for i_,_m in enumerate((lea,green,beige,steel_,pants,brass,red,hair,skin)): _lab[_m]=i_+1
+_dt,_ix=cv2.distanceTransformWithLabels((_lab==0).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); _v=np.zeros(_ix.max()+1,np.uint8); _v[_ix[_lab>0]]=_lab[_lab>0]; _un=ok&(_lab==0)&(Z<3)
+for i_,_m in enumerate((lea,green,beige,steel_,pants,brass,red,hair,skin)): _m|=_un&(_v[_ix]==i_+1)
 lum=cv2.GaussianBlur(T,(0,0),.6)@np.array([.3,.59,.11],np.float32)
 def rng(cell,oct=4,seed=1):   # 몸 위 자리로 뽑는 얼룩 (펼친 그림의 이음매가 보이지 않는다)
     r=np.random.default_rng(seed); o=np.zeros((S,S),np.float32); a=1.; t=0
@@ -37,7 +48,11 @@ def uvcyl():
     arm=(Z==1); s=np.sign(X); ax=np.array([.80,-.60]); d=np.abs(X)*ax[0]+Y*ax[1]; per=np.abs(X)*.60+Y*.80; v=np.where(arm,-d,v); th=np.where(arm,np.arctan2(ZZ,per-.10)*.04,th); leg=(Z==2); th=np.where(leg,np.arctan2(np.abs(X)-.062,ZZ)*.045,th); return th,v
 TH,VV=uvcyl()
 def edge(m,w,others=None):   # 재질 경계에서의 거리 (다른 재질과 맞닿은 곳만)
-    o=ok&~m; near=cv2.dilate(o.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool)&m; d=cv2.distanceTransform((~near).astype(np.uint8),cv2.DIST_L2,5); return np.where(m,d,1e3)/w
+    o=ok&~m; near=np.zeros((S,S),bool)
+    for dx,dy in((2,0),(-2,0),(0,2),(0,-2)): near|=m&np.roll(o,(dy,dx),(0,1))&(np.abs(M[...,:3]-np.roll(M[...,:3],(dy,dx),(0,1))).max(-1)<.0065)   # 몸 위에서 정말 맞닿은 곳만
+    near=cv2.morphologyEx(near.astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8))>0
+    n_,lb,st,_c=cv2.connectedComponentsWithStats(cv2.dilate(near.astype(np.uint8),np.ones((5,5),np.uint8))); near&=(st[:,4]>260)[lb]&(lb>0)   # 짧은 부스러기는 버린다
+    d=cv2.distanceTransform((~near).astype(np.uint8),cv2.DIST_L2,5); return np.where(m,d,1e3)/w
 def scales(sz,up=1):
     a,b=sz,sz*.62; best=np.zeros((S,S),np.float32); j0=np.floor(VV*up/b)
     for dj in(2,1,0,-1,-2):
@@ -82,6 +97,6 @@ def paint(k):
     if brass.any(): out[brass]=np.clip((g*.85+.10)*(lum/med(brass))[...,None],0,1)[brass] if k!='N' else T[brass]   # 탄띠 = 에너지 전지
     a=cv2.GaussianBlur(np.max([m.astype(np.float32) for m in(lea,green,beige,pants,steel_,brass)],0),(0,0),.8)[...,None]; out=T*(1-a)+out*a; out=np.where((ok&(red|hair|skin))[...,None],T,out)
     from pad import pad
-    im=pad((np.clip(out,0,1)*255).astype(np.uint8),cv2.erode(ok.astype(np.uint8),np.ones((3,3),np.uint8))>0); r,w=cv2.imencode('.webp',im[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84]); write_bin(O+'t.bin',{'webp':w.tobytes(),'man':json.dumps({'texOnly':1}).encode()}); bin_to_wasm(O+'t.bin',O+f'g_rn{k}.wasm'); os.remove(O+'t.bin'); print('rn'+k,os.path.getsize(O+f'g_rn{k}.wasm')//1024,'K',flush=True)
+    rp=(lea|green|beige|pants|steel_|brass); im=pad((np.clip(out,0,1)*255).astype(np.uint8),cv2.erode(ok.astype(np.uint8),np.ones((3,3),np.uint8))>0); near=(cv2.dilate(rp.astype(np.uint8),np.ones((9,9),np.uint8))>0)&~(hair|skin|red); im=np.where(near[...,None],im,(T*255).astype(np.uint8)); r,w=cv2.imencode('.webp',im[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84]); write_bin(O+'t.bin',{'webp':w.tobytes(),'man':json.dumps({'texOnly':1}).encode()}); bin_to_wasm(O+'t.bin',O+f'g_rn{k}.wasm'); os.remove(O+'t.bin'); print('rn'+k,os.path.getsize(O+f'g_rn{k}.wasm')//1024,'K',flush=True)
 if __name__=='__main__':
     for k in ([a for a in sys.argv[1:] if a!='mask'] or ('' if 'mask' in sys.argv else 'NRELMS')): paint(k)

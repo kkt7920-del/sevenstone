@@ -49,6 +49,6 @@ def paint(k):
     if brass.any(): out[brass]=np.clip((g*.85+.10)*(lum/med(brass))[...,None],0,1)[brass] if k!='N' else T[brass]   # 탄띠 = 에너지 전지
     a=cv2.GaussianBlur(np.max([m.astype(np.float32) for m in(lea,green,beige,pants,steel_,brass)],0),(0,0),.8)[...,None]; out=T*(1-a)+out*a; out=np.where((ok&(red|hair|skin))[...,None],T,out)
     from pad import pad
-    im=pad((np.clip(out,0,1)*255).astype(np.uint8),cv2.erode(ok.astype(np.uint8),np.ones((3,3),np.uint8))>0); r,w=cv2.imencode('.webp',im[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84]); write_bin(O+'t.bin',{'webp':w.tobytes(),'man':json.dumps({'texOnly':1}).encode()}); bin_to_wasm(O+'t.bin',O+f'g_rn{k}.wasm'); os.remove(O+'t.bin'); print('rn'+k,os.path.getsize(O+f'g_rn{k}.wasm')//1024,'K',flush=True)
+    rp=(lea|green|beige|pants|steel_|brass); im=pad((np.clip(out,0,1)*255).astype(np.uint8),cv2.erode(ok.astype(np.uint8),np.ones((3,3),np.uint8))>0); near=(cv2.dilate(rp.astype(np.uint8),np.ones((9,9),np.uint8))>0)&~(hair|skin|red); im=np.where(near[...,None],im,(T*255).astype(np.uint8)); r,w=cv2.imencode('.webp',im[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,84]); write_bin(O+'t.bin',{'webp':w.tobytes(),'man':json.dumps({'texOnly':1}).encode()}); bin_to_wasm(O+'t.bin',O+f'g_rn{k}.wasm'); os.remove(O+'t.bin'); print('rn'+k,os.path.getsize(O+f'g_rn{k}.wasm')//1024,'K',flush=True)
 '''+s[b:]
 open('/home/claude/gear3d/ranger2/cloth.py','w').write(s)

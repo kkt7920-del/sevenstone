@@ -2,10 +2,15 @@
 import sys; sys.path.insert(0,'/home/claude/gear3d/sculpt')
 from others import *
 from guns import pan,glow,cut,M as MT,DKM
-import json,os,mesh
+import json,os,mesh; sys.path.insert(0,'/home/claude/gear3d/ranger2'); import hatshape as HS
 from bundle import write_bin,bin_to_wasm,read_wasm
 O='/home/claude/gear3d/out/'
 PAD=(-.165,.915); CR=(.165,.86); CL=(-.165,.565); BK_=(.165,.565); GU=(-.165,.225); SH=(.165,.225); WI=(-.215,-.110); BW=(.10,-.060); PT=(.285,-.085)
+def plume(o,x0,y0,a,l,w,z,sd,c1,c2):
+    """깃 한 장: 뿌리 색 c1 → 끝 색 c2"""
+    n=26; t=np.linspace(0,1,n); an=a+.16*(t-.35); cx=x0+np.r_[0,np.cumsum(-np.sin(an)[1:])]*l/(n-1); cy=y0+np.r_[0,np.cumsum(np.cos(an)[1:])]*l/(n-1); wd=w*np.sqrt(np.clip(1-((t-.45)/.56)**2,0,1))*np.where(t<.45,.55+t,1); nx,ny=np.cos(an),np.sin(an); L=np.stack([cx-nx*wd*.85,cy-ny*wd*.85],1); R=np.stack([cx+nx*wd,cy+ny*wd],1); r,m,d,X,Y=o.poly(np.concatenate([R,L[::-1]]))
+    ca,sa=math.cos(a),math.sin(a); u=(X-x0)*ca+(Y-y0)*sa; v=-(X-x0)*sa+(Y-y0)*ca; u=u-np.interp(v,-(cx-x0)*sa+(cy-y0)*ca,(cx-x0)*ca+(cy-y0)*sa); kk=v/l; bar=.5+.5*np.sin((v-np.abs(u)*1.25)*1350+sd); q=np.clip(d/(w*.62),0,1); rc=np.exp(-(u/.0012)**2)*(kk<.93); h=z+.0072*np.sqrt(np.clip(1-(1-q)**2,0,1))+.0007*bar+.0022*rc
+    c=np.broadcast_to(col(*c1),X.shape+(3,))*(.78+.26*bar)[...,None]*(.82+.26*fbm(*X.shape,26,3,1,sd+5))[...,None]; c=mixc(c,np.broadcast_to(col(*c2),X.shape+(3,))*(.80+.25*bar)[...,None],smooth(.52,.86,kk+.10*np.abs(u)/w)); c=mixc(c,np.clip(col(*c1)*1.5,0,1),rc*.6); o.put(r,m,h,np.clip(c,0,1))
 LE=lambda c,sd:(lambda X,Y:np.clip(col(*c)*(.72+.42*fbm(*X.shape,40,4,1,sd)+.18*fbm(*X.shape,5,2,1,sd+1))[...,None],0,1))
 IR=lambda X,Y:steel(X,Y,(.52,.50,.47),9)
 def leaf(o,x,y,a,l,w,z,mat,rim,sc=0,rib=1,h=.012,pt=1.):
@@ -51,11 +56,8 @@ def sheet(k):
         for s in (1,-1): cut(o,[(x+.036*s,y+.060),(x+.048*s,y+.052),(x+.046*s,y+.034),(x+.034*s,y+.042)],.024); cut(o,[(x+.035*s,y+.020),(x+.046*s,y+.012),(x+.044*s,y-.006),(x+.033*s,y+.002)],.024)
     # 모자 옆 장식
     x,y=WI
-    if k in 'NRS':
-        for i in range({'N':2,'R':5,'S':6}[k]): feather(o,x+.004*i,y+.012-.008*i,-(1.02+.17*i),.200-.018*i,.0200,.001+.0012*i,i,tint=.7 if k=='S' else 0)
-    if k=='E': [cryst(o,x+.004,y+.010-.010*i,-(1.0+.30*i),.185-.034*i,.0180-.002*i,.002+.002*i,i,(.60,.22,.95)) for i in range(4)]
-    if k=='L': horn(o,[(x,y+.01),(x+.075,y+.018),(x+.140,y+.052),(x+.175,y+.115)],.0220,.0010,.010,T['r'],rib=11); horn(o,[(x,y-.012),(x+.060,y-.018),(x+.110,y+.004)],.0140,.0010,.008,T['r'],rib=6)
-    if k=='M': horn(o,[(x,y+.01),(x+.080,y-.012),(x+.150,y+.020),(x+.165,y+.110)],.0270,.0010,.010,T['r'],rib=13); horn(o,[(x,y-.010),(x+.060,y-.042),(x+.120,y-.040)],.0150,.0010,.008,T['r'],rib=7)
+    FC={'N':((.42,.30,.20),(.16,.10,.07)),'R':((.62,.70,.82),(.05,.16,.46)),'E':((.42,.30,.62),(.60,.20,.95)),'L':((.92,.66,.24),(.86,.20,.05)),'M':((.20,.13,.14),(.80,.05,.05)),'S':((.93,.94,.90),(.10,.70,.50))}[k]
+    for i in range({'N':1,'R':2,'E':3,'L':3,'M':3,'S':3}[k]): plume(o,x+.004*i,y+.012-.008*i,-(1.12+.20*i),.205-.026*i,.0230,.001+.0014*i,i,*FC)
     gem(o,x,y,.0230,.0230,.028,tuple(min(1,c*.5+.5) for c in g),g,1.,T['r'],.006)
     # 모자 앞 별 배지
     x,y=BW; n=5; P=[]; 
@@ -76,46 +78,38 @@ def pieces(k):
      ('knee',lambda x,y:(x>=0)&(y>.66),CR,(.062,-.232,.05),*frame((.10,.16,1),(0,1,0)),.44,1.1,4.0,{'Knee':1},2,1,-.012),
      ('guard',lambda x,y:(x<0)&(y>.05)&(y<=.39),GU,(.205,-.052,.004),*frame((.72,.62,.10),(-.62,.76,-.1)),.42,1.1,5.5,{'Elbow':1},1,1,-.010),
      ('shin',lambda x,y:(x>=0)&(y>.05)&(y<=.37),SH,(.062,-.335,.045),*frame((.16,.14,1),(0,1,0)),.46,1.1,4.5,{'Knee':1},2,1,.003),
-     ('wing',lambda x,y:(x<.03)&(y<=.05),WI,(.120,.318,.010),np.array([-math.sin(wd)*.10,.62,-1.]),None,np.array([1.,.12,-.10]),.74,1.1,0,{'Head':1},3,1,.006),
-     ('badge',lambda x,y:(x>=.03)&(x<.22)&(y<=.05),BW,(-.002,.345,.125),*frame((0,.20,1),(0,1,0)),.62,1.2,0,{'Head':1},3,0,.002)]
+     ('wing',lambda x,y:(x<.03)&(y<=.05),WI,tuple(HS.crown_pt(np.array([1.45]),.17)[0]),np.array([-.10,.80,-.60]),None,np.array([1.,.14,.10]),.66,.50,0,{'Head':1},3,2,.004),
+     ('badge',lambda x,y:(x>=.03)&(x<.22)&(y<=.05),BW,tuple(HS.crown_pt(np.array([0.]),.20)[0]),*frame((0,.12,1),(0,1,0)),.60,1.1,0,{'Head':1},3,0,.001)]
 TRI={'pad':1000,'knee':480,'guard':460,'shin':460,'wing':420,'badge':260}
 D=read_wasm(O+'g_rng.wasm'); DM=json.loads(D['man']); BP=np.frombuffer(D['pos'],'<i2').reshape(-1,4)[:,:3]/32767*DM['q']; BI=np.frombuffer(D['idx'],'<u2'); HD=BP[np.unique(BI[DM['ranges'][3][0]:sum(DM['ranges'][3])])]; BD=BP[np.unique(BI[:DM['ranges'][3][0]])]; PB=BP[sum((np.frombuffer(D['W'],'u1').reshape(-1,4)*(np.frombuffer(D['J'],'u1').reshape(-1,4)==json.load(open(O+'bind_war.json'))['o'].index(n))).sum(1) for n in('Pelvis','Spine1','L_Hip','R_Hip'))>150]; EB=BP[((np.frombuffer(D['W'],'u1').reshape(-1,4)*(np.frombuffer(D['J'],'u1').reshape(-1,4)==json.load(open(O+'bind_war.json'))['o'].index('L_Elbow'))).sum(1)>150)]
 def snap(pos,n,r,pts):   # 옷 겉면에 얹히도록 바깥쪽으로 민다
     d=pts-np.array(pos); h=d@n; lat=np.linalg.norm(d-h[:,None]*n,axis=1); k=(lat<r)&(np.abs(h)<.09); return np.array(pos)+n*(np.percentile(h[k],88) if k.sum()>4 else 0)
 def hat():
-    """머리카락 겉모양을 감싸는 챙 모자: 챙 끝 → 챙 뿌리 → 띠 → 꼭대기(가운데가 눌림)"""
-    c=np.array([-.002,0,-.004]); NA=64; th=np.linspace(-math.pi,math.pi,NA+1)[:-1]; A=np.arctan2(HD[:,0]-c[0],HD[:,2]-c[2]); rr=np.hypot(HD[:,0]-c[0],HD[:,2]-c[2]); yb=lambda t:.322+.026*math.cos(t)
-    def env(t,y,q=97,dy=.022):
-        da=np.abs((A-t+math.pi)%(2*math.pi)-math.pi); k=(da<.22)&(np.abs(HD[:,1]-y)<dy); return np.percentile(rr[k],q) if k.sum()>2 else np.nan
-    sm=lambda v:np.array([np.mean([v[(i+j)%NA] for j in range(-4,5)]) for i in range(NA)])
-    def lev(h): 
-        v=np.array([env(t,yb(t)+h) for t in th]); v=np.where(np.isnan(v),np.nanmedian(v) if np.isfinite(v).any() else .09,v); v=np.minimum(v,np.median(v)*1.18); return sm(v)
-    R0=np.maximum(lev(.004),lev(.022))+.007; top=HD[:,1].max()+.012; H=[0,.018,.040,.062]; 
-    rows=[]   # (반지름 배열, 높이 배열, v)
-    bw=np.array([.050+.022*(1-math.cos(t))*.5+.018*abs(math.sin(t)) for t in th]); up=np.array([.030*math.sin(t)**2-.004*math.cos(t) for t in th]); y0=np.array([yb(t) for t in th])
-    for q,z in ((1.,0),(.98,.045),(.72,.14),(.40,.30),(.12,.44),(0,.50)): rows.append((R0+bw*q,y0+up*q**1.7+(.0035 if q>.99 else .007),z))
-    rows.append((R0-.001,y0+.024,.60)); rows.append((R0*.985-.002,y0+.040,.655))
-    crown=top-.322; 
-    for hh,k,z in ((.62,.955,.76),(.86,.86,.86),(.98,.68,.92),(1.02,.44,.96),(.99,.20,.99),(.975,.0,1.)): 
-        rad=R0*k; pinch=np.array([1-.10*math.cos(2*t)*0-.12*max(0,math.cos(t))**2 for t in th]) if hh>.5 else 1.; rows.append((rad*pinch,y0*(1-hh)+(y0*.35+.65*.322+crown+.004)*hh,z))
+    """카우보이 모자: 챙 끝 → 챙 뿌리 → 띠 → 옆면 → 눌린 윗면, 그리고 챙 아랫면"""
+    NA=72; th=np.linspace(-math.pi,math.pi,NA+1); one=np.ones(NA+1); rows=[]
+    for q,z in ((1.,0),(.985,.045),(.84,.14),(.62,.26),(.38,.36),(.14,.45),(.0,.50)): p=HS.brim_pt(th,q*one); p[:,1]+=.0035 if q>.99 else .0062; rows.append((p,z))
+    grow=lambda p,g:p+np.stack([np.sin(th)*g,0*th,np.cos(th)*g],-1)
+    rows.append((grow(HS.crown_pt(th,.075),.0030),.505)); rows.append((grow(HS.crown_pt(th,.245),.0030),.650)); rows.append((HS.crown_pt(th,.262),.660))
+    for hh,z in ((.40,.71),(.54,.76),(.68,.80),(.82,.84),(.92,.865),(1.,.885)): rows.append((HS.crown_pt(th,hh),z))
+    for k,z in ((.95,.90),(.88,.915),(.78,.93),(.66,.945),(.52,.96),(.38,.975),(.22,.988),(.08,.997),(.0,1.)): rows.append((HS.top_pt(th,k),z))
     P=[];U=[]; x0,y0_,x1,y1=HT; ux=lambda q:(q-X0)*S0; uy=lambda q:(Y1-q)*S0
-    for r,y,z in rows:
-        for i in range(NA+1): t=-math.pi+2*math.pi*i/NA; j=i%NA; P.append([c[0]+math.sin(t)*r[j],y[j],c[2]+math.cos(t)*r[j]]); w=abs((i/NA*4)%2-1); U.append((ux(x0+.006+(x1-x0-.012)*w),uy(y0_+.004+(y1-y0_-.008)*z)))
+    def put(p,z):
+        for i in range(NA+1): P.append(p[i]); w=abs((i/NA*4)%2-1); U.append((ux(x0+.040+(x1-x0-.080)*w),uy(y0_+.004+(y1-y0_-.008)*z)))
+    for p,z in rows: put(p,z)
     n=NA+1; I=[]
     for a_ in range(len(rows)-1):
         for i in range(NA): a=a_*n+i; b=a+n; I+=[(a,a+1,b),(a+1,b+1,b)]
-    # 챙 아랫면
-    m=len(P); 
-    for r,y,z in rows[:6]:
-        for i in range(NA+1): t=-math.pi+2*math.pi*i/NA; j=i%NA; P.append([c[0]+math.sin(t)*r[j],y[j]-.0055,c[2]+math.cos(t)*r[j]]); w=abs((i/NA*4)%2-1); U.append((ux(x0+.006+(x1-x0-.012)*w),uy(y0_+.004+(y1-y0_-.008)*min(z,.44))))
-    for a_ in range(5):
+    m=len(P)
+    for p,z in rows[:7]: q=p.copy(); q[:,1]-=.0058; put(q,min(z,.44))
+    for a_ in range(6):
         for i in range(NA): a=m+a_*n+i; b=a+n; I+=[(a,b,a+1),(a+1,b,b+1)]
     for i in range(NA): I+=[(i,m+i,i+1),(i+1,m+i,m+i+1)]
     P=np.array(P); I=np.array(I); N=np.zeros_like(P); f=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]])
     for q in range(3): np.add.at(N,I[:,q],f)
-    for a_ in range(len(P)//n): s=N[a_*n]+N[a_*n+NA]; N[a_*n]=N[a_*n+NA]=s
-    N/=np.maximum(np.linalg.norm(N,axis=1),1e-9)[:,None]; ct=N[n:2*n]; 
-    if (N[2*n+3,1])<0: N=-N; I=I[:,::-1]
+    for a_ in range(len(P)//n): t=N[a_*n]+N[a_*n+NA]; N[a_*n]=N[a_*n+NA]=t
+    N[(len(rows)-1)*n:len(rows)*n]=N[(len(rows)-1)*n:len(rows)*n].sum(0)
+    N/=np.maximum(np.linalg.norm(N,axis=1),1e-9)[:,None]
+    if N[3*n+3,1]<0: N=-N; I=I[:,::-1]
     return P,N,np.array(U)-.5,I
 def build(k):
     o=sheet(k); o.look(f'/tmp/rnx/od_{k}.jpg'); H=cv2.resize(o.H,(TW,TH_),interpolation=cv2.INTER_AREA); P,N,V,I=mesh.surf(H,o.alpha); bn=json.load(open(O+'bind_war.json'))['o']; Z=[[],[],[],[]]; AP=[];AN=[];AV=[];AJ=[];AW=[]; n0=0
@@ -128,7 +122,7 @@ def build(k):
     for nm,sel,og,pos,u,v,n,sc,dz,cv,bones,zone,sides,up_ in pieces(k):
         t=I[sel(ct[:,0],ct[:,1])]; g,inv=np.unique(t,return_inverse=True); p,nn,vv,ix=mesh.simp('od'+k+nm,P[g],N[g],V[g],inv.reshape(-1,3).astype(np.uint32),TRI[nm]); n=nz(n)
         if v is None: u=nz(u); u=nz(u-n*(u@n)); v=np.cross(n,u); v=v if v[1]>0 else -v
-        pos=snap(pos,n,.045 if nm not in('wing','badge') else .030,HD if zone==3 else EB if nm=='guard' else PB if nm[:3]=='tas' else BD)+n*up_; back=1. if nm=='wing' else .10
+        pos=np.array(pos)+n*up_ if zone==3 else snap(pos,n,.045,EB if nm=='guard' else PB if nm[:3]=='tas' else BD)+n*up_; back=1. if nm=='wing' else .10
         q=(p-np.array([og[0],og[1],0]))*sc; q[:,2]*=dz; bend=-cv*(q[:,0]**2+.45*q[:,1]**2); nq=nn*np.array([1,1,1/dz]); nq[:,0]+=2*cv*q[:,0]; nq[:,1]+=.9*cv*q[:,1]; nq/=np.linalg.norm(nq,axis=1)[:,None]; q2=q.copy(); q2[:,2]+=bend; q3=q*np.array([1,1,-back]); q3[:,2]+=bend; nb=nn*np.array([1,1,-1]); M=np.stack([u,v,n]); A=np.concatenate([q2,q3])@M+pos; B=np.concatenate([nq,nb])@M; T=np.concatenate([ix,ix[:,::-1]+len(p)]); 
         if np.linalg.det(M)<0: T=T[:,::-1]
         for sd in ((1,-1) if sides==1 else (0,) if sides==0 else (1,)):

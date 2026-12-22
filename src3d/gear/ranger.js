@@ -3,12 +3,12 @@
 {
 const AR=[-.27,-.10,1.16, .04,.01,1], AL=[.27,-.10,1.16, -.04,.01,1], mir6=a=>[-a[0],a[1],a[2],-a[3],a[4],a[5]];
 const kick6=(a,k=1)=>[a[0],a[1]+.13*k,a[2]-.14*k,a[3],a[4]+.42*k,a[5]];     // 반동: 손이 뒤로 밀리고 총구가 들린다
-const DR=[-.60,-.84,.12, -.12,-.88,.46], DL=mir6(DR), RR=[-.34,-.52,.52, .04,.10,1], RL=mir6(RR);          // 늘어뜨림 · 허리에서 겨눔
+const DR=[-.57,-.80,.40, .03,-.66,.76], DL=mir6(DR), RR=[-.34,-.52,.52, .04,.10,1], RL=mir6(RR);          // 늘어뜨림 · 허리에서 겨눔
 const TR=[-1.48,.0,.22, -1,.02,.14], TL=mir6(TR), UR=[-.42,.20,.44, .02,1,.10], UL=mir6(UR);              // 양옆으로 벌림 · 얼굴 옆에 세움
 const BD={tw:0,ln:.05,pz:0,h:.945,L:.20,R:-.20,lu:0,ru:0,rf:.06,hd:0}, RW=(f,r,l,o={})=>{ const b={...BD,...o}; return [f,...r,...l,b.tw,b.ln,b.pz,b.h,b.L,b.R,b.lu,b.ru,b.rf,b.hd]; };
 const shotR=(f,r,l,o,k=1)=>[RW(f,r,l,o),RW(f+.9,kick6(r,k),l,o),RW(f+2.2,r,l,o)], shotL=(f,r,l,o,k=1)=>[RW(f,r,l,o),RW(f+.9,r,kick6(l,k),o),RW(f+2.2,r,l,o)], shotB=(f,r,l,o,k=.8)=>[RW(f,r,l,o),RW(f+.8,kick6(r,k),kick6(l,k),o)];
 const AIM={tw:0,ln:.08,h:.92,L:.26,R:-.26,rf:.15}, RFWD={tw:-.62,ln:.12,pz:.05,h:.90,L:-.22,R:.36,rf:0}, LFWD={tw:.62,ln:.12,pz:.05,h:.90,L:.40,R:-.30,rf:.35};
-const XR=[-.20,.0,1.26, .02,.0,1], XL=mir6(XR), LOR=[-.70,-.72,-.10, -.25,-.80,.30], LOL=mir6(LOR);
+const XR=[-.20,.0,1.26, .02,.0,1], XL=mir6(XR), LOR=[-.66,-.92,.04, -.14,-.86,.42], LOL=mir6(LOR);
 const BU=[RW(0,AR,AL,AIM),...shotR(3,XR,LOL,RFWD),RW(5.6,XR,LOL,RFWD),...shotR(6,XR,LOL,RFWD),RW(8.8,[-.45,-.40,.55,-.1,-.3,.8],[.45,-.35,.60,.1,-.2,.9],AIM),...shotL(11,LOR,XL,LFWD),RW(13.6,LOR,XL,LFWD),...shotL(14,LOR,XL,LFWD)];
 window.RNP={
  idle:{N:16,n:16,sp:1.35,idle:1,K:[RW(0,DR,DL),RW(16,DR,DL)]},
@@ -39,8 +39,8 @@ window.RNP={
  reload:{N:16,n:44,sp:1.3,K:[RW(0,UR,RL),RW(2,[-.24,-.20,.52,.25,.85,.35],[.20,-.26,.52,-.25,.75,.45],{hd:-.22,ln:.10}),RW(4.4,[-.20,-.30,.50,.35,.9,.10],[.18,-.20,.50,-.35,.85,.25],{hd:-.26,ln:.12}),RW(6.6,[-.26,-.16,.54,.15,.8,.5],[.24,-.32,.50,-.20,.9,.20],{hd:-.22,ln:.10}),RW(9,[-.34,-.36,.60,0,.25,1],[.34,-.36,.60,0,.25,1],{hd:-.08}),RW(15,DR,DL)],gs:[[0,0],[6.6,0],[10,6.2832],[16,6.2832]]},
  windmill:{N:72,n:80,sp:1.5,wm:1,K:(()=>{ const g=[-1.12,.30,.10,-1,.35,.1],h=mir6(g),o={ln:.10,h:.98,L:.86,R:-.86,lu:.62,ru:.62,rf:.4}; return [RW(0,AR,AL,AIM),RW(5,[-.80,-.50,.10,-.6,-.4,.4],[.80,-.50,.10,.6,-.4,.4],{ln:.40,h:.60,L:.40,R:-.40,rf:.6}),RW(12,g,h,o),RW(56,g,h,o),RW(64,[-.80,-.50,.20,-.6,-.4,.5],[.80,-.50,.20,.6,-.4,.5],{ln:.40,h:.60,L:.40,R:-.40,rf:.6}),RW(71,AR,AL,AIM)]; })(),rx:[[0,0],[5,-.35],[12,-2.62],[56,-2.62],[64,-6.0],[67,-6.2832],[72,-6.2832]],rw:[[0,0],[7,.6],[58,24.6],[64,25.1327],[72,25.1327]],ry:[[0,0],[5,0],[12,.62],[56,.62],[63,.10],[66,0],[72,0]]}
 };
-window.armsGun=(mR,mL,R,L)=>{ const T=THREE,V=(...a)=>new T.Vector3(...a),g=q=>B[q].getWorldPosition(V(0,0,0)); root.updateMatrixWorld(true); const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),Ar=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist'));
- const go=(s,m,a)=>{ const P=S.clone().addScaledVector(V(a[0],a[1],a[2]),Ar),x=V(a[3],a[4],a[5]).normalize(),hz=Math.hypot(x.x,x.z); let hx=x.x,hz2=x.z; const w=Math.min(1,hz/.35); hx=hx*w+0*(1-w); hz2=hz2*w+(1-w); const hl=Math.hypot(hx,hz2)||1; const y=V(-x.y*hx/hl,Math.max(.02,hz),-x.y*hz2/hl).normalize(); const sg=s==='R'?-1:1,G=V(m[3],m[7],m[11]); const up=a[1]>.45,pole=up?[sg*.9,-.15,-.45]:[sg*.75,-.80,-.35]; let e=0; for(let i=0;i<5;i++){ holdG(s,m,y,x); const off=G.clone().applyMatrix4(B[s+'_Wrist'].matrixWorld).sub(g(s+'_Wrist')); e=armTo(s,P.clone().sub(off),pole); } holdG(s,m,y,x); return e; };
+window.armsGun=(mR,mL,R,L,pl)=>{ const T=THREE,V=(...a)=>new T.Vector3(...a),g=q=>B[q].getWorldPosition(V(0,0,0)); root.updateMatrixWorld(true); const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),Ar=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist'));
+ const go=(s,m,a)=>{ const P=S.clone().addScaledVector(V(a[0],a[1],a[2]),Ar),x=V(a[3],a[4],a[5]).normalize(),hz=Math.hypot(x.x,x.z); let hx=x.x,hz2=x.z; const w=Math.min(1,hz/.35); hx=hx*w+0*(1-w); hz2=hz2*w+(1-w); const hl=Math.hypot(hx,hz2)||1; const y=V(-x.y*hx/hl,Math.max(.02,hz),-x.y*hz2/hl).normalize(); const sg=s==='R'?-1:1,G=V(m[3],m[7],m[11]); const up=a[1]>.45,pole=up?[sg*.9,-.15,-.45]:pl?[sg*pl[0],pl[1],pl[2]]:[sg*.38,-.60,-.80]; let e=0; for(let i=0;i<5;i++){ holdG(s,m,y,x); const off=G.clone().applyMatrix4(B[s+'_Wrist'].matrixWorld).sub(g(s+'_Wrist')); e=armTo(s,P.clone().sub(off),pole); } holdG(s,m,y,x); return e; };
  return [go('R',mR,R),go('L',mL,L)]; };
 window.poseRng=(nm,t0,mR,mL)=>{ const T=THREE,Q=RNP[nm],V=(...a)=>new T.Vector3(...a),L=LEG.L.L,t=Q.idle?t0:t0*Q.N*(Q.ext||1)/Q.n; let k=c=>kcur(Q.K,t,c); const br=Q.idle?Math.sin(t0/16*2*Math.PI):0; if(Q.idle){ const f=k; k=c=>c===2||c===8?f(c)+.014*br:c===16?f(c)+.004*br:c===14?f(c)+.012*br:f(c); }
  poseStand(0); root.rotation.y=0; const P=B.Pelvis; P.parent.updateWorldMatrix(true,false); P.position.copy(P.parent.worldToLocal(V(LEG.px.x,(LEG.L.ay+LEG.R.ay)/2+L*k(16)-LEG.hy,LEG.px.z+k(15)*L)));
@@ -53,7 +53,7 @@ window.poseRng=(nm,t0,mR,mL)=>{ const T=THREE,Q=RNP[nm],V=(...a)=>new T.Vector3(
 GP.rrun={duty:.36,S:1.08,h:.94,bob:-.065,ph:.18,lift:.46,roll:1.05,toe:-.05,lean:.46,wx:.42,ball:.20,sway:.016,twist:.22,sh:-.10,kick:.54,lag:1.24};
 window.gaitRng=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='walk'?'walk':'rrun',t);
  if(kind==='runb') e=armsGun(mR,mL,[-.28,-.18+.04*q,1.06-.05*c,.05,.02+.03*q,1],[.28,-.18+.04*q,1.06+.05*c,-.05,.02+.03*q,1]);
- else if(kind==='run'){ const a=(sg,s)=>[sg*(.52-.10*s),-.52+.18*Math.max(0,s)+.03*q,.10+.52*s,sg*(-.10*s+.10),-.30+.34*s,1]; e=armsGun(mR,mL,a(-1,c),a(1,-c)); }
- else { const a=(sg,s)=>[sg*.58,-.86+.02*q,.12+.26*s,sg*.08,-.86,.5+.2*s]; e=armsGun(mR,mL,a(-1,c),a(1,-c)); }
+ else if(kind==='run'){ const a=(sg,s)=>[sg*(.50-.07*s),-.47+.12*s+.03*q,.48+.23*s,sg*(-.10*s+.02),-.24+.16*s,1]; e=armsGun(mR,mL,a(-1,c),a(1,-c),[.22,-.75,-.62]); }
+ else { const a=(sg,s)=>[sg*(.56-.04*s),-.76+.09*s+.02*q,.35+.21*s,sg*(-.05*s),-.62+.20*s,.78]; e=armsGun(mR,mL,a(-1,c),a(1,-c),[.22,-.75,-.62]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }
