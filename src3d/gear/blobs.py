@@ -78,7 +78,14 @@ orL 03cf32ed9a94769fea5e176cadef6881 495741
 orM 56b447aa2321fbcedb21dbc0f20900b6 464760
 orS dc8d1f92ca61ca557f35269e2dbc3bc0 525911
 wsk c7a86a58c7840d5004e7b8cb0be3efec 638718
-th 5ebfff7169e0ebfec9d3d97d01a8bd89 363248"""
+wsa 8a7975d2edcdb262ce1166892f3e210d 302852
+shN cad8a86eaecaa06842b1ca59a7b61a70 134408
+shR 2119b8354f3f8ad53f875542e6ef2650 145856
+shE 00f9bd9f3141b008a0b517a10e645421 128432
+shL 2a2c578024edaf1791e2830d86cbc12b 172067
+shM 6199915f9013ae72ca440b98988ba423 162632
+shS fa2ed2afed0323238ddf2f9210488f18 181273
+th 524dc99a2df104ad48751d0554e35279 421298"""
 O='/home/claude/gear3d/out/'; m=[]
 for l in A.split('\n'):
     k,i,s=l.split(); f=O+('gear_th.webp' if k=='th' else f'g_{k}.wasm'); assert os.path.getsize(f)==int(s) and len(i)==32,(k,os.path.getsize(f),s); m.append(f"{k}: '{i}'")
