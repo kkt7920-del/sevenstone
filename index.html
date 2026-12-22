@@ -26014,7 +26014,7 @@ const SVV = {
   triple: { t: 2, n: '삼중주', tx: '쓰고 나서 두 번 더 저절로 되풀이됨 (각 위력 65%)' },
   vortex: { t: 2, n: '모래 폭풍', tx: '처음 맞은 자리에 3초 동안 모래 폭풍이 일어 4칸 안의 적을 빨아들이며 0.3초마다 공격력 35% 피해, 끝에 200% 폭발' },
   storm: { t: 2, n: '천벌', tx: '4초 동안 주변 적에게 낙뢰가 8번 떨어져 각 공격력 120% 피해와 0.3초 기절' },
-  quake: { t: 2, n: '대지 분쇄', tx: '쓴 방향으로 땅이 7칸 갈라지며 차례로 솟구쳐 각 공격력 320% 피해와 0.6초 기절' },
+  quake: { t: 2, n: '대지 분쇄', tx: '쓴 방향으로 땅이 7칸 갈라지며 차례로 솟구쳐 각 공격력 200% 피해와 0.6초 기절' },
   fury: { t: 2, n: '무한', tx: '피해 +40%, 정신력을 쓰지 않으며 적을 쓰러뜨릴 때마다 재사용 대기 1.5초 감소' },
 };
 const SV_NO = /소환|호출|출격|덫|골렘|늑대 무리|새 떼|정령의 나무|부활|설치|배치|무전|테이밍|동면|수리|정비|치유|회복|가호|성역|섬김|합체|덤블링|사냥꾼의 표식|스모크 쉐이드|^축복|디바인 인챈트|과충전|전장 질주|공격 명령|격려하기|매운 먹이|유인 먹이|유대의 맹세/;
@@ -26061,16 +26061,22 @@ function svWrap(sk, key) { if (!sk || sk.__sv || !sk.fn) return; try { skAct(sk)
     try { svCast(sk, V, a || { dx: P.fdx, dy: P.fdy, x: P.x + P.fdx * 3, y: P.y + P.fdy * 3 }, lv, m0); } catch (e) { console.warn('svCast', e); } return r; }; }
 function svCast(sk, V, a, lv, m0) { if (time - V.icd < .9) return; const n = c => V.vs.includes(c); V.icd = time;
   if (n('split')) for (const g of [1, -1]) later(.04, () => skReRun(sk, V.f, V.i, a, .5, g * .42));
-  if (n('echo')) later(.35, () => skReRun(sk, V.f, V.i, a, .6, 0));
-  if (n('triple')) for (const k of [1, 2]) later(.32 * k, () => skReRun(sk, V.f, V.i, a, .65, 0));
+  if (n('echo') || n('triple')) later(.02, () => { V.act = (P.skT ?? 99) < 5 && P.skA && A8_MAN[`char_${P.cls}_${P.form}_${P.skA}_SE`] ? P.skA : 'atk'; });
+  if (n('echo')) { later(.35, () => skReRun(sk, V.f, V.i, a, .6, 0)); svShade(V, a, .3, 1); }
+  if (n('triple')) for (const k of [1, 2]) { later(.32 * k, () => skReRun(sk, V.f, V.i, a, .65, 0)); svShade(V, a, .32 * k - .05, k % 2 ? 1 : -1); }
   if (n('storm')) for (let k = 0; k < 8; k++) later(.25 + k * .48, () => svBolt(m0));
   if (n('quake')) { const dx = a.dx || P.fdx, dy = a.dy || P.fdy, x = P.x, y = P.y; for (let k = 0; k < 5; k++) later(.12 + k * .085, () => svRift(x + dx * (1.3 + k * 1.4), y + dy * (1.3 + k * 1.4), m0)); } }
+// 메아리 · 삼중주: 되풀이될 때 내 잔상이 옆에서 같은 동작을 한 번 더 한다
+function svShade(V, a, t, g) { later(t, () => { if (!P || !P.alive || P.form !== V.f) return; const dx = P.fdx, dy = P.fdy, k = `char_${P.cls}_${P.form}_${V.act || 'atk'}_SE`, M = A8_MAN[k], D = M ? Math.min(.95, M.n * M.ms / 1000) : .5;
+  addGhost(P.x - dy * .42 * g - dx * .12, P.y + dx * .42 * g - dy * .12, dx - dy, (dx + dy) * .5, { dur: D + .12, actT: 0, col: '#ffe2b4', al: .72 }); const q = GHOSTS[GHOSTS.length - 1]; if (q) { q.svAct = V.act || 'atk'; q.svD = D; } }); }
+{ const G0 = drawGhost; drawGhost = function (c, g) { const M = g.svAct && A8_MAN[`char_${g.cls}_${g.form}_${g.svAct}_SE`]; if (!M) return G0.apply(this, arguments);
+    const k = g.t / g.dur, al = Math.min(1, g.t / .06) * (k > .6 ? (1 - k) / .4 : 1); c.save(); c.globalAlpha = Math.max(0, al) * g.al; let ok = false; try { ok = drawA8(c, `char_${g.cls}_${g.form}`, g.svAct, Math.min(M.n - 1, g.actT / g.svD * M.n), isoX(g.x, g.y), isoY(g.x, g.y), g.sdx, g.sdy, { tints: [[g.col, .42]] }); } catch (_) { } c.restore(); if (!ok) return G0.apply(this, arguments); }; }
 function svHurt(x, y, r, mult, m0, o) { const s0 = SKM; SKM = m0; SV_BUSY++; try { for (const m of monsters) if (m.alive && !m.tamed && !m.ally && m !== (o && o.skip) && dxy(x, y, m.x, m.y) < r + m.def.r * .5) { dmgMonster(m, P.power * mult, { __sv: 1, __spl: 1, nofx: 1, color: (o && o.col) || '#ffd9a0' }); if (o && o.stun && m.alive && !(m.def.boss || m.def.sb)) m.stun = Math.max(m.stun || 0, o.stun); } } finally { SKM = s0; SV_BUSY--; } }
 const svFx = (k, x, y, o) => { try { const A = ANIM[k]; if (!A) return null; const n = effects.length; effects.push(Object.assign({ type: 'anim', key: k, x, y, z: 0, t: 0, dur: A.n * A.ms / 1000, size: 120, flip: rnd() < .5, rot: 0, alpha: 1 }, o)); return effects[n]; } catch (_) { return null; } };
 function svBolt(m0) { if (!P || !P.alive) return; const L = monsters.filter(m => m.alive && !m.tamed && !m.ally && dxy(P.x, P.y, m.x, m.y) < 7.5); if (!L.length) return; const m = L[Math.floor(rnd() * L.length)], x = m.x, y = m.y, A = ANIM.ln_bolt;
   if (A) svFx('ln_bolt', x, y, { size: 250, z: (A.py - .5) * 250 * A.fh / A.fw }); prcPuff(x, y, .7, time + .05, .85); prcSparks(x, y, 6, 0, 0, 6, time + .03); shake(2.5); sfx('boom'); svHurt(x, y, 1.1, 1.2, m0, { stun: .3, col: '#dfe8ff' }); }
 function svRift(x, y, m0) { if (typeof canStand === 'function' && !canStand(x, y, true)) return; const e = svFx('dr_rock', x, y, { type: 'anim_g', size: 165, alpha: .95 }); if (e) { const A = ANIM.dr_rock; e.z = (A.py - .5) * e.size * A.fh / A.fw; }
-  prcPuff(x, y, .85, time + .02, .9); prcSparks(x, y, 4, P.fdx * .4, P.fdy * .4, 3, time); shake(3); sfx('boom'); svHurt(x, y, 1.35, 3.2, m0, { stun: .6 }); }
+  prcPuff(x, y, .85, time + .02, .9); prcSparks(x, y, 4, P.fdx * .4, P.fdy * .4, 3, time); shake(3); sfx('boom'); svHurt(x, y, 1.35, 2, m0, { stun: .6 }); }
 function svVortex(x, y, m0) { const E = { x, y, t0: time, n: 0 }, spin = k => { const an = time * 7 + k * 2.1, r = 2.6 * (1 - ((time * 1.3 + k * .33) % 1)) + .3; prcPuff(x + Math.cos(an) * r, y + Math.sin(an) * r, .42 + r * .12, time, .7); };
   for (let q = 0; q < 30; q++) later(q * .1, () => { spin(q); if (!(OPT && OPT.fxLow)) spin(q + 1.5); for (const m of monsters) { if (!m.alive || m.def.boss || m.def.sb || m.tamed || m.ally) continue; const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d > .5 && d < 4) { const s = Math.min(d - .3, .16), nx = m.x + (dx / d) * s - (dy / d) * s * .45, ny = m.y + (dy / d) * s + (dx / d) * s * .45; if (canStand(nx, ny, true)) { m.x = nx; m.y = ny; } } } });
   for (let q = 1; q <= 10; q++) later(q * .3 - .02, () => svHurt(x, y, 4, .35, m0, { col: '#e8d2a8' }));
@@ -26084,6 +26090,8 @@ function svArc(a, b, m0) { PRC.q.push({ k: 'arc', x: a.x, y: a.y, z: Math.min(40
     const x = m.x, y = m.y, r = D0.apply(this, a);
     try {
       if (!m.alive) { if (n('exec') && P.skillCd) P.skillCd[V.i] = (P.skillCd[V.i] || 0) * .5; if (n('fury') && P.skillCd) P.skillCd[V.i] = Math.max(0, (P.skillCd[V.i] || 0) - 1.5); }
+      // 메아리 · 삼중주: 되풀이되는 타격이 빗나가지 않게, 맞은 적은 마지막 타격까지 그 자리에 붙들렸다가 한꺼번에 튕겨 난다
+      if (m.alive && (n('echo') || n('triple')) && !m.def.boss && !m.def.sb && !m.def.brk) { const u = V.t + (n('triple') ? 1.15 : .85); if (time < u) { if (!m.hhStart) { m.hhStart = time; m.hhHits = 1; m.hhOx = P.x; m.hhOy = P.y; } m.hhUntil = Math.max(m.hhUntil || 0, u); m.kx = m.ky = 0; m.fly = null; m.flyZ = 0; } }
       if (o && o.__spl || V.hit.has(m) || V.hit.size > 24) return r; V.hit.add(m); const no = V.hit.size;
       if (n('burst') && no <= 8) later(.05, () => { const A = ANIM.fb_boom; if (A) svFx('fb_boom', x, y, { size: 118, z: 24 }); prcPuff(x, y, .8, time, .9); prcSparks(x, y, 18, 0, 0, 6, time); shake(2); if (no <= 3) sfx('boom'); svHurt(x, y, 1.7, .7, m0, { col: '#ffc890' }); });
       if (n('chain') && no <= 6) { const L = monsters.filter(q => q.alive && q !== m && !q.tamed && !q.ally && dxy(x, y, q.x, q.y) < 4.5).sort((p, q) => dxy(x, y, p.x, p.y) - dxy(x, y, q.x, q.y)).slice(0, 2); L.forEach((q, i) => later(.05 + i * .06, () => { if (q.alive) svArc({ x, y, def: m.def }, q, m0); })); }
