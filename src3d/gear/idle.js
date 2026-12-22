@@ -70,3 +70,38 @@ window.fixCoat=(kf,kb)=>{ const T=THREE,g=MESH.geometry,P=g.attributes.position,
 // 다른 직업도 같은 달리기를 쓴다. 직업마다 무기 방향만 다르게
 window.RUNC={ mage:{}, inq:{dir:[-.78,.50,.38]}, tamer:{dir:[-.74,.50,.45]}, elem:{dir:[-.12,.52,.85]} };
 window.runCls=(c,t,m)=>{ const K=MR; window.MR=Object.assign({},K,RUNC[c]||{}); try{ runMage(t,m); } finally { window.MR=K; } };
+// ===== 전사 기본 공격 (2026-12-22): 어깨에 멘 대검을 들어 두 손으로 비스듬히 내려치고 다시 어깨에 멘다. t = 0..1
+// 표: 시각, 손 자리(어깨 가운데 기준, 팔 길이 단위: x 왼쪽+ · y 위+ · z 앞+), 칼 각도(0 위 · 90 앞 · 180 아래, 음수 = 뒤로 넘김), 몸 비틀기(+ = 오른어깨 뒤로), 숙임, 골반 앞/높이, 왼발·오른발 z
+window.ATK=[
+ // t    hx    hy    hz    ang  tw    lean  pz    ph    lz    rz   
+ [0,   -.62, -.10,  .62, -58,  .00,  .02,  .00, .985, .035,-.05],
+ [.08, -.62,  .34,  .44, -60,  .42, -.08, -.08, .945, .08, -.12],
+ [.17, -.44,  .70,  .34, -38,  .52, -.06,  .02, .940, .40, -.18],
+ [.24, -.08,  .22,  .94,  80, -.04,  .34,  .20, .880, .58, -.27],
+ [.31,  .30, -.48,  .78, 138, -.44,  .54,  .26, .830, .58, -.30],
+ [.42,  .46, -.66,  .56, 160, -.56,  .58,  .27, .820, .58, -.30],
+ [.57,  .40, -.62,  .60, 152, -.50,  .50,  .23, .840, .58, -.28],
+ [.71,  .00, -.14,  .80,  88, -.16,  .22,  .13, .915, .54, -.20],
+ [.85, -.46,  .16,  .62, -20,  .10,  .05,  .03, .968, .20, -.09],
+ [1,   -.62, -.10,  .62, -58,  .00,  .02,  .00, .985, .035,-.05]];
+window.kcur=(K,t,c)=>{ let i=0; while(i<K.length-2&&t>=K[i+1][0]) i++; const P=j=>K[Math.max(0,Math.min(K.length-1,j))], [a,b,d,e]=[P(i-1),P(i),P(i+1),P(i+2)], h=d[0]-b[0], u=(t-b[0])/h, m=(p,q)=>q[0]===p[0]?0:(q[c]-p[c])/(q[0]-p[0])*h; let m1=i===0?0:m(a,d), m2=i>=K.length-2?0:m(b,e); if((b[c]-a[c])*(d[c]-b[c])<=0) m1=0; if((d[c]-b[c])*(e[c]-d[c])<=0) m2=0; const u2=u*u,u3=u2*u; return (2*u3-3*u2+1)*b[c]+(u3-2*u2+u)*m1+(-2*u3+3*u2)*d[c]+(u3-u2)*m2; };
+// 팔 하나를 목표점까지 뻗는다. 돌려주는 값 = 못 미친 거리
+window.armTo=(s,H,pole)=>{ const T=THREE,g=n=>B[n].getWorldPosition(new T.Vector3()); root.updateMatrixWorld(true); const S=g(s+'_Shoulder'),E=g(s+'_Elbow'),W=g(s+'_Wrist'),a=S.distanceTo(E),b=E.distanceTo(W),d=H.clone().sub(S),L=d.length(),D=Math.min(L,(a+b)*.99),u=d.normalize(),pl=new T.Vector3(...pole); pl.addScaledVector(u,-pl.dot(u)).normalize(); const c=(a*a+D*D-b*b)/(2*a*D),h=Math.sqrt(Math.max(0,1-c*c)); aim(s+'_Shoulder',s+'_Elbow',u.clone().multiplyScalar(c).addScaledVector(pl,h).toArray()); root.updateMatrixWorld(true); const E2=g(s+'_Elbow'); aim(s+'_Elbow',s+'_Wrist',S.clone().addScaledVector(u,D).sub(E2).toArray()); root.updateMatrixWorld(true); return L-D; };
+window.poseAtk=(t,m,mL)=>{ const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),g=n=>B[n].getWorldPosition(V(0,0,0)),k=c=>kcur(ATK,t,c),D=Math.PI/180,L=LEG.L.L; poseStand(0); root.rotation.y=0;
+ const sm=(a,b)=>{ const u=Math.max(0,Math.min(1,(t-a)/(b-a))); return u*u*(3-2*u); }, w=Math.min(sm(0,.14),1-sm(.84,1));   // w = 두 손 자세 비율 (0 = 어깨에 멘 자세)
+ const P=B.Pelvis; P.parent.updateWorldMatrix(true,false); P.position.copy(P.parent.worldToLocal(V(LEG.px.x,(LEG.L.ay+LEG.R.ay)/2+L*k(8)-LEG.hy,LEG.px.z+k(7)*L)));
+ const tw=k(5); yaw('Pelvis',-tw*.35); yaw('Spine1',-tw*.35); yaw('Spine2',-tw*.5); pitch('Spine1',k(6)); pitch('Neck',-k(6)*.35); yaw('Head',tw*.75);
+ const lift=(a,b,h)=>t>a&&t<b?h*Math.sin(Math.PI*(t-a)/(b-a)):0, rf=.62*(sm(.16,.34)-sm(.66,.88)); legTo('L',LEG.px.x+LEG.L.hx*.95,LEG.L.ay+L*(lift(.07,.24,.10)+lift(.74,.94,.07)),LEG.px.z+k(9)*L,t<.24?-.18*lift(.07,.24,1):0); legTo('R',LEG.px.x+LEG.R.hx*1.0,LEG.R.ay+.20*L*Math.sin(rf)*.9,LEG.px.z+k(10)*L,rf);
+ shoulderCarry(m,0,0); const qs=['R_Shoulder','R_Elbow','R_Wrist'].map(n=>B[n].quaternion.clone()), qL=['L_Shoulder','L_Elbow','L_Wrist'].map(n=>B[n].quaternion.clone()); root.updateMatrixWorld(true); const G=V(m[3],m[7],m[11]), G0=G.clone().applyMatrix4(B.R_Wrist.matrixWorld), Yq=V(m[1],m[5],m[9]).transformDirection(B.R_Wrist.matrixWorld), Xq=V(m[0],m[4],m[8]).transformDirection(B.R_Wrist.matrixWorld);
+ const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5), A=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist')), H=S.clone().add(V(k(1),k(2),k(3)).multiplyScalar(A)), an=k(4)*D, e1=V(-.52,.85,.05).normalize(), e2=V(0,0,1), y=e1.clone().multiplyScalar(Math.cos(an)).addScaledVector(e2,Math.sin(an)).normalize(), x=e1.clone().multiplyScalar(-Math.sin(an)).addScaledVector(e2,Math.cos(an)); if(x.dot(Xq)<0&&t<.15||x.dot(Xq)<0&&t>.85) x.negate();
+ const Hh=G0.clone().lerp(H,w), yy=Yq.clone().lerp(y,w).normalize(), xx=Xq.clone().lerp(x,w).normalize(); window.__tan=xx.clone();
+ let miss=0; for(let i=0;i<4;i++){ holdDir(m,yy.toArray(),xx.toArray()); root.updateMatrixWorld(true); const off=G.clone().applyMatrix4(B.R_Wrist.matrixWorld).sub(g('R_Wrist')); miss=armTo('R',Hh.clone().sub(off),[-.8,-.6,-.15]); } holdDir(m,yy.toArray(),xx.toArray()); root.updateMatrixWorld(true);
+ // 왼손: 자루 끝 쪽을 함께 쥔다
+ const GR=G.clone().applyMatrix4(B.R_Wrist.matrixWorld), LT=GR.clone().addScaledVector(yy,-.078), wl=Math.min(sm(.05,.17),1-sm(.70,.86)); let ml=0; if(wl>0&&mL){ const GL=V(mL[3],mL[7],mL[11]); for(let i=0;i<4;i++){ holdDirL(mL,yy.toArray(),xx.toArray()); root.updateMatrixWorld(true); const off=GL.clone().applyMatrix4(B.L_Wrist.matrixWorld).sub(g('L_Wrist')); ml=armTo('L',LT.clone().sub(off),[.8,-.7,-.1]); } holdDirL(mL,yy.toArray(),xx.toArray()); ['L_Shoulder','L_Elbow','L_Wrist'].forEach((n,i)=>{ const q=B[n].quaternion.clone(); B[n].quaternion.copy(qL[i]).slerp(q,wl); }); root.updateMatrixWorld(true); }
+ return {miss:+miss.toFixed(3),left:+ml.toFixed(3),wl:+wl.toFixed(2)}; };
+window.holdDirL=(m,y,x)=>{ const T=THREE,W=B.L_Wrist; root.updateMatrixWorld(true); const pq=W.parent.getWorldQuaternion(new T.Quaternion()), Y=new T.Vector3(...y).normalize(), X=new T.Vector3(...x); const c0=new T.Vector3(m[0],m[4],m[8]),c1=new T.Vector3(m[1],m[5],m[9]),c2=new T.Vector3(m[2],m[6],m[10]); 
+ // 손가락 방향(손목→주먹)이 팔 방향과 어긋나지 않게: 자루 축만 맞추고, 축 둘레 회전은 팔에 맞춘다
+ const E=B.L_Elbow.getWorldPosition(new T.Vector3()),Wp=W.getWorldPosition(new T.Vector3()),f=Wp.sub(E).normalize(),XX=f.sub(Y.clone().multiplyScalar(f.dot(Y))).normalize(); const L=new T.Matrix4().makeBasis(c0,c1,c2),D=new T.Matrix4().makeBasis(XX,Y,XX.clone().cross(Y)); W.quaternion.copy(pq.invert().multiply(new T.Quaternion().setFromRotationMatrix(D.multiply(L.invert())))); };
+// 전사 공격 시간표 (전체 0.88초): 0.38초에 칼이 닿는다. s = 실제 시각 비율 → t = 자세표 시각
+window.ATKW=[[0,0],[.15,.075],[.335,.168],[.432,.245],[.495,.32],[.62,.47],[.71,.61],[.86,.82],[1,1]];
+window.atkAt=(s,m,mL)=>poseAtk(kcur(ATKW,s,1),m,mL);

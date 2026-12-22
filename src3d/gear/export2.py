@@ -41,6 +41,12 @@ async def main():
                 it[cl+'.skin']=np.array(S,'<f4').tobytes()
                 for n,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'{cl}.{n}']=np.array(x,'<f4').tobytes()
                 m['clip'][cl]={'n':16,'bones':len(S)//192}
+            if c=='war':   # 기본 공격: 44장, 한 장 0.02초 (게임은 빠른 부분만 촘촘히 골라 쓴다)
+                S=[];H=[];R=[];L=[]
+                for k in range(44): await g.evaluate(f"atkAt({k/44},{json.dumps(m['grip']['R'])},{json.dumps(m['grip']['L'])})"); j=json.loads(await g.evaluate('expFrame()')); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']
+                it['atk.skin']=np.array(S,'<f4').tobytes()
+                for n,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'atk.{n}']=np.array(x,'<f4').tobytes()
+                m['clip']['atk']={'n':44,'bones':len(S)//528}
             save(c,it,m); man['cls'][c]=1; await g.close()
         g=await page(); await g.evaluate("init('/inq/rebuild/inq_body2.glb')")
         for n,(f,s,y) in HEL.items():
