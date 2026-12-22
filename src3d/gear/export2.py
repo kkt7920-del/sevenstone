@@ -27,7 +27,7 @@ async def main():
             g=await b.new_page(); g.on('pageerror',lambda e:print('E',str(e)[:200])); await g.goto('http://127.0.0.1:8931/r3d/gear.html?s=128'); await g.wait_for_function('window.EXP===2&&!!window.WK&&!!window.snap'); return g
         for c,f in CLS.items():
             if only and c not in only and 'BODY' not in only: continue
-            g=await page(); await g.evaluate(f"init('/{f}.glb')"); await g.evaluate("frame()"); await g.evaluate("window.SFL=[\"Permissive\",\"Prune\"];splitHead(['Head','bone_5'].filter(n=>B[n]),.6)")
+            g=await page(); await g.evaluate(f"init('/{f}.glb')"); await g.evaluate("frame()"); await g.evaluate('fixCoat(1,.45)') if c=='mage' else 0; await g.evaluate("window.SFL=[\"Permissive\",\"Prune\"];splitHead(['Head','bone_5'].filter(n=>B[n]),.6)")
             it={}; m=put(it,json.loads(await g.evaluate("expBody(11000)"))); m['grip']={s:[round(x,5) for x in json.loads(await g.evaluate(f"gripFrame('{s}')"))['m']] for s in 'RL'}
             await g.evaluate("mkIdle(); window.IDR=[]; window.IDK=Object.fromEntries(Object.keys(B).map(k=>[k,1])); ['Shoulder','Elbow','Wrist','Collar'].forEach(k=>{IDK['L_'+k]=.7;IDK['R_'+k]=.7}); IDK.Head=.75; ['Hip','Knee','Ankle','Foot'].forEach(k=>{IDK['L_'+k]=1;IDK['R_'+k]=1}); legRest();")
             # 무기 방향이 (바깥 .5, 위 .7, 앞 .4)에 가장 가깝도록 손목 돌림을 찾는다
@@ -36,6 +36,7 @@ async def main():
             for cl in ('walk','run','idle'):
                 S=[];H=[];R=[];L=[]
                 for k in range(16):
+                    if c=='mage' and cl=='run': await g.evaluate(f"runMage({k/16},{json.dumps(m['grip']['R'])})"); j=json.loads(await g.evaluate('expFrame()')); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']; continue
                     await g.evaluate(f"poseGait('{cl}',{k/16});freeArm('{cl}',{k/16});{'' if c in CARRY else 'abd(-.18)'}" if cl!='idle' else f"poseStand({k/16});{'' if c in CARRY else 'abd(-.08)'}"); await g.evaluate(f"shoulderCarry({json.dumps(m['grip']['R'])},{k/16},{1 if cl!='idle' else 0})" if c in CARRY else f"twist({a*.56},{a*.44})"); j=json.loads(await g.evaluate("expFrame()")); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']
                 it[cl+'.skin']=np.array(S,'<f4').tobytes()
                 for n,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'{cl}.{n}']=np.array(x,'<f4').tobytes()
