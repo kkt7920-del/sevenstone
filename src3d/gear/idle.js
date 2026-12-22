@@ -105,3 +105,10 @@ window.holdDirL=(m,y,x)=>{ const T=THREE,W=B.L_Wrist; root.updateMatrixWorld(tru
 // 전사 공격 시간표 (전체 0.88초): 0.38초에 칼이 닿는다. s = 실제 시각 비율 → t = 자세표 시각
 window.ATKW=[[0,0],[.15,.075],[.335,.168],[.432,.245],[.495,.32],[.62,.47],[.71,.61],[.86,.82],[1,1]];
 window.atkAt=(s,m,mL)=>poseAtk(kcur(ATKW,s,1),m,mL);
+// ===== 전사 달리기 (2026-12-22): 새 달리기 다리 + 대검은 어깨에 멘 채, 왼팔만 힘차게 흔든다
+GP.wrun={duty:.34,S:1.16,h:.925,bob:-.075,ph:.17,lift:.46,roll:1.05,toe:-.05,lean:.46,wx:.55,ball:.20,sway:.02,twist:.17,sh:-.12,kick:.52,lag:1.22};
+window.WR={aL:40,oL:-12,bL:74};
+window.runWar=(t,m)=>{ const D=Math.PI/180,c=Math.cos(2*Math.PI*t),R=WR; poseGait('wrun',t); const a=(-R.aL*c+R.oL)*D,b=(R.bL-10*c)*D; aim('L_Shoulder','L_Elbow',[.46,-Math.cos(a),Math.sin(a)]); aim('L_Elbow','L_Wrist',[.04,-Math.cos(a+b),Math.sin(a+b)]);
+ // 칼은 어깨에 얹힌 채, 디딜 때마다 손이 눌렸다 올라오고(칼끝이 출렁) 몸통을 따라 좌우로 조금 흔들린다
+ const K=SC, q=Math.cos(4*Math.PI*(t-.27)); window.SC=Object.assign({},K,{hy:K.hy+.13*q, hx:K.hx+.10*c, py:K.py+.01, pole:[-.75,-.75-.1*q,-.1]}); try{ shoulderCarry(m,0,0); } finally { window.SC=K; } };
+window.runStride=k=>GP[k].S*LEG.L.L/GP[k].duty;   // 발을 한 바퀴 구를 때 나아가는 거리 (몸 크기 단위)
