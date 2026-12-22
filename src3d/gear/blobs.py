@@ -147,7 +147,21 @@ odE cddbcd005b0fa1054f3ea90124bb2d30 374781
 odL dc5178113a61344a91430de8ef535c3f 381203
 odM 51971d383938e5f95bd6bfc95a24884f 369015
 odS ea0d494835ea03ab71d1fb793cf640f9 390825
-th 0617e7e896fcab68c4d4a1e1906b89fb 804484"""
+iqb f991dede66f8c2fd16c340ae8313eebd 1568812
+wsi 0f220dbd5eacd26ca489dfd4248e89b9 707236
+qnN 09d6a784b0e16af3879f81ff9dfcb181 473632
+qnR b6d86f654a6a1312deacc4927f87c7b3 608992
+qnE ece436af4abaa7b61771365adc8ce779 638134
+qnL 665ced1e281c33fcc4815a9d51f6e5df 627108
+qnM 4155b7fad9859a8f71b9d22fe46bfe44 468608
+qnS db6824d8941646667f47a4a6fc53ff90 723178
+oqN 9fc9fafdaa8eb64f967a4a8daaf09126 340303
+oqR 787d0bde7a057e937c6e0f4207724477 355121
+oqE d98fb7f05a99b975a5dbad166b800d71 351797
+oqL 3614ad91c252b22660f73398b5eb8043 351611
+oqM 44e3c3aec7aef111ee5fa77a93f3ca69 350491
+oqS 70738bdc869ca2801ab26af128d7f488 363841
+th c47a5da1e45b68cd2f785358ce330d8a 889636"""
 O='/home/claude/gear3d/out/'; m=[]
 for l in A.split('\n'):
     k,i,s=l.split(); f=O+('gear_th.webp' if k=='th' else f'g_{k}.wasm'); assert (os.environ.get('LAX') or os.path.getsize(f)==int(s)) and len(i)==32,(k,os.path.getsize(f),s); m.append(f"{k}: '{i}'")
