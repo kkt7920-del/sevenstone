@@ -36,7 +36,7 @@ async def main():
             for cl in ('walk','run','idle'):
                 S=[];H=[];R=[];L=[]
                 for k in range(16):
-                    if c=='mage' and cl=='run': await g.evaluate(f"runMage({k/16},{json.dumps(m['grip']['R'])})"); j=json.loads(await g.evaluate('expFrame()')); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']; continue
+                    if c not in CARRY and cl=='run': await g.evaluate(f"runCls('{c}',{k/16},{json.dumps(m['grip']['R'])})"); j=json.loads(await g.evaluate('expFrame()')); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']; continue
                     await g.evaluate(f"poseGait('{cl}',{k/16});freeArm('{cl}',{k/16});{'' if c in CARRY else 'abd(-.18)'}" if cl!='idle' else f"poseStand({k/16});{'' if c in CARRY else 'abd(-.08)'}"); await g.evaluate(f"shoulderCarry({json.dumps(m['grip']['R'])},{k/16},{1 if cl!='idle' else 0})" if c in CARRY else f"twist({a*.56},{a*.44})"); j=json.loads(await g.evaluate("expFrame()")); S+=j['s'];H+=j['Head'];R+=j['R_Wrist'];L+=j['L_Wrist']
                 it[cl+'.skin']=np.array(S,'<f4').tobytes()
                 for n,x in (('Head',H),('R_Wrist',R),('L_Wrist',L)): it[f'{cl}.{n}']=np.array(x,'<f4').tobytes()
