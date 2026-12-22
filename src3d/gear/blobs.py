@@ -77,6 +77,7 @@ mcS 948efeb04ca0d0cb86df521e01eb5041 275361
 orL 03cf32ed9a94769fea5e176cadef6881 495741
 orM 56b447aa2321fbcedb21dbc0f20900b6 464760
 orS dc8d1f92ca61ca557f35269e2dbc3bc0 525911
+wsk c7a86a58c7840d5004e7b8cb0be3efec 638718
 th 5ebfff7169e0ebfec9d3d97d01a8bd89 363248"""
 O='/home/claude/gear3d/out/'; m=[]
 for l in A.split('\n'):
