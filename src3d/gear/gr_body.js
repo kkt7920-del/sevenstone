@@ -81,6 +81,16 @@ function grPanel() { GRX.pan = 1; const st = { h: GRX.ph ?? (grWorn() || 'steel'
     one(ds[Math.floor(t / 1100) % 8], 360, 296, 4); ds.forEach((d, i) => one(d, 52 + i * 88, 500, 1.55)); }; draw(); go(); }
 { const os1 = openSettings; openSettings = function () { const r = os1.apply(this, arguments);
     try { const box = document.querySelector('#dialog .set2'); if (box && !document.getElementById('stGear')) { const c = document.createElement('div'); c.className = 'card';
-        c.innerHTML = '<div class="r"><div><b>장비 외형 시험</b><small>투구와 무기를 갈아 끼운 모습을 미리 봅니다</small></div><button class="btn" id="stGear">열기</button></div>'; box.appendChild(c); document.getElementById('stGear').onclick = grPanel; } } catch (e) { console.warn('gear set', e); }
+        c.innerHTML = '<div class="r"><div><b>장비 외형 시험</b><small>투구와 무기를 갈아 끼운 모습을 미리 봅니다</small></div><button class="btn" id="stGear">열기</button></div>'; box.prepend(c); document.getElementById('stGear').onclick = grPanel; } } catch (e) { console.warn('gear set', e); }
     return r; }; }
 { const s = document.createElement('style'); s.textContent = '.grx{display:flex;flex-direction:column;gap:8px;align-items:stretch}.grx canvas{width:100%;max-width:520px;align-self:center;border-radius:8px;background:radial-gradient(circle at 50% 42%,#6f5b43,#2a2118 78%)}.grx p{margin:0;text-align:center;font-weight:700}.grr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grr b{min-width:34px}.grr .btn{min-height:40px;padding:6px 10px}.grr .btn.on{outline:2px solid #ffc46a;outline-offset:-2px}.grx small{opacity:.8}'; document.head.appendChild(s); }
+
+/* 메인 화면에서 여는 설정: 창이 메인 화면 위로 오게 하고, 게임 안에서만 쓰는 '메뉴로' 단추는 감춘다 */
+{ const s = document.createElement('style'); s.textContent = 'body.flset #dialog{z-index:70}body.flset #dialog .set2 .card:has(#stNick){display:none}@media (max-height:560px){.grx canvas{width:auto;height:44vh;max-width:100%}}'; document.head.appendChild(s);
+  const on = () => { const m = document.getElementById('flMain'); return !started && m && !m.hidden; };
+  const sd = showDialog; showDialog = function (t, u, b, a) { const f = on(); document.body.classList.toggle('flset', !!f); return sd.call(this, t, u, b, f && Array.isArray(a) ? a.filter(x => x.label !== '메뉴로') : a); }; }
+/* 휴대폰 로딩 멈춤 (2026-12-22): 휴대폰은 서기·걷기·기본 공격 그림만 먼저 받고 나머지는 쓸 때 받는데, 로딩 막대는 전체 그림 수를 세고 있어서
+   23~59%에서 멈춘 채 30초 제한까지 기다렸다. 실제로 받기로 한 그림만 세고, 4초 동안 더 들어오는 것이 없으면 기다리지 않고 들어간다 */
+{ const p0 = a8Progress, W = { pre: '', d: -1, t: 0 }; a8Progress = function (pre) { if (!A8_MOB() || !/^char_[a-z]+_$/.test(pre)) return p0.apply(this, arguments);
+    const ks = Object.keys(A8_MAN).filter(k => k.startsWith(pre) && /_(idle|walk|move|atk|atk2)_[A-Z]+$/.test(k)), d = ks.filter(k => A8_ST[k] >= 2).length, now = performance.now();
+    if (W.pre !== pre || W.d !== d || now - W.last > 1500) { W.pre = pre; W.d = d; W.t = now; } W.last = now; return now - W.t > 4000 ? [ks.length, ks.length] : [d, ks.length]; }; }
