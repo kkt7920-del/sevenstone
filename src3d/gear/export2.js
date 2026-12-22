@@ -36,3 +36,6 @@ window.toBind=A=>{ const g=MESH.geometry,P=g.attributes.position,N=g.attributes.
  g.setAttribute('position',new T.BufferAttribute(np,3)); g.setAttribute('normal',new T.BufferAttribute(nn,3)); return map; };
 window.expWear=async(target,A)=>{ const g=MESH.geometry; let map=null; if(A) map=toBind(A); const I=new T.Matrix4(),isN=new Set(),head=[]; for(let i=0;i<IXN.length;i+=3) isN.add(IXN[i]+','+IXN[i+1]+','+IXN[i+2]); for(let i=0;i<IX0.length;i+=3) if(!isN.has(IX0[i]+','+IX0[i+1]+','+IX0[i+2])) head.push(IX0[i],IX0[i+1],IX0[i+2]);
  const a=await simp(g,IXN,target,I),Z=zones(a.idx,g); if(!A) Z.push((await simp(g,head,Math.round(target*.24),I)).idx); const o=pack(a,Z,g); if(map){ const J=Uint8Array.from(atob(o.J),c=>c.charCodeAt(0)); for(let i=0;i<J.length;i++) J[i]=map[J[i]]; o.J=b64(J); } o.zn=1; o.tex=tex(MESH.material,2048,.84); return JSON.stringify(o); };
+
+// 다른 몸 전체(머리까지)를 기준 몸의 뼈대로 옮겨 네 부분으로 낸다
+window.expWear2=async(target,A,head)=>{ const g=MESH.geometry,map=toBind(A),I=new T.Matrix4(); const a=await simp(g,IXN,target,I),Z=zones(a.idx,g); Z.push((await simp(g,head,Math.round(target*.34),I)).idx); const o=pack(a,Z,g),J=Uint8Array.from(atob(o.J),c=>c.charCodeAt(0)); for(let i=0;i<J.length;i++) J[i]=map[J[i]]; o.J=b64(J); o.zn=1; o.tex=tex(MESH.material,2048,.84); return JSON.stringify(o); };

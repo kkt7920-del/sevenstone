@@ -17,6 +17,8 @@ async def main():
         for i in range(8): c=108+z*8+i; S.alpha_composite(Image.open(O+f'th/z{z}_{i}.png').convert('RGBA'),(c%9*96,c//9*96))
     for i,k in enumerate('NRELMS'):   # 방패 (66번 칸부터)
         im=Image.open(O+f'th/sh{k}_rel.png').convert('RGBA'); im=im.crop(im.getbbox()); z=90/max(im.size); im=im.resize((max(1,round(im.width*z)),round(im.height*z)),Image.LANCZOS); c=66+i; S.alpha_composite(im,(c%9*96+(96-im.width)//2,c//9*96+(96-im.height)//2))
+    for i,k in enumerate('NRELMS'):   # 활 (81번 칸부터)
+        im=Image.open(O+f'th/bw{k}_rel.png').convert('RGBA'); T_=Image.new('RGBA',(1500,1500)); T_.alpha_composite(im,(494,238)); im=T_.rotate(-38,Image.BICUBIC); im=im.crop(im.getbbox()); z=92/max(im.size); im=im.resize((round(im.width*z),round(im.height*z)),Image.LANCZOS); c=81+i; S.alpha_composite(im,(c%9*96+(96-im.width)//2,c//9*96+(96-im.height)//2))
     for i,k in enumerate(['great','gs2','gs3','gs4','gsR','gsE','gsL','gsM','gsS']):   # 한손검은 통째로 (72번 칸부터)
         if k[-1] in 'LMS': im=Image.open(O+f'th/{k}_rel.png').convert('RGBA'); T_=Image.new('RGBA',(1500,1500)); T_.alpha_composite(im,(494,238)); im=T_.rotate(-45,Image.BICUBIC)
         else: im=Image.open(O+f'th/{k}.png').convert('RGBA')
