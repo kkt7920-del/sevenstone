@@ -462,6 +462,43 @@ mkbL ce4115b2872a1f67b4210859b3fe59c0 123782
 mkbM 80cac38632a5c2ee75820ec8dfa363c3 68485
 mkbS edfd45af0eff8b904f169f5de8b4271c 106790
 mkc 0ed0365634999947a9b27ac6b77272b8 176062
+gd 8bb629504f243e679f5a967a5a1178ec 1083886
+gkKN d935ae70d82db88816b80e6bf22846e6 214315
+gkKR 3d62743b9d53733f2ec093697125e8aa 265999
+gkKE 65be0d922cdd837bf90d0b1f59de8bc8 281802
+gkKL a3f898461260f344beed1446bc724e7c 309008
+gkKM 2c18e6582fa342befda7afe023dc633c 327906
+gkKS 138fdc15f8d4abd3b84ccee760b261e3 329972
+gkBN 5925c48c69ff9d2753fe377b6c724451 629329
+gkBR 4b8e8929f5edd0bc159fb0c39b47f044 675686
+gkBE 58cca46e708af08a471ae857bbbe1025 713549
+gkBL d8f451326907d9aea977682b2eaf8b80 745962
+gkBM 549fe303dd8a989d53b83cf93c1c91be 771126
+gkBS db0ef465b439d70ff80226970b97173c 790016
+gkDN c3fb4516c1ac57b3d05e83edfa778555 455479
+gkDR c1ddd52eb84bf70d910ffd14ef9093af 463326
+gkDE bdcf01ccd4292633ba7254e442ef1488 480619
+gkDL af9ebaa932ca1c00d988696786fea53b 490510
+gkDM a22efe35d885e3a0e57f276488d92090 498142
+gkDS 46517ac292f591e2a81366ae3d54c0fa 494222
+gkRN 858ce492e26130f71b8b86a977d212b8 114097
+gkRR 79622a2a7eddb2457153f71b1be9b123 129596
+gkRE 8a5c259d3eb87b8b082ef0b48791bb7d 168768
+gkRL ba7f352a0a719571394ef35ee239ad68 183162
+gkRM 0b45da8db096b3905f535326305751f2 199935
+gkRS 7c349b002538f3e1348669ddd75ddd92 203191
+gkMN 2176821096db3a67126a547b388787bd 392601
+gkMR 76466aabea8880f9157b9fe0db911860 418383
+gkME 9d2aac51a9172cded5ac692f76c7f378 497908
+gkML b2d9552ae57fda6378769aab35c05fd0 507938
+gkMM 23d117952bb42b83da6929349719f67c 534222
+gkMS ac363bbc9b3d7d8c61e729d495d5e5d0 522219
+gkWN e01cabdb5b95186abb90a2149d9b2863 167940
+gkWR bbcf96aa2b76f381c3d36e1eee7e7d5e 193383
+gkWE 286f2281cc4b6bbdfd91c6ecf1794755 234472
+gkWL 2042f183522879ec2dd19b0c780b9782 285021
+gkWM 879dfc7073b5d836990c55ca39249c65 293396
+gkWS e39e45cb66957573af1ff4d6883adc44 321619
 mkwBN cbb42e3b33fd5c97f0955ac93ce7b67b 15733
 mkwBR 74945d15e06036b4961fc0e878676791 18461
 mkwBE 5679f262f4abcb8c10d161871a368d40 19158
@@ -501,5 +538,5 @@ mkwFS 910b9304bf3076e606e99edbefde5fc1 6846
 th 96448835e89323d7250ba415a5a4e470 1375464"""
 O='/home/claude/gear3d/out/'; m=[]
 for l in A.split('\n'):
-    k,i,s=l.split(); f=O+('gear_th.webp' if k=='th' else 'gear_th2.webp' if k=='th2' else f'g_{k}.wasm'); assert (os.environ.get('LAX') or os.path.getsize(f)==int(s)) and len(i)==32,(k,os.path.getsize(f),s); m.append(f"{k}: '{i}'")
+    k,i,s=l.split(); f=O+('gear_th.webp' if k=='th' else 'gear_th2.webp' if k=='th2' else 'gear_gd.webp' if k=='gd' else f'g_{k}.wasm'); assert (os.environ.get('LAX') or os.path.getsize(f)==int(s)) and len(i)==32,(k,os.path.getsize(f),s); m.append(f"{k}: '{i}'")
 p='/home/claude/gun/game/gr_body.js'; s=open(p,encoding='utf-8').read(); s,n=re.subn(r"const GR_BLOB = \{.*?\};","const GR_BLOB = { "+', '.join(m)+" };",s,count=1,flags=re.S); assert n==1; open(p,'w',encoding='utf-8').write(s); print(len(m))
