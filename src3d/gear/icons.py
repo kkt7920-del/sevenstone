@@ -11,7 +11,7 @@ async def main():
         await b.close()
     ids=re.search(r"const GR_TH = '([^']+)'",open('/home/claude/gun/game/gr_body.js',encoding='utf-8').read()).group(1).split(); n=-(-(len(ids)+1+len(K))//9); S=Image.new('RGBA',(864,96*n)); c0=54
     for i,k in enumerate(ids): S.alpha_composite(Image.open(O+f'th/{k}.png').convert('RGBA').resize((96,96),Image.LANCZOS),(i%9*96,i//9*96))
-    S2=Image.new('RGBA',(864,96*37)); S2.paste(S.crop((0,0,864,96*6)),(0,0)); S=S2
+    S2=Image.new('RGBA',(864,96*41)); S2.paste(S.crop((0,0,864,96*6)),(0,0)); S=S2
     for j,m in enumerate(I): i=c0+j if j<12 else 78+j; S.alpha_composite(m,(i%9*96,i//9*96))
     for z in range(3):   # 갈아입는 옷 그림 (108번 칸부터)
         for i in range(8): c=108+z*8+i; S.alpha_composite(Image.open(O+f'th/z{z}_{i}.png').convert('RGBA'),(c%9*96,c//9*96))
@@ -51,5 +51,10 @@ async def main():
     for z in range(3):   # 사제 옷 (301번 칸부터) · 투구 (322번 칸부터)
         for i in range(7): c=301+z*7+i; S.alpha_composite(Image.open(O+f'th/pn{z}_{i}.png').convert('RGBA'),(c%9*96,c//9*96))
     for i,k in enumerate('NRELMS'): c=322+i; S.alpha_composite(Image.open(O+f'th/cp{k}.png').convert('RGBA'),(c%9*96,c//9*96))
+    for n,(p_,a_) in enumerate((('dg',-38),('pd',38))):   # 도적 단검 (328번 칸부터) · 패리 대거 (334번 칸부터)
+        for i,k in enumerate('NRELMS'): im=Image.open(O+f'th/{p_}{k}_rel.png').convert('RGBA'); im=im.crop(im.getbbox()); T_=Image.new('RGBA',(1500,1500)); T_.alpha_composite(im,((1500-im.width)//2,(1500-im.height)//2)); im=T_.rotate(a_,Image.BICUBIC); im=im.crop(im.getbbox()); z=92/max(im.size); im=im.resize((round(im.width*z),round(im.height*z)),Image.LANCZOS); c=328+n*6+i; S.alpha_composite(im,(c%9*96+(96-im.width)//2,c//9*96+(96-im.height)//2))
+    for z in range(3):   # 도적 옷 (340번 칸부터) · 두건 (361번 칸부터)
+        for i in range(7): c=340+z*7+i; S.alpha_composite(Image.open(O+f'th/vn{z}_{i}.png').convert('RGBA'),(c%9*96,c//9*96))
+    for i,k in enumerate('NRELMSB'): c=361+i; S.alpha_composite(Image.open(O+f'th/cv{k}.png').convert('RGBA'),(c%9*96,c//9*96))
     S.save(O+'gear_th.webp',quality=92); print(len(ids),S.size)
 asyncio.run(main())
