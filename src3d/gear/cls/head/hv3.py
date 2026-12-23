@@ -9,8 +9,8 @@ def rg(o,i,n=None): a,c=o.r[i]; return o.F[a//3:(a+(c if n is None else n))//3]
 if __name__=='__main__':
     R=[]; S=430; w=float(os.environ.get('W','.13')); cy=float(os.environ.get('CY','.235'))
     for a in sys.argv[1:]:
-        k,bd,hats=(a.split(':')+[''])[:3]; b=B(bd); hd=B('hd'+k); hs=[x for x in hats.split(',') if x and x!='-']; base=[(b,np.concatenate([rg(b,i) for i in range(4)]))]
-        row=[comp(base+[(hd,hd.F)],0,cy,w,S,y) for y in (0,-.7,.7,1.57,3.14)]
+        k,bd,hats=(a.split(':')+[''])[:3]; b=B(bd); hd=B('hd'+k); hs=[x for x in hats.split(',') if x and x!='-']; base=[(b,np.concatenate([rg(b,i) for i in range(4)]))]; hf=rg(hd,0,hd.M['hatn']) if b.r[3][1] else hd.F
+        row=[comp(base+[(hd,hf)],0,cy,w,S,y) for y in (0,-.7,.7,1.57,3.14)]
         for x in hs[:2]: h=B(x); row.append(comp(base+[(hd,rg(hd,0,hd.M['hatn'])),(h,rg(h,3))],0,cy,w,S,.5))
         while len(row)<7: row.append(np.zeros((S,S,3),np.uint8))
         R.append(np.concatenate(row,1))
