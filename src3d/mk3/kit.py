@@ -6,6 +6,7 @@ def rot(ax=0,ay=0,az=0):
     X=np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]]);Y=np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]]);Z=np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]]); return Z@Y@X
 class Mesh:
     def __init__(s): s.P=[];s.N=[];s.M=[];s.E=[];s.G=[];s.n=0; s.st=[(np.eye(3),np.zeros(3))]; s.g=0
+    def mark(s,n,p): R,t=s.st[-1]; s.mk=getattr(s,'mk',{}); s.mk[n]=[round(float(v),4) for v in R@np.array(p,float)+t]
     # 자리 옮기기
     def at(s,p=(0,0,0),r=(0,0,0),k=1.): return _Ctx(s,np.array(p,float),rot(*r)*(np.array(k,float) if np.ndim(k)==0 else np.array(k,float)))
     def tri(s,V,mat,N=None,edge=0.):   # V: (k,3,3)

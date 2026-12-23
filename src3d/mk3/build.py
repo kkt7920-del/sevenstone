@@ -1,5 +1,5 @@
 import sys,json,numpy as np
-from robot2 import *; from export import *
+from robot3 import *; from export import *
 def packb(m):   # 뼈마다 따로 그늘을 잰다 (서로 움직이므로)
     return pack(m,gy=-99.,sub=.10)
 PT=dict(head='h',torso='t',arm='a',leg='l',back='b'); only=sys.argv[1] if len(sys.argv)>1 else None; tot=0
@@ -27,6 +27,10 @@ for k in PT:
             if k=='arm': man['wh']=v.wh
         it['r'],it['ri'],man['r']=packb(ROB[k](t)); man['b']=bones(k,t)
         sz=save('mk'+PT[k]+t,it,man); tot+=sz; print(k,t,sz//1024,'K',{q:man[q]['n'] for q in man if q!='b' and isinstance(man[q],dict)},flush=True)
+for k in 'BCGLHF':   # 무장
+    for t in 'NRELMS':
+        if only and only not in ('all','weap','w'+k,t): continue
+        it={}; man={}; w=r_weap(k,t); it['r'],it['ri'],man['r']=packb(w); man['mk']=getattr(w,'mk',{}); sz=save('mkw'+k+t,it,man); tot+=sz; print('weap',k,t,sz//1024,'K',man['r']['n'],flush=True)
 if not only or only in('clip','all'):
     c=bake(); it={}; man={'clip':{},'B':BONES}
     for k,v in c.items(): s=float(np.abs(v).max()/32767); it[k]=np.round(v/s).astype('<i2').tobytes(); man['clip'][k]={'n':len(v),'s':s}

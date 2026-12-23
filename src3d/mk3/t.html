@@ -1,11 +1,11 @@
 <canvas id=c></canvas><script>const GR_X=0; const grUrl=(k,f)=>'/gear3d/out/'+f;
 function ivUnwrap(buf){ const d=new Uint8Array(buf); let i=9; const leb=()=>{let r=0,s=0,b; do{b=d[i++]; r|=(b&127)<<s; s+=7}while(b&128); return r}; leb(); const n=leb(); i+=n; return d.subarray(i); }</script>
 <script src="mk3_core.js"></script><script>
-MK3.G=mk3GL(); const need=[...'htalb'].flatMap(p=>[...'NRELMS'].map(t=>p+t)).concat('c');
+MK3.G=mk3GL(); const need=[...'htalb'].flatMap(p=>[...'NRELMS'].map(t=>p+t)).concat('c',[...'BCGLHF'].flatMap(k=>[...'NRELMS'].map(t=>'w'+k+t)));
 const S0=(its,yaw,K,S)=>{ const B=mk3Box(its,yaw,K),[w,h]=mk3Shot(its,yaw,K,B,S); return [B,w,h]; };
 const wheel=(M,ph)=>id=>{ if(!id) return MK3_I; const [y,z]=M.wh[(id-1)>>1],c=Math.cos(ph),s=Math.sin(ph); return [1,0,0,0, 0,c,-s,y-c*y+s*z, 0,s,c,z-s*y-c*z]; };
 window.veh=(p,t,ph)=>{ const d=MK3.d[p+t],o=[[d.v,t,p==='a'?wheel(d.M,ph||0):()=>MK3_I]]; if(d.k0) o.push([d['k'+((ph||0)&3)],t,()=>MK3_I]); return o; };
-window.bot=(ts,clip,f)=>{ const T={head:ts[0],torso:ts[1],arm:ts[2],leg:ts[3],back:ts[4]}, fr=mk3Pose(T,clip,f%MK3.d.c.clip[clip].n); return [...'htalb'].map((p,i)=>[MK3.d[p+ts[i]].r,ts[i],id=>fr.subarray(id*12,id*12+12)]); };
+window.bot=(ts,clip,f,wk)=>{ const T={head:ts[0],torso:ts[1],arm:ts[2],leg:ts[3],back:ts[4]}, fr=mk3Pose(T,clip,f%MK3.d.c.clip[clip].n); const o=[...'htalb'].map((p,i)=>[MK3.d[p+ts[i]].r,ts[i],id=>fr.subarray(id*12,id*12+12)]); if(wk&&wk!=='F') o.push([MK3.d['w'+wk+ts[4]].r,ts[4],id=>fr.subarray(id*12,id*12+12)]); return o; };
 window.sheet=(W,H,cells,bg)=>{ const c=document.getElementById('c'); c.width=W;c.height=H; const x=c.getContext('2d'); x.fillStyle=bg||'#4a4036'; x.fillRect(0,0,W,H); for(const [its,yaw,K,S,X,Y,lb] of cells){ const [B,w,h]=S0(its,yaw,K,S); x.drawImage(MK3.G.cv,0,MK3.G.cv.height-h,w,h,X+B[0]*S,Y+B[1]*S,w,h); if(lb){x.fillStyle='#fff';x.font='16px sans-serif';x.fillText(lb,X-40,Y+40);} } return c.toDataURL('image/png'); };
 need.forEach(mk3Load); window.ok=()=>need.every(k=>MK3.d[k]);
 </script>
