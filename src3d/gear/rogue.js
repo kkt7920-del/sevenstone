@@ -62,7 +62,7 @@ window.poseRog=(nm,t,mR,mL)=>{ const T=THREE,Q=RGP[nm],V=(...a)=>new T.Vector3(.
  const tw=k(13),ln=k(14),hd=k(22); yaw('Pelvis',-tw*.38); yaw('Spine1',-tw*.32); yaw('Spine2',-tw*.46); pitch('Spine1',ln*.6); pitch('Spine2',ln*.4); pitch('Neck',-ln*.35-hd*.5); yaw('Neck',tw*.35); yaw('Head',tw*.66); pitch('Head',-hd*.5+(ln<0?ln*.4:-ln*.15));
  const ax=n=>LEG.px.x+LEG[n].hx*Q.sp,rf=k(21); legTo('L',ax('L'),LEG.L.ay+k(19)*L,LEG.px.z+k(17)*L,k(19)*1.2); legTo('R',ax('R'),LEG.R.ay+k(20)*L+.20*L*Math.sin(Math.max(0,Math.min(rf,1.57)))*.9,LEG.px.z+k(18)*L,rf);
  const e=armsDag(mR,mL,[1,2,3,4,5,6].map(k),[7,8,9,10,11,12].map(k)); if(Q.yw) yaw('Pelvis',kcur(Q.yw,t,1)); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
-GP.dgrun={duty:.35,S:1.12,h:.915,bob:-.065,ph:.18,lift:.46,roll:1.05,toe:-.05,lean:.80,wx:.40,ball:.20,sway:.016,twist:.08,sh:-.03,kick:.55,lag:1.24};
+GP.dgrun={duty:.35,S:1.06,h:.955,bob:-.04,ph:.18,lift:.40,roll:1.05,toe:-.03,lean:.14,plv:.36,sp2:.12,nk:.24,wx:.36,ball:.20,sway:.012,twist:.08,sh:-.35,kick:.55,lag:1.24};
 window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun':'walk',t);
  // 달리기: 상체를 숙이고 두 팔을 뒤로 쭉 뻗는다. 팔은 흔들지 않고 발걸음에 맞춰 살짝 출렁이기만 하며, 칼은 날개처럼 뒤로 흐른다
  if(kind==='run'){ const a=(sg,s)=>[sg*(.70+.02*q),-.44+.04*q+.02*s,-1.03+.02*s,sg*.36,-.26+.06*q,-.82]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.60,.70,-.10]); }
