@@ -60,8 +60,8 @@ def pieces(k):
     f=HS.pt(np.array([0.]),HS.BROW+.036)[0]; n0=HS.pt(np.array([0.]),HS.BROW+.022)[0]; n1=HS.pt(np.array([0.]),HS.BROW+.052)[0]; up=nz(n1-n0); nn=nz(np.cross(np.array([1.,0,0]),up)); nn=nn if nn[2]>0 else -nn; sd=HS.pt(np.array([1.62]),HS.BROW+.018)[0]
     return [('pad',lambda x,y:(x<0)&(y>.62),(PAD[0],PAD[1]+.010),(.128,.104,-.006),*frame((.74,.67,.06),(-.42,.9,0)),.56,1.05,2.8,{'Shoulder':.6,'Collar':.4},0,1,.003),
      ('shin',lambda x,y:(x>=0)&(y>.62),SH,(.083,-.350,.030),*frame((.10,.12,1),(0,1,0)),.42,1.1,5.0,{'Knee':1},2,1,.002),
-     ('crest',lambda x,y:(x>=.05)&(x<.205)&(y>.17)&(y<=.62),CR,tuple(f),*(np.array([1.,0,0]),up,nn),.46,1.0,4.0,{'Head':1},3,0,.001),
-     ('side',lambda x,y:(x>=.205)&(y>.17)&(y<=.62),(WI[0]-.022,WI[1]-.056),tuple(sd),np.array([.10,.22,-1.]),None,np.array([1.,.06,.05]),.50,.55,0,{'Head':1},3,1,.001)]
+     ('crest',lambda x,y:(x>=.05)&(x<.205)&(y>.17)&(y<=.62),CR,tuple(f),*(np.array([1.,0,0]),up,nn),.40,1.0,5.0,{'Head':1},3,0,.001),
+     ('side',lambda x,y:(x>=.205)&(y>.17)&(y<=.62),(WI[0]-.022,WI[1]-.056),tuple(sd),np.array([.10,.22,-1.]),None,np.array([1.,.06,.05]),.46,.55,0,{'Head':1},3,1,.001)]
 TRI={'pad':1300,'shin':620,'chest':360,'crest':260,'side':460}
 D=read_wasm(O+'g_prs.wasm'); DM=json.loads(D['man']); BP=np.frombuffer(D['pos'],'<i2').reshape(-1,4)[:,:3]/32767*DM['q']; BI=np.frombuffer(D['idx'],'<u2'); BD=BP[np.unique(BI[:DM['ranges'][3][0]])]
 BT=BP[np.unique(BI[DM['ranges'][2][0]:sum(DM['ranges'][2])])]
