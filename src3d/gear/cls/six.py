@@ -3,7 +3,7 @@ import sys,asyncio,json,base64,os,math,numpy as np,cv2
 from playwright.async_api import async_playwright
 sys.path.insert(0,'/home/claude/deploy3'); from bundle import write_bin,bin_to_wasm,read_wasm
 O='/home/claude/gear3d/out/'; K=sys.argv[1]; do=sys.argv[2:] or ['body','clip']
-CF={'mag':dict(glb='x_mag',hd=.8),'tam':dict(glb='x_tam',hd=.8),'elm':dict(glb='x_elm',hd=.8),'dru':dict(glb='x_dru',hd=.8),'mec':dict(glb='x_mec',hd=.8),'ibo':dict(glb='x_ibo',hd=.6)}[K]; os.makedirs('/tmp/sx',exist_ok=True)
+CF={'mag':dict(glb='x_mag',hd=.8),'tam':dict(glb='x_tam',hd=.8),'elm':dict(glb='x_elm',hd=.8),'dru':dict(glb='x_dru',hd=.8),'mec':dict(glb='x_mec',hd=.8),'ibo':dict(glb='x_ibo',hd=.6),'war':dict(glb='x_war',hd=.8),'lan':dict(glb='x_lan',hd=.8),'arc':dict(glb='x_arc',hd=.8),'inq':dict(glb='x_inq',hd=.8),'rng':dict(glb='x_rng',hd=.8)}[K]; os.makedirs('/tmp/sx',exist_ok=True)
 # 손목 앞뒤 무게를 팔뚝 방향 자리만으로 매끄럽게: 장갑 끝과 팔뚝 살이 똑같이 휘어 찢기지 않는다
 WRS='''(()=>{ const T=THREE,g=MESH.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,bs=MESH.skeleton.bones; mix.stopAllAction(); MESH.skeleton.pose(); root.rotation.y=0; root.updateMatrixWorld(true); const M=MESH.matrixWorld,v=new T.Vector3(); let c0=0;
  for(const s of ['L','R']){ const w=B[s+'_Wrist'].getWorldPosition(new T.Vector3()),e=B[s+'_Elbow'].getWorldPosition(new T.Vector3()),f=w.clone().sub(e).normalize(),wi=bs.findIndex(b=>b.name===s+'_Wrist'),ei=bs.findIndex(b=>b.name===s+'_Elbow');

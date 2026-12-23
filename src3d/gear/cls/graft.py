@@ -31,6 +31,7 @@ RR=.034
 def lum(c): return c@np.array([.3,.59,.11])
 def leather(c): l=lum(c)[...,None]/200.; return np.array([126,72,44])*np.clip(l,.25,1.15)**1.5
 def metal(c): l=lum(c)[...,None]; t=np.clip((l-88)/70,0,1); return np.array([52,55,62])*(1-t)+np.array([224,217,205])*t*np.clip(l/205,.7,1.04)
+if __name__=='__main__' and sys.argv[1:]==['war']: graft('war',-.002,lambda c:leather(c)*.62,1.12); sys.exit()
 if __name__=='__main__':
     for k in ('mec','ibo','dru'): xfer(OPT[k][0],C+f'x_{k}.glb',OPT[k][1])
     graft('mec',.002,leather,1.16); graft('ibo',-.004,metal,1.16)
