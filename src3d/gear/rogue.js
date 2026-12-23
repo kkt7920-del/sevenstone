@@ -51,21 +51,48 @@ window.RGP={
  // 켜기: 두 칼을 엇갈렸다가 벌린다
  guard:{n:36,sp:1.3,K:[i0(0),W(6,XR,XL,{tw:0,ln:.12,h:.90}),W(13,XR,XL,{tw:0,ln:.14,h:.895}),W(18,[-.72,-.10,.60,-.6,.4,.7],[.72,-.10,.60,.6,.4,.7],{tw:0,ln:.14,h:.89}),i0(35)]}
 };
-// 손: 칼끝 방향 y, 손등 쪽은 팔뚝 방향에서 저절로 정해진다. 좌우가 같은 방법
-window.armsDag=(mR,mL,R,L,PL)=>{ const T=THREE,V=(...a)=>new T.Vector3(...a),g=q=>B[q].getWorldPosition(V(0,0,0)); root.updateMatrixWorld(true); const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),A=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist'));
+// 손: 칼끝 방향 y. 팔은 실제 관절처럼 돈다 — 위팔은 팔꿈치가 굽는 쪽으로, 팔뚝은 엄지가 향하는 만큼(손목과 나눠서) 돌고, 손목은 꺾일 수 있는 만큼만 꺾인다
+{ let RF=null; const V=(...a)=>new THREE.Vector3(...a),g=q=>B[q].getWorldPosition(V()),wq=q=>B[q].getWorldQuaternion(new THREE.Quaternion()),perp=(v,n)=>v.addScaledVector(n,-v.dot(n));
+ const basis=(a,b)=>{ const x=a.clone().normalize(),y=perp(b.clone(),x).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,x.clone().cross(y))); };
+ const rest=(mR,mL)=>{ if(RF) return RF; const keep={}; for(const n in B) keep[n]=B[n].quaternion.clone(); for(const n in B) B[n].quaternion.copy(IDLE.rest[n]); root.updateMatrixWorld(true); RF={};
+  for(const [s,m] of [['R',mR],['L',mL]]){ const S=g(s+'_Shoulder'),E=g(s+'_Elbow'),W=g(s+'_Wrist'),u=E.clone().sub(S).normalize(),f=W.clone().sub(E).normalize(),b=perp(f.clone(),u).normalize(),n=u.clone().cross(b),t=perp(V(m[1],m[5],m[9]).transformDirection(B[s+'_Wrist'].matrixWorld),f).normalize(),qs=wq(s+'_Shoulder').invert(),qe=wq(s+'_Elbow').invert();
+   RF[s]={bl:b.clone().applyQuaternion(qs),QS:wq(s+'_Shoulder').invert().multiply(basis(u,b)).invert(),QE:wq(s+'_Elbow').invert().multiply(basis(f,n)).invert(),t:t.applyQuaternion(basis(f,n).invert())}; }
+  for(const n in B) B[n].quaternion.copy(keep[n]); root.updateMatrixWorld(true); return RF; };
+ window.ARMD={}; const PT={};   // PT = 앞 장면의 팔뚝 돌림 (반 바퀴 경계에서 튀지 않게 이어 센다)
+ window.armStart=()=>{ delete PT.R; delete PT.L; };
+ window.armsDag=(mR,mL,R,L,PL,nat,tb)=>{ if(nat===undefined) nat=1; rest(mR,mL); root.updateMatrixWorld(true); const S0=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),A=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist')),D=Math.PI/180,th=(tb||26+36*nat)*D;
+ const go=(s,m,a)=>{ const sg=s==='R'?-1:1,r=RF[s],y=V(a[3],a[4],a[5]).normalize(),P=S0.clone().addScaledVector(V(a[0],a[1],a[2]),A),G=V(m[3],m[7],m[11]),Lb=new THREE.Matrix4().makeBasis(V(m[0],m[4],m[8]),V(m[1],m[5],m[9]),V(m[2],m[6],m[10])).invert(),pole=PL?[sg*PL[0],PL[1],PL[2]]:a[1]>.35?[sg*.85,-.25,-.35]:a[2]<0?[sg*.75,-.10,-.70]:[sg*.60,-.70,-.45];
+  B[s+'_Shoulder'].quaternion.copy(IDLE.rest[s+'_Shoulder']); B[s+'_Elbow'].quaternion.copy(IDLE.rest[s+'_Elbow']); let e=armTo(s,P,pole),off=V(),tau=0,ang=0,raw=0;
+  for(let i=0;i<9;i++){ B[s+'_Shoulder'].quaternion.copy(IDLE.rest[s+'_Shoulder']); B[s+'_Elbow'].quaternion.copy(IDLE.rest[s+'_Elbow']); e=armTo(s,P.clone().sub(off),pole);
+   const S=g(s+'_Shoulder'),E=g(s+'_Elbow'),W=g(s+'_Wrist'),u=E.clone().sub(S).normalize(),f=W.clone().sub(E).normalize(),b=perp(f.clone(),u),w=Math.min(1,b.length()/.30),bf=perp(r.bl.clone().applyQuaternion(wq(s+'_Shoulder')),u).normalize(); b.normalize().multiplyScalar(w*w*(3-2*w)).addScaledVector(bf,1-w*w*(3-2*w)); perp(b,u).normalize(); const n=u.clone().cross(b);
+   setWQ(s+'_Shoulder',basis(u,b).multiply(r.QS)); root.updateMatrixWorld(true); const F=basis(f,n),t0=perp(r.t.clone().applyQuaternion(F),f).normalize();
+   // 엄지 쪽: 바라는 칼 방향을 따르되 팔과 나란할수록 편한 쪽으로 기운다
+   const c=y.dot(f),en=perp(y.clone(),f),e1=en.addScaledVector(t0,.05+.17*nat); perp(e1,f).normalize(); tau=Math.atan2(t0.clone().cross(e1).dot(f),t0.dot(e1)); if(PT[s]!==undefined) tau+=2*Math.PI*Math.round((PT[s]-tau)/(2*Math.PI)); raw=tau; const lim=(tb?130:100)*D,l0=lim-30*D; if(Math.abs(tau)>l0) tau+=nat*(Math.sign(tau)*(l0+(lim-l0)*Math.tanh((Math.abs(tau)-l0)/(lim-l0)))-tau);
+   ang=Math.acos(Math.max(-1,Math.min(1,c))); const k=10*D; ang=th+k*Math.log(1+Math.exp((ang-th)/k)); ang=Math.min(ang,135*D);
+   const e2=t0.clone().applyAxisAngle(f,tau),y2=f.clone().multiplyScalar(Math.cos(ang)).addScaledVector(e2,Math.sin(ang)),x2=perp(f.clone(),y2).normalize();
+   setWQ(s+'_Elbow',new THREE.Quaternion().setFromAxisAngle(f,tau*.78).multiply(F).multiply(r.QE)); root.updateMatrixWorld(true); setWQ(s+'_Wrist',new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x2,y2,x2.clone().cross(y2)).multiply(Lb))); root.updateMatrixWorld(true);
+   off=G.clone().applyMatrix4(B[s+'_Wrist'].matrixWorld).sub(g(s+'_Wrist')); ARMD[s]=[tau/D,ang/D,Math.acos(Math.max(-1,Math.min(1,y2.dot(y))))/D]; } PT[s]=raw; return e; };
+ return [go('R',mR,R),go('L',mL,L)]; }; }
+window.armsOld=(mR,mL,R,L,PL)=>{ const T=THREE,V=(...a)=>new T.Vector3(...a),g=q=>B[q].getWorldPosition(V(0,0,0)); root.updateMatrixWorld(true); const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),A=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist'));
  const go=(s,m,a)=>{ const sg=s==='R'?-1:1,y=V(a[3],a[4],a[5]).normalize(),P=S.clone().addScaledVector(V(a[0],a[1],a[2]),A),G=V(m[3],m[7],m[11]),Lb=new T.Matrix4().makeBasis(V(m[0],m[4],m[8]),V(m[1],m[5],m[9]),V(m[2],m[6],m[10])).invert(),W=B[s+'_Wrist'],pole=PL?[sg*PL[0],PL[1],PL[2]]:a[1]>.35?[sg*.85,-.25,-.35]:a[2]<0?[sg*.75,-.10,-.70]:[sg*.60,-.70,-.45]; let e=armTo(s,P,pole),x=V(0,-1,0);
   const set=()=>{ const Z=x.clone().cross(y),q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,Z).multiply(Lb)); W.quaternion.copy(W.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)); root.updateMatrixWorld(true); };
   for(let i=0;i<7;i++){ const f=g(s+'_Wrist').sub(g(s+'_Elbow')).normalize(),hint=V(0,-1,.25); x=f.clone().addScaledVector(y,-f.dot(y)); const k=x.length(); hint.addScaledVector(y,-hint.dot(y)); x.addScaledVector(hint,.45*Math.max(0,1-k)); if(x.length()<.03) x=V(0,-1,0).addScaledVector(y,y.y); x.normalize(); set(); const off=G.clone().applyMatrix4(W.matrixWorld).sub(g(s+'_Wrist')); e=armTo(s,P.clone().sub(off),pole); } set(); return e; };
  return [go('R',mR,R),go('L',mL,L)]; };
+// 공격: 손과 칼은 그대로 두고 손목에 몰린 비틀림만 팔뚝으로 나눈다. 처음과 끝 몇 장면은 서 있기의 팔로 부드럽게 이어진다 (ed 1 = 서 있기)
+{ const TW={},N=['R_Shoulder','R_Elbow','R_Wrist','L_Shoulder','L_Elbow','L_Wrist'];
+window.armsAtk=(mR,mL,R,L,t,ed)=>{ const q0=N.map(n=>B[n].quaternion.clone()); if(t<=0){ delete TW.R; delete TW.L; } let e=armsOld(mR,mL,R,L);
+ for(const s of ['R','L']){ const W=B[s+'_Wrist'],E=B[s+'_Elbow'],ax=W.position.clone().normalize(),d=W.quaternion.clone().multiply(IDLE.rest[s+'_Wrist'].clone().invert()); let a=2*Math.atan2(new THREE.Vector3(d.x,d.y,d.z).dot(ax),d.w); a-=2*Math.PI*Math.round(a/(2*Math.PI)); if(TW[s]!==undefined) a+=2*Math.PI*Math.round((TW[s]-a)/(2*Math.PI)); TW[s]=a;
+  const lim=110*Math.PI/180,r=.60*lim*Math.tanh(a/lim),q=new THREE.Quaternion().setFromAxisAngle(ax,r); E.quaternion.multiply(q); W.quaternion.premultiply(q.invert()); }
+ if(ed>0){ const qa=N.map(n=>B[n].quaternion.clone()); N.forEach((n,i)=>B[n].quaternion.copy(q0[i])); armStart(); const e2=armsDag(mR,mL,R,L); N.forEach((n,i)=>B[n].quaternion.slerp(qa[i],1-ed)); e=[Math.max(e[0],e2[0]),Math.max(e[1],e2[1])]; } root.updateMatrixWorld(true); return e; }; }
 window.poseRog=(nm,t,mR,mL)=>{ const T=THREE,Q=RGP[nm],V=(...a)=>new T.Vector3(...a),L=LEG.L.L; let k=c=>kcur(Q.K,t,c); const br=Q.idle?Math.sin(t/16*2*Math.PI):0; if(Q.idle){ const f=k; k=c=>c===2||c===8?f(c)+.016*br:c===16?f(c)+.004*br:c===14?f(c)+.012*br:f(c); }
  poseStand(0); root.rotation.y=0; const P=B.Pelvis; P.parent.updateWorldMatrix(true,false); P.position.copy(P.parent.worldToLocal(V(LEG.px.x,(LEG.L.ay+LEG.R.ay)/2+L*k(16)-LEG.hy,LEG.px.z+k(15)*L)));
  const tw=k(13),ln=k(14),hd=k(22); yaw('Pelvis',-tw*.38); yaw('Spine1',-tw*.32); yaw('Spine2',-tw*.46); pitch('Spine1',ln*.6); pitch('Spine2',ln*.4); pitch('Neck',-ln*.35-hd*.5); yaw('Neck',tw*.35); yaw('Head',tw*.66); pitch('Head',-hd*.5+(ln<0?ln*.4:-ln*.15));
  const ax=n=>LEG.px.x+LEG[n].hx*Q.sp,rf=k(21); legTo('L',ax('L'),LEG.L.ay+k(19)*L,LEG.px.z+k(17)*L,k(19)*1.2); legTo('R',ax('R'),LEG.R.ay+k(20)*L+.20*L*Math.sin(Math.max(0,Math.min(rf,1.57)))*.9,LEG.px.z+k(18)*L,rf);
- const e=armsDag(mR,mL,[1,2,3,4,5,6].map(k),[7,8,9,10,11,12].map(k)); if(Q.yw) yaw('Pelvis',kcur(Q.yw,t,1)); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
+ if(t<=0) armStart(); const ed=Math.max(0,1-Math.min(t,Math.max(0,Q.n-1-t))/6),HR=[1,2,3,4,5,6].map(k),HL=[7,8,9,10,11,12].map(k),e=Q.idle?armsDag(mR,mL,HR,HL):armsAtk(mR,mL,HR,HL,t,ed*ed*(3-2*ed)); if(Q.yw) yaw('Pelvis',kcur(Q.yw,t,1)); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 GP.dgrun={duty:.35,S:1.06,h:.955,bob:-.04,ph:.18,lift:.40,roll:1.05,toe:-.03,lean:.14,plv:.36,sp2:.12,nk:.24,wx:.36,ball:.20,sway:.012,twist:.08,sh:-.35,kick:.55,lag:1.24};
-window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun':'walk',t);
+window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun':'walk',t); if(t<=0) armStart();
  // 달리기: 상체를 숙이고 두 팔을 뒤로 쭉 뻗는다. 팔은 흔들지 않고 발걸음에 맞춰 살짝 출렁이기만 하며, 칼은 날개처럼 뒤로 흐른다
- if(kind==='run'){ const a=(sg,s)=>[sg*(.70+.02*q),-.44+.04*q+.02*s,-1.03+.02*s,sg*.36,-.26+.06*q,-.82]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.60,.70,-.10]); }
+ if(kind==='run'){ const a=(sg,s)=>[sg*(.74+.02*q),-.40+.04*q+.02*s,-1.22+.02*s,sg*.80,-.10+.05*q,-.62]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.55,.80,-.10],1,47); }
  else { const a=(sg,s)=>[sg*(.70-.05*s),-1.03+.04*s+.01*q,.08+.28*s,sg*(.10-.08*s),-.42+.20*s,.90]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.16,-.30,-.94]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }
