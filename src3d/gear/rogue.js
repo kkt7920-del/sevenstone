@@ -52,8 +52,8 @@ window.RGP={
  guard:{n:36,sp:1.3,K:[i0(0),W(6,XR,XL,{tw:0,ln:.12,h:.90}),W(13,XR,XL,{tw:0,ln:.14,h:.895}),W(18,[-.72,-.10,.60,-.6,.4,.7],[.72,-.10,.60,.6,.4,.7],{tw:0,ln:.14,h:.89}),i0(35)]}
 };
 // 손: 칼끝 방향 y, 손등 쪽은 팔뚝 방향에서 저절로 정해진다. 좌우가 같은 방법
-window.armsDag=(mR,mL,R,L)=>{ const T=THREE,V=(...a)=>new T.Vector3(...a),g=q=>B[q].getWorldPosition(V(0,0,0)); root.updateMatrixWorld(true); const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),A=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist'));
- const go=(s,m,a)=>{ const sg=s==='R'?-1:1,y=V(a[3],a[4],a[5]).normalize(),P=S.clone().addScaledVector(V(a[0],a[1],a[2]),A),G=V(m[3],m[7],m[11]),Lb=new T.Matrix4().makeBasis(V(m[0],m[4],m[8]),V(m[1],m[5],m[9]),V(m[2],m[6],m[10])).invert(),W=B[s+'_Wrist'],pole=a[1]>.35?[sg*.85,-.25,-.35]:a[2]<0?[sg*.75,-.10,-.70]:[sg*.60,-.70,-.45]; let e=armTo(s,P,pole),x=V(0,-1,0);
+window.armsDag=(mR,mL,R,L,PL)=>{ const T=THREE,V=(...a)=>new T.Vector3(...a),g=q=>B[q].getWorldPosition(V(0,0,0)); root.updateMatrixWorld(true); const S=g('R_Shoulder').add(g('L_Shoulder')).multiplyScalar(.5),A=g('R_Shoulder').distanceTo(g('R_Elbow'))+g('R_Elbow').distanceTo(g('R_Wrist'));
+ const go=(s,m,a)=>{ const sg=s==='R'?-1:1,y=V(a[3],a[4],a[5]).normalize(),P=S.clone().addScaledVector(V(a[0],a[1],a[2]),A),G=V(m[3],m[7],m[11]),Lb=new T.Matrix4().makeBasis(V(m[0],m[4],m[8]),V(m[1],m[5],m[9]),V(m[2],m[6],m[10])).invert(),W=B[s+'_Wrist'],pole=PL?[sg*PL[0],PL[1],PL[2]]:a[1]>.35?[sg*.85,-.25,-.35]:a[2]<0?[sg*.75,-.10,-.70]:[sg*.60,-.70,-.45]; let e=armTo(s,P,pole),x=V(0,-1,0);
   const set=()=>{ const Z=x.clone().cross(y),q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,Z).multiply(Lb)); W.quaternion.copy(W.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)); root.updateMatrixWorld(true); };
   for(let i=0;i<7;i++){ const f=g(s+'_Wrist').sub(g(s+'_Elbow')).normalize(),hint=V(0,-1,.25); x=f.clone().addScaledVector(y,-f.dot(y)); const k=x.length(); hint.addScaledVector(y,-hint.dot(y)); x.addScaledVector(hint,.45*Math.max(0,1-k)); if(x.length()<.03) x=V(0,-1,0).addScaledVector(y,y.y); x.normalize(); set(); const off=G.clone().applyMatrix4(W.matrixWorld).sub(g(s+'_Wrist')); e=armTo(s,P.clone().sub(off),pole); } set(); return e; };
  return [go('R',mR,R),go('L',mL,L)]; };
@@ -64,7 +64,8 @@ window.poseRog=(nm,t,mR,mL)=>{ const T=THREE,Q=RGP[nm],V=(...a)=>new T.Vector3(.
  const e=armsDag(mR,mL,[1,2,3,4,5,6].map(k),[7,8,9,10,11,12].map(k)); if(Q.yw) yaw('Pelvis',kcur(Q.yw,t,1)); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 GP.dgrun={duty:.35,S:1.12,h:.915,bob:-.065,ph:.18,lift:.46,roll:1.05,toe:-.05,lean:.62,wx:.40,ball:.20,sway:.016,twist:.20,sh:-.10,kick:.55,lag:1.24};
 window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun':'walk',t);
- if(kind==='run'){ const a=(sg,s)=>[sg*(.56-.06*s),-.42+.12*s+.03*q,.30+.40*s,sg*(.12-.10*s),.10+.22*s,.95]; e=armsDag(mR,mL,a(-1,c),a(1,-c)); }
- else { const a=(sg,s)=>[sg*(.58-.03*s),-.72+.06*s+.02*q,.34+.18*s,sg*(-.04*s),-.18+.14*s,.98]; e=armsDag(mR,mL,a(-1,c),a(1,-c)); }
+ // 팔꿈치를 굽혀 몸 옆에서 앞뒤로 흔든다. 앞에서는 가슴 앞까지 올라오고 뒤에서는 엉덩이 옆을 지난다. 칼은 손목을 꺾지 않고 팔뚝을 따라 함께 돈다
+ if(kind==='run'){ const a=(sg,s)=>[sg*(.60-.17*s),-.57+.22*s+.02*q,.04+.54*s,sg*(.16-.22*s),.16+.46*s,.92]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.10,-.42,-.90]); }
+ else { const a=(sg,s)=>[sg*(.70-.05*s),-1.03+.04*s+.01*q,.08+.28*s,sg*(.10-.08*s),-.42+.20*s,.90]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.16,-.30,-.94]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }
