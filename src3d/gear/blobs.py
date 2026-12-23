@@ -462,6 +462,7 @@ mkbL ce4115b2872a1f67b4210859b3fe59c0 123782
 mkbM 80cac38632a5c2ee75820ec8dfa363c3 68485
 mkbS edfd45af0eff8b904f169f5de8b4271c 106790
 mkc 0ed0365634999947a9b27ac6b77272b8 176062
+gb 2c96bda3e7440714139ef23e2a271daa 220996
 gd 8bb629504f243e679f5a967a5a1178ec 1083886
 gkKN d935ae70d82db88816b80e6bf22846e6 214315
 gkKR 3d62743b9d53733f2ec093697125e8aa 265999
@@ -487,12 +488,12 @@ gkRE 8a5c259d3eb87b8b082ef0b48791bb7d 168768
 gkRL ba7f352a0a719571394ef35ee239ad68 183162
 gkRM 0b45da8db096b3905f535326305751f2 199935
 gkRS 7c349b002538f3e1348669ddd75ddd92 203191
-gkMN 2176821096db3a67126a547b388787bd 392601
-gkMR 76466aabea8880f9157b9fe0db911860 418383
-gkME 9d2aac51a9172cded5ac692f76c7f378 497908
-gkML b2d9552ae57fda6378769aab35c05fd0 507938
-gkMM 23d117952bb42b83da6929349719f67c 534222
-gkMS ac363bbc9b3d7d8c61e729d495d5e5d0 522219
+gkMN a0f2d9f59d2522ca4c36171cd9ad558f 292358
+gkMR 2057d8f4848f346a64fd2f881d51656e 339992
+gkME 3004bde84c2536121f0524d236ffc5d8 385510
+gkML e1550398975cf14275e19e2de9b63f14 422845
+gkMM 1fd71cac3d95468eab2c19bb763dd639 428187
+gkMS 56b190d14d0f8340adb532790d915f15 427336
 gkWN e01cabdb5b95186abb90a2149d9b2863 167940
 gkWR bbcf96aa2b76f381c3d36e1eee7e7d5e 193383
 gkWE 286f2281cc4b6bbdfd91c6ecf1794755 234472
@@ -538,5 +539,5 @@ mkwFS 910b9304bf3076e606e99edbefde5fc1 6846
 th 96448835e89323d7250ba415a5a4e470 1375464"""
 O='/home/claude/gear3d/out/'; m=[]
 for l in A.split('\n'):
-    k,i,s=l.split(); f=O+('gear_th.webp' if k=='th' else 'gear_th2.webp' if k=='th2' else 'gear_gd.webp' if k=='gd' else f'g_{k}.wasm'); assert (os.environ.get('LAX') or os.path.getsize(f)==int(s)) and len(i)==32,(k,os.path.getsize(f),s); m.append(f"{k}: '{i}'")
+    k,i,s=l.split(); f=O+('gear_th.webp' if k=='th' else 'gear_th2.webp' if k=='th2' else 'gear_gd.webp' if k=='gd' else 'gear_gb.webp' if k=='gb' else f'g_{k}.wasm'); assert (os.environ.get('LAX') or os.path.getsize(f)==int(s)) and len(i)==32,(k,os.path.getsize(f),s); m.append(f"{k}: '{i}'")
 p='/home/claude/gun/game/gr_body.js'; s=open(p,encoding='utf-8').read(); s,n=re.subn(r"const GR_BLOB = \{.*?\};","const GR_BLOB = { "+', '.join(m)+" };",s,count=1,flags=re.S); assert n==1; open(p,'w',encoding='utf-8').write(s); print(len(m))
