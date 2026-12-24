@@ -26172,9 +26172,9 @@ const GR_N6 = {
 };
 const GR_N6Z = c => { for (const k in GR_N6) if (GR_N6[k].z === c) return GR_N6[k]; }, GR_N6H = c => { for (const k in GR_N6) if (GR_N6[k].h === c) return GR_N6[k]; };
 const GR_CLS = [['견습기사', 'app', 'char_sword_0'], ['전사', 'war', 'char_sword_1'], ['창술사', 'lan', 'char_lance_0'], ['궁수', 'arc', 'char_lance_1'], ['도적', 'rog', 'char_rogue_0'], ['격투가', 'fit', 'char_rogue_1'], ['사제', 'prs', 'char_priest_0'], ['이단심판관', 'inq', 'char_priest_1'], ['매지션', 'mage', 'char_mage_0'], ['드루이드', 'druid', 'char_mage_1'], ['메카닉', 'mech', 'char_mech_0'], ['아이언봇', 'ibot', 'char_mech_1'], ['레인저', 'rng', 'char_gun_0'], ['스피릿', 'spr', 'char_gun_1'], ['조련사', 'tamer', 'char_tamer_0'], ['정령사', 'elem', 'char_tamer_1']];
-const AP_SH = .86;   // 견습기사 방패: 몸을 키운 만큼 방패는 덜 키운다 (2026-12-24)
+const AP_SH = .75;   // 견습기사 방패: 몸을 키운 만큼 방패는 덜 키운다 (2026-12-24)
 const GR_HK = { inq: 1, mage: .92, tamer: .9, elem: .9, war: 1.02, app: 1.02, arc: 1.06, lan: 1.06, rng: 1.06, spr: 1.0, prs: 1.0, rog: 1.0, fit: 1.0 };   // 머리 크기에 맞춘 투구 배율
-const GR_SZ = { war: 1.13, app: 1.13, arc: 1.10, lan: 1.10, rng: 1.12, inq: 1.10, spr: 1.10, prs: 1.10, rog: 1.08, fit: 1.10 };   // 지금 게임 그림의 키에 맞춘 몸 배율
+const GR_SZ = { war: 1.13, app: 1.30, arc: 1.10, lan: 1.10, rng: 1.12, inq: 1.10, spr: 1.10, prs: 1.10, rog: 1.08, fit: 1.10 };   // 지금 게임 그림의 키에 맞춘 몸 배율
 for (const k in GR_N6) { GR_SZ[k] = GR_N6[k].sz; GR_HK[k] = 1; }
 const GR_HELM = [['', '기본 (벗음)'], ['steel', '강철 투구'], ['plume', '붉은 깃 투구'], ['glad', '검투사 투구'], ['horn', '황금 뿔 투구'], ['steel~bl', '푸른 강철 투구'], ['steel~gd', '전설 황금 용 투구'], ['steel~rd', '신화 심연의 투구'], ['steel~gr', '세트 수호천사 투구'], ['hood', '순례자 두건']];
 const GR_WEAP = { inq: [['레벨대별', '#5aa0f0', [['t1', '향로 철퇴'], ['t2', '이단 심판 철퇴'], ['t3', '화형의 철퇴'], ['t4', '종교재판 철퇴']]],
@@ -26285,7 +26285,7 @@ async function grBody0(cls) { const n6 = GR_N6[cls]; if (n6) { const id = cls + 
 async function grWear(k, D) { if (!/^(ra|ln|rn|qn|tn|pn|vn|wn|xn|mn|bn|en|kn|dn|in)[A-Z]$/.test(k)) return grLoad(k); const id = 'w_' + k + '_' + (D && D.k || ''); if (GRX.d[id]) return GRX.d[id]; const t = await grLoad(k); return GRX.d[id] = { ...D, ...t, clip: undefined }; }
 const GR_OX = { ra: 'oa', ln: 'ol', rn: 'od', qn: 'oq', tn: 'ot', pn: 'op', vn: 'ov', wn: 'ow', xn: 'ox', mn: 'om', bn: 'ob', en: 'oe', dn: 'og' }, grOx = k => GR_OX[k.slice(0, 2)] ? GR_OX[k.slice(0, 2)] + k[2] : '';   // 옷에 딸린 장식
 async function grParts(cls, helm, weap, off, wear) { if (cls === 'spr') off = 'rad';   // 무전기는 지원 요청 때만 보인다
-  const w = (wear || '').split(',').map(x => x.split('~')), cr = /^c[rnhqtpvwxmbekui][A-Z]$/.test(helm || '') ? { r: 'oa', n: 'ol', h: 'od', q: 'oq', t: 'ot', p: 'op', v: 'ov', w: 'ow', x: 'ox', b: 'ob', e: 'oe' }[helm[1]] + helm[2] : '', n6 = GR_N6[cls], ht = cr && n6 && (n6.hat || n6.hm || n6.cu) ? helm[2] : ''; if (/^bk/.test(weap || '')) { off = weap; weap = ''; } if (n6 && n6.w2 && weap) off = n6.w2 + weap[2]; if (cr) helm = ''; const D0 = grKn(cls) ? await grBody(cls) : null, HT = ht && ht !== 'B' && !n6.cu ? await grWear((n6.hz || n6.z) + ht, n6.hm ? grSlim(await grLoad(n6.hm), cls) : D0) : null, CR = ht && n6.cs && 'NRELMS'.includes(ht) ? await grLoad('hc' + ht).catch(() => null) : null, [D, H, W, O, ...Z] = await Promise.all([D0 || grBody(cls), helm && grLoad(helm.split('~')[0]), weap && grLoad(weap), off && grLoad(off), ...[0, 1, 2].map(i => w[i] && w[i][0] && grWear(w[i][0], D0))]), oc = [...[0, 1, 2].map(i => w[i] && w[i][0] && (/^(ra|ln|rn|qn|tn|pn|vn|wn|xn|mn|bn|en|kn|dn|in)[A-Z]/.test(w[i][0]) ? grOx(w[i][0]) : GR_ORN[w[i][1]])), cr ? (ht ? '' : cr) : grKn(cls) && helm && GR_ORN[helm.split('~')[1]]], [KS, ...X] = await Promise.all([cls === 'war' && !D.wsk ? grLoad('wsk').catch(e => (console.warn('wsk', e), null)) : null, ...oc.map(k => k && grOrn(k, cls).catch(e => (console.warn(k, e), null)))]); if (KS) { Object.assign(D.clip, KS.clip); D.wsk = 1; } const WG = n6 && n6.wg ? await grLoad('jw' + (/^in([A-Z])/.exec(wear || '') || [0, 'N'])[1]).catch(() => null) : null, FL = n6 && n6.fl ? await grLoad('flN').catch(() => null) : null; return { WG, FL, D, H, W, O, X, HT, CR, ht, cls, w: weap, wk: n6 && n6.wk || cls === 'inq' ? (n6 && n6.wk || .86) : cls === 'app' && /^g/.test(weap || '') ? .63 : /^bw/.test(weap || '') ? GR_BWK : 1, bow: /^bw/.test(weap || ''), gun: /^gn/.test(weap || ''), on: off, Z, hd: helm && GR_DYE[helm.split('~')[1]], dye: [0, 1, 2].map(i => w[i] && GR_DYE[w[i][1]]) }; }
+  const w = (wear || '').split(',').map(x => x.split('~')), cr = /^c[rnhqtpvwxmbekui][A-Z]$/.test(helm || '') ? { r: 'oa', n: 'ol', h: 'od', q: 'oq', t: 'ot', p: 'op', v: 'ov', w: 'ow', x: 'ox', b: 'ob', e: 'oe' }[helm[1]] + helm[2] : '', n6 = GR_N6[cls], ht = cr && n6 && (n6.hat || n6.hm || n6.cu) ? helm[2] : ''; if (/^bk/.test(weap || '')) { off = weap; weap = ''; } if (n6 && n6.w2 && weap) off = n6.w2 + weap[2]; if (cr) helm = ''; const D0 = grKn(cls) ? await grBody(cls) : null, HT = ht && ht !== 'B' && !n6.cu ? await grWear((n6.hz || n6.z) + ht, n6.hm ? grSlim(await grLoad(n6.hm), cls) : D0) : null, CR = ht && n6.cs && 'NRELMS'.includes(ht) ? await grLoad('hc' + ht).catch(() => null) : null, [D, H, W, O, ...Z] = await Promise.all([D0 || grBody(cls), helm && grLoad(helm.split('~')[0]), weap && grLoad(weap), off && grLoad(off), ...[0, 1, 2].map(i => w[i] && w[i][0] && grWear(w[i][0], D0))]), oc = [...[0, 1, 2].map(i => w[i] && w[i][0] && (/^(ra|ln|rn|qn|tn|pn|vn|wn|xn|mn|bn|en|kn|dn|in)[A-Z]/.test(w[i][0]) ? grOx(w[i][0]) : GR_ORN[w[i][1]])), cr ? (ht ? '' : cr) : grKn(cls) && helm && GR_ORN[helm.split('~')[1]]], [KS, ...X] = await Promise.all([cls === 'war' && !D.wsk ? grLoad('wsk').catch(e => (console.warn('wsk', e), null)) : null, ...oc.map(k => k && grOrn(k, cls).catch(e => (console.warn(k, e), null)))]); if (KS) { Object.assign(D.clip, KS.clip); D.wsk = 1; } const WG = n6 && n6.wg ? await grLoad('jw' + (/^in([A-Z])/.exec(wear || '') || [0, 'N'])[1]).catch(() => null) : null, FL = n6 && n6.fl ? await grLoad('flN').catch(() => null) : null; return { WG, FL, D, H, W, O, X, HT, CR, ht, cls, w: weap, wk: n6 && n6.wk || cls === 'inq' ? (n6 && n6.wk || .86) : cls === 'app' ? (/^g/.test(weap || '') ? .55 : .87) : /^bw/.test(weap || '') ? GR_BWK : 1, bow: /^bw/.test(weap || ''), gun: /^gn/.test(weap || ''), on: off, Z, hd: helm && GR_DYE[helm.split('~')[1]], dye: [0, 1, 2].map(i => w[i] && GR_DYE[w[i][1]]) }; }
 // 빠르게 휘두를 때 칼날이 지나간 자리에 옅은 잔상을 남긴다 (빠를수록 진하고, 멈추면 없다)
 function grTrail(G) { if (G.tr) return G.tr; const g = G.g, sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; }, pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec4 aX; uniform mat4 uV; uniform vec2 uY; varying float vA; void main(){ vA = aX.w; gl_Position = uV * vec4(aX.x * uY.x + aX.z * uY.y, aX.y, -aX.x * uY.y + aX.z * uY.x, 1.); }')); g.attachShader(pr, sh(g.FRAGMENT_SHADER, 'precision mediump float; varying float vA; uniform vec3 uK; void main(){ gl_FragColor = vec4(uK * vA, vA * .8); }')); g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(pr)); return G.tr = { pr, b: g.createBuffer(), a: g.getAttribLocation(pr, 'aX'), K: g.getUniformLocation(pr, 'uK'), V: g.getUniformLocation(pr, 'uV'), Y: g.getUniformLocation(pr, 'uY') }; }
 // ----- 활: 왼손에 쥐고, 시위는 두 활대 끝에서 오른손까지 직접 잇는다. 당긴 만큼 활대가 휜다 -----
@@ -27375,12 +27375,6 @@ const stvOff = () => navigator.webdriver && !window.__ivTest;
     return an.call(this, cls, n => { if (stvOff()) return done(n);
       const ch1 = () => playIntro(() => done(n), 'ch1');
       if (!FL.seen) { FL.seen = true; playIntro(ch1); } else ch1(); }); }; }
-{ const bp = bgPick; bgPick = function (k) { const on = BG_CHOICE.on, r = bp.apply(this, arguments);
-    if (on && k === 'pure' && !Q.vJade && !stvOff()) { Q.vJade = 1; persist(); setTimeout(() => playIntro(() => { try { toast('맑아진 비취가 품 안에서 따뜻하게 빛납니다', 'gold'); } catch (_) { } }, 'jade'), 1100); }
-    return r; }; }
-{ const po = purifyOk; purifyOk = function (id) {
-    if (id !== 'jade' || Q.vJade || stvOff() || (Q.path && Q.path.jade === 'bel')) return po.apply(this, arguments);
-    closeDialog(); playIntro(() => { Q.vJade = 1; po(id); try { recalc(); } catch (_) { } }, 'jade'); }; }
 // 설정 · 게임: 장 영상 다시 보기
 { const os2 = openSettings; openSettings = function () { const r = os2.apply(this, arguments);
     try { const a = document.getElementById('stIntro'), c = a && a.closest('.card'); if (c && !document.getElementById('stCh1')) {
@@ -27601,6 +27595,41 @@ function apPre() {
   if (AP.preI < AP.pre.length) { const [k, f] = AP.pre[AP.preI++]; try { grLvGet(L, k, f, yi, 8); } catch (_) { AP.preI = 1e9; } } }
 { const D0 = drawPlayer; let sk = 0; drawPlayer = function () { const r = D0.apply(this, arguments); try { if (grWarOn() && ++sk % 2 === 0) apPre(); } catch (_) { } return r; }; }
 SK_SHEET.unshift([/^차지$/, 'thrust']);   // 차지: 동작이 연결돼 있지 않아 달리는 모습 그대로 부딪치던 것
+/* ===== 견습기사: 휘두름과 타격을 한 순간에 (2026-12-25 규디 요청) =====
+   기술마다 효과가 터지는 초를 적어 두고, 그 순간 칼끝이 표적에 닿도록 동작을 실제 시각에 맞춰 편다. 준비 동작은 줄이고 휘두른 뒤의 여운은 남긴다.
+   타격 전에 걷거나 기본 공격이 끼어들어 휘두르다 마는 일도 막는다. */
+const AP_HIT = { '슬래시': ['atk', .1], '수직 베기': ['atk', .1], '그라운드 웨이브': ['atk', .1], '사선 베기': ['side', .1], '소닉 블레이드': ['side', .15], '스윕 슬래시': ['side', .55], '더블 슬래시': ['xcut', .3, .74], '크로스 슬래시': ['xcut', .3, .74], '찌르기': ['thrust', .23], '드래곤 슬래시': ['thrust', .23], '미라지 스러스트': ['thrust', .15], '실드 배시': ['bash', .1], '실드 부메랑': ['sthrow', .54] };
+const AP_MO = {   // [동작, [[지난 시간(1/50초), 동작의 장면]…], 걸음을 붙드는 초]
+  '차지': ['thrust', [[0, 6], [2, 11], [14, 15], [36, 38]], 0], '섬광 질주': ['thrust', [[0, 6], [2, 11], [14, 15], [36, 38]], 0], '실드 러시': ['bash', [[0, 5], [2, 9], [16, 14], [34, 34]], 0],
+  '팬텀 엣지': ['xcut', [[0, 14], [2, 19], [8, 28], [10, 36], [14, 41], [18, 45], [36, 60]], .34] };
+for (const nm of ['아주르 드래곤', '천검 강림', '듀얼 챌린지', '오비탈 실드', '미러 레기온', '아이언 머슬', '결의', '신속의 맹세', '검의 축복']) AP_MO[nm] = ['raise', [[0, 6], [6, 15], [22, 24], [40, 38]], .2];
+for (const nm in AP_HIT) { const [clip, ...hs] = AP_HIT[nm], S = AP_ST[clip], w = []; let end = 0;
+  hs.forEach((h, k) => { const [a, p, e] = S[Math.min(k, S.length - 1)], H = Math.round(h * 50); if (!k) { w.push([0, H >= 16 ? Math.max(0, a - 10) : H >= 9 ? Math.max(0, a - 4) : Math.max(0, a - 1)]); if (H >= 9) w.push([H - 5, a]); } else w.push([H - 6, a]); w.push([H, p], [H + 5, p + 3]); end = H; if (k === hs.length - 1) w.push([H + 22, e]); });
+  AP_MO[nm] = [clip, w, end / 50 + .12, end / 50 + .26]; }
+const AP_NO = ['', [], -1, 0];
+const apOn = () => P && P.cls === 'sword' && P.form === 0, apEl = () => time - GR_WS.t0, apMo = () => apOn() && GR_WS.nm && !(P.spin > 0) ? AP_MO[GR_WS.nm] : null;
+{ const G0 = grWarSk; grWarSk = function (act, f, T, out, TB) { const W = GR_WS, M = GRX.cls === 'app' && W.act === act && apMo(), el = apEl(); if (!M || el < 0 || el > 1.4) return G0.apply(this, arguments); W.on = 1; W.f = f; W.clip = M[0]; W.cf = grWarp(M[1], el * 50); W.last = time; return out(W.clip, W.cf); }; }
+{ const B1 = basicAttack; basicAttack = function (t) { const ms = apOn() && t && t.alive ? mainSkillIdx() : -1, r = B1.apply(this, arguments);
+    if (ms >= 0) try { const sk = curForm().s[ms]; if (AP_MO[sk.name]) skMotion(sk); } catch (_) { }   // 네 조각 효과로 기본 공격 대신 나가는 주력 기술도 제 동작으로
+    return r; }; }
+{ const U1 = updPlayer; updPlayer = function (dt) { if (!apOn() || !grWarOn()) return U1.apply(this, arguments); const M = apMo() || AP_NO;
+    const el = apEl(), last = M === AP_NO ? 0 : M[3] || .34, busy = el >= 0 && !P.dash && !P.leap, hold = busy && el < M[2], sw = P.actT < .42 /* 기본 공격을 휘두르는 중 */, K = hold ? { ...keys } : null, J = JOY.on, mt = P.moveTo, x = P.x, y = P.y;
+    if (busy && el < last && P.atkCd < last - el) P.atkCd = last - el;   // 기본 공격은 기술의 휘두름이 끝난 다음에
+    if (hold) { keys.up = keys.down = keys.left = keys.right = 0; JOY.on = 0; P.moveTo = null; }
+    try { return U1.apply(this, arguments); } finally { if (hold) { Object.assign(keys, K); JOY.on = J; if (mt && !P.moveTo) P.moveTo = mt; if (P.walk > 0 && Math.hypot(P.x - x, P.y - y) < 1e-4) P.walk = 0; }
+      else if (busy && (el < last || sw) && P.walk > 0 && !P.dash && !P.leap && !JOY.on && !keys.up && !keys.down && !keys.left && !keys.right && !P.moveTo) { P.x = x; P.y = y; P.walk = 0; } /* 밀려난 표적을 저절로 쫓아가느라 휘두르다 마는 것 */ } }; }
+/* ===== 2026-12-25 몸이 겹치지 않게 (규디 요청) =====
+   걸어 들어가면 몬스터 한가운데에 겹쳐 서던 것. 가까이 붙으면 몬스터가 옆으로 밀려나고, 보스처럼 큰 몸은 주인공이 비켜선다.
+   대시·도약·기술 이동 중에는 막지 않는다. 벽에 몰린 몬스터는 천천히 비집고 지나갈 수 있어 갇히지 않는다. */
+function bdGap(m) { const d = m.def, r = d.r || .5, g = Math.min(1.5, r * .7 + .42); return d.range > 0 ? Math.min(g, Math.max(.5, d.range * .92)) : g; }
+function bdStep(dt) {
+  if (!P || !P.alive || P.dash || P.leap || P.z > 4 || P.spin > 0) return; const mx = 5.5 * dt;
+  for (const m of monsters) { if (!m.alive || m.dead > 0 || m.z > 6 || /^brk_/.test(m.type) || m.leap || m.dash) continue; const g = bdGap(m); let dx = m.x - P.x, dy = m.y - P.y; if (dx > g || dx < -g || dy > g || dy < -g) continue; let d = Math.hypot(dx, dy); if (d >= g) continue;
+    if (d < .02) { dx = P.fdx || 1; dy = P.fdy || 0; d = Math.hypot(dx, dy) || 1; } const ux = dx / d, uy = dy / d, need = Math.min(mx, g - Math.min(g, Math.hypot(m.x - P.x, m.y - P.y)));
+    const free = !m.def.boss && m.def.spd > 0; let done = 0;
+    if (free) for (const a of [0, .7, -.7]) { const c = Math.cos(a), s = Math.sin(a), x = m.x + (ux * c - uy * s) * need, y = m.y + (ux * s + uy * c) * need; if (canStand(x, y, true)) { m.x = x; m.y = y; done = 1; break; } }
+    if (!done) { const n = free ? need * .35 : need; for (const a of [0, .7, -.7, 1.3, -1.3]) { const c = Math.cos(a), s = Math.sin(a), x = P.x - (ux * c - uy * s) * n, y = P.y - (ux * s + uy * c) * n; if (canStand(x, y)) { P.x = x; P.y = y; break; } } } } }
+{ const U = updPlayer; updPlayer = function (dt) { const r = U.apply(this, arguments); try { bdStep(dt || 0); } catch (_) { } return r; }; }
 
 /* ===== 7장 새 보스 둘 (2026-12-24) =====
    군단의 횃불잡이(torchm): 불타는 하울, 부서진 제단으로 가는 길을 막는다. 지금 게임에 나온다.
