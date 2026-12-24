@@ -23448,9 +23448,9 @@ function dkCall(m) {
    영상이 없거나 못 불러오면(아티팩트처럼 영상 파일이 없는 곳) 예전 글 프롤로그를 그대로 보여 준다.
    설정 창에 '인트로 영상 보기' 단추를 둔다. 영상이 도는 동안 게임 소리는 끈다. */
 const INTRO_URL = 'intro/lastguardian_intro.mp4';
-// 아티팩트에는 영상 파일을 그대로 둘 수 없어서(한 파일 32MB 제한) 화질 그대로 조각 8개로 나눠 올렸다.
+// 아티팩트에는 영상 파일을 그대로 둘 수 없어서(한 파일 32MB 제한) 화질 그대로 조각 9개로 나눠 올렸다. (3판 1분 52초, 2026-12-24)
 // 받는 대로 이어 붙여 바로 재생한다(MediaSource). 깃허브 페이지에서는 원래 mp4를 그대로 쓴다. (2026-12-16)
-const IV_PARTS = ['43f96e68852e32a2868c514b3384dec7', '00f35fc7f626d36cad5ef39424fb718b', '600122686a027fc65434dd59bcb5a20e', '9fa1c53cc560c4b898149647ee43f4af', 'faf946ffe759800cbd42c5dea73470e8', '9ebb9c41a39e93b0271fb6863d9c207b', '6070f731dc11e99eef293da91fd9ad78', '9a905fd0b8c85f36648c7f19ecc545d2'];
+const IV_PARTS = ['2a2edb7647790abf9777388b8b4e1471', '9e0fc989df63b0267c721cbb500aa889', '74b1afaecfae64412b383aa275fbb23a', '943b74622956c520faecc87ae9dbfcee', 'a1a6d77678f7af547d4f31b10bf349b6', '3f7294a9e552e8734de613749bd0456e', '8c5d831c4b7ed6d7641e2ae7c9e8973e', 'e33fba1989f1b37068b5e8e209d40d4d', 'f9bff7c7f0914b45acbb384420f5d92d'];
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
 const ivPartUrl = i => window.__ivTest ? 'iv/v' + i + '.wasm' : '/_blob/' + IV_PARTS[i];
