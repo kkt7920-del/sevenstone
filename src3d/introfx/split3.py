@@ -1,6 +1,6 @@
 # 인트로 영상을 조각 mp4로 바꾸고 약 10MB씩 wasm 껍데기에 담는다
 import subprocess,struct,os,glob
-R='/home/claude/intro/v3'; O='/home/claude/deploy3/iv3'; os.makedirs(O,exist_ok=True)
+R='/home/claude/intro/v3'; O='/home/claude/deploy3/iv'; os.makedirs(O,exist_ok=True)
 subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'{R}/intro3.mp4','-c','copy','-movflags','frag_keyframe+empty_moov+default_base_moof',f'{R}/frag.mp4'],check=True)
 d=open(f'{R}/frag.mp4','rb').read(); i=0; cut=[]
 while i<len(d):
