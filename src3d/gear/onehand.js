@@ -77,5 +77,11 @@ window.poseOne=(nm,t,m,mL)=>{ const T=THREE,Q=OHP[nm],V=(...a)=>new T.Vector3(..
  const tw=k(14),ln=k(15); yaw('Pelvis',-tw*.35); yaw('Spine1',-tw*.35); yaw('Spine2',-tw*.5); pitch('Spine1',ln*.6); pitch('Spine2',ln*.4); pitch('Neck',-ln*.35); yaw('Head',tw*.75); if(ln<0) pitch('Head',ln*.6);
  const ax=n=>LEG.px.x+LEG[n].hx*Q.sp, rf=k(22); legTo('L',ax('L'),LEG.L.ay+k(20)*L,LEG.px.z+k(18)*L,k(20)*1.2); legTo('R',ax('R'),LEG.R.ay+k(21)*L+.20*L*Math.sin(rf)*.9,LEG.px.z+k(19)*L,rf);
  const e=armsOne(m,mL,[k(1),k(2),k(3)],[k(4),k(5),k(6)],[1,2,3].map(c=>kcur(Q.N,t,c)),[k(7),k(8),k(9)],[k(10),k(11),k(12)],k(13)); if(Q.yw){ const a=kcur(Q.yw,t,1); if(a) yaw('Pelvis',a); } root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
-window.gaitOne=(kind,t,m,mL)=>{ const c=Math.cos(2*Math.PI*t), q=Math.cos(4*Math.PI*(t-.2)); poseGait(kind==='run'?'orun':'walk',t);
- const e=kind==='run'?armsOne(m,mL,[-.62,-.66+.04*q,-.10+.20*c],[-.34,-.46+.07*q,-.82],[0,1,0],[.30-.03*c,-.34+.05*q,.62-.12*c],[.62,.06,.80],.06*c):armsOne(m,mL,[-.67,-.50+.02*q,.32+.10*c],[-.42,.86,.10+.05*q],[0,1,-.2],[.36,-.42+.02*q,.58-.07*c],[.62,.05,.85],0); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
+// 2026-12-25 달리기: 두 팔이 다리와 엇갈려 앞뒤로 흔들리고(앞으로 올 때 팔꿈치가 굽어 손이 올라간다), 검은 주먹에 쥔 채 앞위를 향했다가 뒤로 가면 눕는다. 어깨도 함께 돈다
+window.RUNP=window.RUNP||{kind:'B'};
+window.gaitOne=(kind,t,m,mL)=>{ const c=Math.cos(2*Math.PI*t), q=Math.cos(4*Math.PI*(t-.2)); poseGait(kind==='run'?'orun':'walk',t); let e;
+ if(kind==='run'){ const a=Math.cos(2*Math.PI*(t-.03)), f=(a+1)/2, s=f*f*(3-2*f), l=(k0,k1)=>k0+(k1-k0)*s, g=(1-Math.cos(2*Math.PI*(t-.03)))/2, r=(k0,k1)=>k0+(k1-k0)*g; yaw('Spine1',.10*c);
+  const S=RUNP.kind==='A'?[[-.66,l(-.74,-.52)+.03*q,l(-.42,.42)],[l(-.34,-.30),l(-.62,-.20),l(-.70,-.93)]]:[[-.62,l(-.72,-.46)+.03*q,l(-.42,.50)],[l(-.30,-.20),l(.88,.94),l(.22,-.34)]];
+  e=armsOne(m,mL,S[0],S[1],RUNP.kind==='A'?[0,1,0]:[1,0,0],[r(.44,.34),r(-.62,-.36)+.03*q,r(-.12,.62)],[r(.88,.60),.04,r(.45,.80)],r(-.25,.06)); }
+ else e=armsOne(m,mL,[-.67,-.50+.02*q,.32+.10*c],[-.42,.86,.10+.05*q],[0,1,-.2],[.36,-.42+.02*q,.58-.07*c],[.62,.05,.85],0);
+ root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
