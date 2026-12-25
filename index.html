@@ -13473,8 +13473,8 @@ setTimeout(() => {
     DLG_MODE = 'npc'; const close = { label: '닫기', ghost: true, fn: closeDialog }, sub = '하울 마을 · 엘의 길잡이';
     if (Q.stage < 3) { showDialog('길잡이 오르나', sub, `<p>전장 끝 선돌 공터의 <b>하울의 군주 바르톨</b>을 쓰러뜨려 주게. 하울 마을 남쪽 출구로 나가면 시든 전장일세.</p>`, [close]); Q.stage = 3; persist(); }
     else if (Q.stage === 3) showDialog('길잡이 오르나', sub, `<p>바르톨은 시든 전장 끝, 선돌이 둘러선 공터에 있네. 하울 마을 남쪽 출구로 나가 전장을 가로질러 가게. 죽은 병사들이 그를 지키고 있으니 조심하고.</p>`, [close]);
-    else showDialog('길잡이 오르나', sub, `<p>보석이 맑아졌구먼. 군주의 가슴에서 나온 그 보석은, 갈망이었네. 갈망은 채울수록 더 비어 가지.</p><p>왕좌에 오르던 날, 그는 이 제단 앞에서 맹세했어. 백성을 제 목숨처럼 지키겠다고. 그 맹세가 그렇게 무너질 줄은, 아무도 몰랐네. …불쌍한 아이. 이제는 편히 쉬게 두세.</p><p>미로에게 가 보게. 동쪽 돌문 너머 소식을 듣고 있다더군.</p>`,
-      [{ label: '받기', fn: () => { P.gold += 400; P.pots.hp += 2; P.pots.mp += 2; Q.stage = 5; persist(); toast('제1장 1부 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); } }]);
+    else try { stvWarm('ch2'); } catch (e) { } finally { showDialog('길잡이 오르나', sub, `<p>보석이 맑아졌구먼. 군주의 가슴에서 나온 그 보석은, 갈망이었네. 갈망은 채울수록 더 비어 가지.</p><p>왕좌에 오르던 날, 그는 이 제단 앞에서 맹세했어. 백성을 제 목숨처럼 지키겠다고. 그 맹세가 그렇게 무너질 줄은, 아무도 몰랐네. …불쌍한 아이. 이제는 편히 쉬게 두세.</p><p>미로에게 가 보게. 동쪽 돌문 너머 소식을 듣고 있다더군.</p>`,
+      [{ label: '받기', fn: () => { P.gold += 400; P.pots.hp += 2; P.pots.mp += 2; Q.stage = 5; persist(); toast('제1장 1부 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); try { stvCh2(); } catch (e) { console.warn('ch2v', e); } } }]); }
   };
 }, 0);
 
@@ -23469,7 +23469,8 @@ const INTRO_URL = 'intro/lastguardian_intro.mp4';
 // 받는 대로 이어 붙여 바로 재생한다(MediaSource). 깃허브 페이지에서는 원래 mp4를 그대로 쓴다. (2026-12-16)
 const IV_PARTS = ['562d15f6a0942982597f653a66ac7ab4', 'a1b33d698ebb4a2be4af08c3b4a9c332', '976f9ca03f5211bfafb0c50733b00f55', 'ad524334cfe5e7d82b4d7f69e3f907bf', '5026253801e882f47d62707a5d7583bb', 'f00184d49c1bea48142d274ff75124f2', '999464c146d8725a93a15be8465b6c0f', 'df2dfb6803caa4e13e0a74335959e697', '7bc4ce707ad0f1f0a35c971c0c570154', '5665323869e33dbb58d47e9173e7a501'];
 const IV_SRC = { intro: { url: INTRO_URL, parts: IV_PARTS },   // 장 영상은 여기에 더한다 (2026-12-24)
-  ch1: { url: 'intro/ch1_open.mp4', parts: ['9034755ebd8fd2de83c36ee4e23cb3fa', '9c66c895537d88ed7e7a311767943fdb', 'd9cbb4ce8713559e81e8abad28b4bc4d', 'e912ce269a828d6dc04c4fab7039542f'], name: '1장 영상' }, jade: { url: 'intro/ch1_truth.mp4', parts: ['53c15a096b58efaad45571f97238cfef', '2dbf366c6d165d8d7fd58eef58165415', 'c1632fff846564360ca815bba1347d0b', 'b54d5cba455c3f308930c0ec778d51ff', '5cad005e9f4a406cb20acd7e3a08b9d4', '531271f62c5bae0dfe57474bcd6ffeb6', '48651d3966bec249c07b08e9d5cf8eb6', '49388ff43f3f3e54907e8382388d2677'], name: '비취가 담은 진실' } };
+  ch1: { url: 'intro/ch1_open.mp4', parts: ['9034755ebd8fd2de83c36ee4e23cb3fa', '9c66c895537d88ed7e7a311767943fdb', 'd9cbb4ce8713559e81e8abad28b4bc4d', 'e912ce269a828d6dc04c4fab7039542f'], name: '1장 영상' }, jade: { url: 'intro/ch1_truth.mp4', parts: ['53c15a096b58efaad45571f97238cfef', '2dbf366c6d165d8d7fd58eef58165415', 'c1632fff846564360ca815bba1347d0b', 'b54d5cba455c3f308930c0ec778d51ff', '5cad005e9f4a406cb20acd7e3a08b9d4', '531271f62c5bae0dfe57474bcd6ffeb6', '48651d3966bec249c07b08e9d5cf8eb6', '49388ff43f3f3e54907e8382388d2677'], name: '비취가 담은 진실' },
+  ch2: { url: 'intro/ch2_open.mp4', parts: ['762b0482b70ee6cf765d7d29bdafc391', 'a8a18c6dd57f97a698008ad720a8ea8a', 'b5069f276f7766e4d671075bd3c02585', '9f5ffc2f0b15d6f080a6230c705c5bcc', '952c2e666af918664e5012bed58db32a'], name: '2장 영상' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
 const ivPartUrl = (i, key) => window.__ivTest ? 'iv/' + (key === 'intro' ? 'v' : key + '_') + i + '.wasm' : '/_blob/' + IV_SRC[key].parts[i];
@@ -27388,8 +27389,12 @@ function cxDetail(R) { const D = R.querySelector('.cxd'), i = CDX.L && CDX.L[CDX
 /* ===== 2026-12-24 장 영상 =====
    ch1  · 새 캐릭터의 이름을 정한 직후, 하울 마을에 들어가기 전에 나온다 (인트로를 아직 안 봤으면 인트로부터)
    jade · 바르톨이 쓰러지며 바닥에 떨어진 초록 보석을 주우면 보석 속으로 빨려 들어가며 나온다 → tg_body.js. 언제든 건너뛸 수 있고, 설정에서 다시 본다.
+   ch2  · 1장을 마치며 오르나에게 보상을 받은 직후 한 번 나온다 (2026-12-25)
    보석을 정화할 때는 영상이 나오지 않는다 (2026-12-25 규디 요청) */
 const stvOff = () => navigator.webdriver && !window.__ivTest;
+// 보상 창이 열릴 때 첫 조각을 미리 받아 두어 영상이 바로 시작되게 한다
+function stvWarm(k) { if (stvOff() || Q.vCh2 || !ivUseParts()) return; fetch(ivPartUrl(0, k)).then(r => r.arrayBuffer()).catch(() => {}); }
+function stvCh2() { if (stvOff() || Q.vCh2) return; Q.vCh2 = 1; persist(); playIntro(null, 'ch2'); }
 { const an = flAskName; flAskName = function (cls, done) {
     return an.call(this, cls, n => { if (stvOff()) return done(n);
       const ch1 = () => playIntro(() => done(n), 'ch1');
@@ -27399,7 +27404,8 @@ const stvOff = () => navigator.webdriver && !window.__ivTest;
     try { const a = document.getElementById('stIntro'), c = a && a.closest('.card'); if (c && !document.getElementById('stCh1')) {
         const row = (t, d, id) => { const e = document.createElement('div'); e.className = 'r'; e.innerHTML = `<div><b>${t}</b><small>${d}</small></div><button class="btn" id="${id}">보기</button>`; c.appendChild(e); };
         row('1장 · 무너진 맹세', '백성을 사랑했던 군주가 어떻게 이렇게 되었는가', 'stCh1'); document.getElementById('stCh1').onclick = () => { closeDialog(); playIntro(null, 'ch1'); };
-        if (typeof Q === 'object' && Q && (Q.vJade || (Q.pure && Q.pure.includes('jade')))) { row('비취가 담은 진실', '보석 속에서 본 바르톨의 거래와 마지막', 'stJade'); document.getElementById('stJade').onclick = () => { closeDialog(); playIntro(null, 'jade'); }; } } } catch (e) { console.warn('stv', e); }
+        if (typeof Q === 'object' && Q && (Q.vJade || (Q.pure && Q.pure.includes('jade')))) { row('비취가 담은 진실', '보석 속에서 본 바르톨의 거래와 마지막', 'stJade'); document.getElementById('stJade').onclick = () => { closeDialog(); playIntro(null, 'jade'); }; }
+        if (typeof Q === 'object' && Q && Q.stage >= 5) { row('2장 · 땅의 심장', '풍요롭던 오아시스에 기근이 찾아온 날', 'stCh2'); document.getElementById('stCh2').onclick = () => { closeDialog(); playIntro(null, 'ch2'); }; } } } catch (e) { console.warn('stv', e); }
     return r; }; }
 // 영상이 도는 동안에는 뒤의 게임을 멈춘다: 휴대폰에서 영상이 끊기지 않고, 그 사이 다치지도 않는다
 { const fs0 = frameStep; frameStep = function (now) { if (started && document.getElementById('ivWrap')) { last = now; return; } return fs0.apply(this, arguments); }; }
