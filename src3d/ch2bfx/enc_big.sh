@@ -1,0 +1,2 @@
+cd /home/claude/ch2b; rm -f truth.done; X="-c:v libx264 -preset slow -b:v 6250k -maxrate 14M -bufsize 20M -profile:v high -level 4.0 -pix_fmt yuv420p -g 60 -passlogfile /tmp/pt_c2b"
+python3 build_ch2b.py video && ffmpeg -loglevel error -y -i truth_v.mp4 $X -pass 1 -an -f null - && ffmpeg -loglevel error -y -i truth_v.mp4 -i truth.mp4 -map 0:v -map 1:a $X -pass 2 -c:a copy -movflags +faststart -t 110 truth_big.mp4 && rm -f truth_v.mp4 /tmp/pt_c2b* && echo ok > truth.done

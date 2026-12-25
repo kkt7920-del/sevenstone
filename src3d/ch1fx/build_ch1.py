@@ -9,17 +9,26 @@ class C(B.Clip):
 os.makedirs(R+'/tmp',exist_ok=True)
 class Dive:   # 보석 속으로 빨려 들어간다: 소용돌이치며 다가가다 안쪽의 왕좌의 방이 열린다. 마지막 칸은 왕좌의 방 첫 칸과 같다
     D=3.7
-    def __init__(s): s.g=C('gemrev',4.2,1.28,3.8); s.r=None; s.yy,s.xx=np.mgrid[0:H,0:W].astype(np.float32); s.dx=s.xx-960; s.dy=s.yy-540; s.rr=np.hypot(s.dx,s.dy)
+    def __init__(s): s.g=C('gemrev',4.2,1.28,3.8); s.r=None; s.yy,s.xx=np.mgrid[0:H,0:W].astype(np.float32); s.dx=s.xx-960; s.dy=s.yy-540; s.rr=np.hypot(s.dx,s.dy); s.vig=np.clip((536-s.rr)/90,0,1)[...,None]; s.gm=np.clip((1-np.hypot((s.xx-959)/392,(s.yy-549)/330))/.03,0,1).astype(np.float32); s.th=np.arctan2(-s.dy,s.dx)/6.2831853+.5; s.n1=np.random.default_rng(4).random((64,46),np.float32); s.n2=np.random.default_rng(5).random((64,110),np.float32)
+    def st(s,t,rg):   # 보석으로 흘러드는 빛 가닥(게임 화면과 같은 모양)
+        r=s.rr/1080+1e-4; y=np.log(r)*1.35; ws=s.th+y*.1592; o=0
+        for n,w,a,v,p,k in((s.n1,46,1.6,1.5,5,1.),(s.n2,110,2.2,2.3,7,.6)): o=o+k*cv2.remap(np.pad(n,((0,0),(1,2)),'wrap'),(np.mod(ws*w,w)+1).astype(np.float32),np.mod(y*a+t*v+40,62).astype(np.float32),cv2.INTER_LINEAR)**p
+        return o*np.exp(-np.abs(r-rg*1.5)*2.6)*np.clip((r-rg*.7)/(rg*.7),0,1),(np.exp(-np.maximum(r-rg,0)*9)*.75+np.exp(-np.maximum(r-rg,0)*2.6)*.16)
     def get(s,u,t):
         u=min(1.,t/s.D); sm=lambda a,b,x:(lambda q:q*q*(3-2*q))(min(1,max(0,(x-a)/(b-a)))); g=s.g.get(0,min(t,3.7))
         if s.r is None: s.r=cv2.VideoCapture(S[1][2].q) if os.path.exists(S[1][2].q) else (S[1][2].prep(),cv2.VideoCapture(S[1][2].q))[1]; s.r=s.r.read()[1]
-        z=np.exp(3.4*u**2.6); tw=2.3*sm(.12,.60,u)*(1-sm(.62,.95,u)); E=np.exp(-(s.rr/(300+500*u))**2)
+        z=np.exp(-1.2+1.15*t+.09*t*t); tw=2.3*sm(.02,.58,u)*(1-sm(.62,.95,u)); E=np.exp(-(s.rr/(300+500*u))**2)
         def ro(a): c,n=np.cos(a),np.sin(a); return (s.dx*c-s.dy*n).astype(np.float32),(s.dx*n+s.dy*c).astype(np.float32)
         X,Y=ro(tw*E); X2,Y2=ro(tw*.38*(1-sm(.5,.84,u))*E)
         def warp(im,k,X=X,Y=Y): return cv2.remap(im,X/np.float32(k)+np.float32(960),Y/np.float32(k)+np.float32(540),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT_101)
-        z=float(z); b=.045*sm(.15,.7,u)*(1-sm(.72,.95,u)); G=np.zeros((H,W,3),np.float32); R=G.copy(); kr=.42+.58*sm(.30,1,u); N=9 if b>.001 else 1
-        for i in range(N): q=1+b*i; G+=warp(g,z*q); R+=warp(s.r,kr*(1+b*.5*i),X2,Y2)
-        G/=N; R/=N; e=1-sm(.55,1,u); R=R*(1-e*np.array([.42,.10,.55],np.float32)); rad=95+1500*sm(.22,.95,u)**2.1; m=np.clip((rad-s.rr*(1+.06*np.sin(np.arctan2(s.dy,s.dx)*8)*e))/(rad*.42),0,1); m=(m*m*(3-2*m)*sm(.16,.5,u))[...,None]
+        def warpG(im,k): return cv2.remap(im,X/np.float32(k)+np.float32(960),Y/np.float32(k)+np.float32(540),cv2.INTER_AREA if k<1 else cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=(0,0,0))
+        z=float(z)
+        if z<1.05: g=(g*s.vig).astype(np.uint8)   # 작게 보일 때 그림 테두리가 드러나지 않게
+        b=.045*sm(.0,.7,u)*(1-sm(.72,.95,u)); G=np.zeros((H,W,3),np.float32); R=G.copy(); kr=.42+.58*sm(.30,1,u); N=9 if b>.001 else 1
+        for i in range(N): q=1+b*i; G+=warpG(g,z*q); R+=warp(s.r,kr*(1+b*.5*i),X2,Y2)
+        G/=N; R/=N
+        if u<.5: S0,Hh=s.st(2.7*2.4+t*2.4,z*392/1080); f=1-sm(.25,.5,u); G+=(S0[...,None]*np.array([148,242,87],np.float32)*.55+Hh[...,None]*np.array([56,107,25],np.float32))*f*(1-warpG(s.gm,z*(1+b*(N-1)/2)))[...,None]
+        e=1-sm(.55,1,u); R=R*(1-e*np.array([.42,.10,.55],np.float32)); rad=95+1500*sm(.22,.95,u)**2.1; m=np.clip((rad-s.rr*(1+.06*np.sin(np.arctan2(s.dy,s.dx)*8)*e))/(rad*.42),0,1); m=(m*m*(3-2*m)*sm(.16,.5,u))[...,None]
         o=G*(1-m)+R*m; rim=np.exp(-((s.rr-rad*.86)/(rad*.09+8))**2)[...,None]*sm(.2,.5,u)*(1-sm(.8,1,u)); o=o+rim*np.array([120,215,150],np.float32)*.30; fl=sm(.60,.74,u)*(1-sm(.74,.97,u)); o=o+np.exp(-(s.rr/900)**2)[...,None]*fl*np.array([150,205,165],np.float32)*.22
         return np.clip(o,0,255).astype(np.uint8)
 if MODE=='open':
@@ -45,8 +54,8 @@ else:   # 비취가 담은 진실: 보석을 주우면 빨려 들어가 회색 �
 B.S=S; B.TOTAL=TOTAL
 def ass():
     ts=B.ts; a=['[Script Info]','ScriptType: v4.00+',f'PlayResX: {W}',f'PlayResY: {H}','WrapStyle: 0','','[V4+ Styles]','Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-     'Style: Sub,Noto Sans CJK KR,46,&H00E8F2F6,&H000000FF,&H00101010,&H96000000,0,0,0,0,100,100,1,0,1,2.6,1.5,2,160,160,70,1',
-     'Style: Wh,Noto Serif CJK KR,54,&H00B4F0B8,&H000000FF,&H00081808,&H00000000,0,0,0,0,100,100,6,0,1,1.6,0,2,160,160,84,1',
+     'Style: Sub,Noto Sans CJK KR,68,&H00E8F2F6,&H000000FF,&H00101010,&H96000000,0,0,0,0,100,100,1,0,1,3.8,1.8,2,90,90,62,1',
+     'Style: Wh,Noto Serif CJK KR,78,&H00B4F0B8,&H000000FF,&H00081808,&H00000000,0,0,0,0,100,100,6,0,1,1.6,0,2,160,160,84,1',
      'Style: ChS,Noto Serif CJK KR,44,&H00A8CCE0,&H000000FF,&H00141A22,&H00000000,0,0,0,0,100,100,14,0,1,2,3,5,0,0,0,1',
      'Style: Ch,Noto Serif CJK KR,84,&H00A0D8F0,&H000000FF,&H00141A22,&H00000000,1,0,0,0,100,100,14,0,1,3,4,5,0,0,0,1','','[Events]','Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
     for x,y,s in SUB: a.append(f'Dialogue: 0,{ts(x)},{ts(y)},Sub,,0,0,0,,{{\\fad(180,220)}}{s}')
@@ -62,6 +71,6 @@ if __name__=='__main__':
         while len(L)%4: L.append(L[0]*0)
         cv2.imwrite(f'/tmp/{MODE}s.jpg',np.vstack([np.hstack(L[i:i+4]) for i in range(0,len(L),4)]),[1,88])
     elif A and A[0]=='video':
-        p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-vf',f'ass={R}/{MODE}.ass,fade=t=in:st=0:d={0.8 if MODE=="open" else 0.12},fade=t=out:st={TOTAL-1.2:.2f}:d=1.2','-c:v','libx264','-preset','medium','-crf','17','-profile:v','high','-level','4.0','-g','60','-pix_fmt','yuv420p',f'{R}/{MODE}_v.mp4'],stdin=subprocess.PIPE)
+        p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-vf',f'ass={R}/{MODE}.ass,{'fade=t=in:st=0:d=0.8,' if MODE=="open" else ''}fade=t=out:st={TOTAL-1.2:.2f}:d=1.2','-c:v','libx264','-preset','medium','-crf','17','-profile:v','high','-level','4.0','-g','60','-pix_fmt','yuv420p',f'{R}/{MODE}_v.mp4'],stdin=subprocess.PIPE)
         for n in range(int(round(TOTAL*F))): p.stdin.write(B.frame(n/F).tobytes())
         p.stdin.close(); p.wait()
