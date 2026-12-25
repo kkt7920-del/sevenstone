@@ -23,18 +23,19 @@ async def main():
   man=json.load(open('man_c7m.json')) if os.path.exists('man_c7m.json') else {}; ks=sys.argv[1].split(','); dirs=(sys.argv[2].split(',') if len(sys.argv)>2 else list(D)); test=len(sys.argv)>2; rows=[]
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=swiftshader','--enable-unsafe-swiftshader']); g=await b.new_page(); g.on('pageerror',lambda e:print('E',str(e)[:400]))
-    await g.goto('http://127.0.0.1:8931/c7s3/m.html'); await g.wait_for_function('!!(window.READY&&window.beast)')
+    await g.goto('http://127.0.0.1:8931/c7s3/m.html'); await g.wait_for_function('!!(window.READY&&window.beast&&window.spearman)')
     for k in ks:
-      S=SPEC[k]; hum=S.get('hum'); await g.evaluate("()=>{window.POSE=null}"); i=await g.evaluate("([k,h])=>init('glb/'+k+'.glb',h?{walk:'glb/'+k+'walk.glb',atk:'glb/'+k+'atk.glb',die:'glb/'+k+'die.glb'}:{})",[k,hum]); W=WP.get(k,{})
+      S=SPEC[k]; hum=S.get('hum'); await g.evaluate("()=>{window.POSE=null;window.WPN=null}"); i=await g.evaluate("([k,h])=>init('glb/'+k+'.glb',h?{walk:'glb/'+k+'walk.glb',atk:'glb/'+k+'atk.glb',die:'glb/'+k+'die.glb'}:{})",[k,hum]); W=WP.get(k,{})
       if hum:
         if 'w' in W: await g.evaluate("([s,u,o])=>weapon(s,u,o)",W['w'])
         t0,Tc,e=await g.evaluate("n=>CYCLE(n)",'walk'); print(k,'cycle',round(t0,2),round(Tc,2),round(e,4)); acts={'move':('walk',lin(t0,t0+Tc,16),1),'atk':('atk',S['atk'],0),'die':('die',S['die'],.6)}
+        if k=='spear': await g.evaluate("a=>spearman(a)",[t0,Tc]); acts={'move':('walk',lin(t0,t0+Tc,16),0),'atk':('atk',[0,.06,.12,.17,.22,.27,.33,.4,.47,.54,.61,.69,.77,.85,.93,1],0),'die':('die',lin(0,1,16,1),0)}
       else: await g.evaluate("k=>beast(k)",k); acts={'move':('walk',lin(0,1,16),0),'atk':('atk',BU,0),'die':('die',DU,0)}
-      px=int(S['px']*R); Wd,Hd,AY=int(px*2.7),int(px*2.5),int(px*1.7); tot=0
+      px=int(S['px']*R); Wd,Hd,AY=int(px*(3.3 if k=='spear' else 2.7)),int(px*2.5),int(px*1.7); tot=0
       for (a,(clip,T,nr)),ms in zip(acts.items(),S['ms']):
         for d in dirs:
           F=[]
-          for t in T: F.append(grade(dec(await g.evaluate("a=>shot(...a)",[clip,t,D[d]*np.pi/180,px,Wd,Hd,AY,{'fr':W.get('fr',0),'fl':W.get('fl',0),'noroot':nr,'fix':W.get('fix',{}).get(clip,[]),'yo':W.get('yo',{}).get(clip,0)}])),S))
+          for t in T: F.append(grade(dec(await g.evaluate("a=>shot(...a)",[clip,t,D[d]*np.pi/180,px,Wd,Hd,AY,{'fr':W.get('fr',0)*(max(0,1-t/.2) if k=='spear' and clip=='die' else 1),'fl':W.get('fl',0)*(max(0,1-t/.2) if k=='spear' and clip=='die' else 1),'noroot':nr,'fix':W.get('fix',{}).get(clip,[]),'yo':W.get('yo',{}).get(clip,0)}])),S))
           A=np.max([f[:,:,3] for f in F],0)>8; ys,xs=np.where(A); x0,x1,y0,y1=max(0,xs.min()-2),xs.max()+3,max(0,ys.min()-2),ys.max()+3; fw,fh=int(x1-x0),int(y1-y0); n=len(F); cols=4
           if ys.min()<=1 or xs.min()<=1 or xs.max()>=Wd-2 or ys.max()>=Hd-2: print('잘림',k,a,d)
           if test: rows.append(np.hstack([cv2.resize(over(f)[int(AY-px*1.45):int(AY+px*.62),Wd//2-int(px*.95):Wd//2+int(px*.95)],(150,163),interpolation=cv2.INTER_AREA) for f in F])); continue
