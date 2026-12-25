@@ -29,12 +29,12 @@ while b<59.7: add(fx,drum([.21,.09,.14,.09][k%4],[1,1.25,1,1.25][k%4]),b); b+=.4
 add(fx,boom(80,32,1.3),51.6,.24); add(fx,boom(70,30,1.7),59.75,.26); add(fx,bell(196),65.3,.075); add(fx,boom(66,30,1.9),65.2,.26)
 def env(p): t=np.arange(n)/SR; return np.interp(t,[a for a,_ in p],[b for _,b in p]).astype(np.float32)[:,None]
 M=rd(f'{R}/vo/mus.mp3')
-def cue(off,L,t0,lv,pts):
+def cue(off,L,t0,lv,pts,ref=None):
     x=np.zeros((n,2),np.float32); i0=int(t0*SR); q=M[int(off*SR):int((off+L)*SR)][:n-i0]
     q=sosfiltfilt(butter(2,45,'hp',fs=SR,output='sos'),q,axis=0); low=sosfiltfilt(butter(1,170,'lp',fs=SR,output='sos'),q,axis=0); q=q-low*.35
-    x[i0:i0+len(q)]=q/np.sqrt((q**2).mean())*lv; return x*env(pts)
+    r=q[:int(ref*SR)] if ref else q; x[i0:i0+len(q)]=q/np.sqrt((r**2).mean())*lv; return x*env(pts)
 mus=cue(4.6,21.4,5.0,.105,[(0,0),(5.0,0),(6.2,1),(24,1.1),(26.3,0),(TOTAL,0)])+cue(26.6,17,26.2,.105,[(0,0),(26.2,0),(27.2,1),(38,1),(40.5,.7),(42.6,0),(TOTAL,0)]) \
-   +cue(45,9.2,51.6,.10,[(0,0),(51.6,0),(52.3,.8),(59.0,1.2),(59.7,1.2),(59.85,0),(TOTAL,0)])+cue(69.9,7,65.15,.085,[(0,0),(65.14,0),(65.2,1),(69,1),(TOTAL-.1,0),(TOTAL,0)])
+   +cue(45,11,51.6,.10,[(0,0),(51.6,0),(52.3,.8),(59.0,1.2),(59.7,1.2),(61.9,0),(TOTAL,0)],9.2)+cue(58.2,8.6,59.1,.095,[(0,0),(59.1,0),(60.9,1),(64.9,1.05),(65.3,.8),(66.6,0),(TOTAL,0)])+cue(69.9,7,65.15,.085,[(0,0),(65.14,0),(65.2,1),(69,1),(TOTAL-.1,0),(TOTAL,0)])
 h=SR//10; k=n//h; v=np.sqrt((voc[:k*h].reshape(k,h,2)**2).mean((1,2))); d=(v>.02).astype(float); w=np.hanning(13); w/=w.sum(); d=np.convolve(np.pad(np.convolve(np.pad(d,2),np.ones(5),'valid')>0,6,'edge').astype(float),w,'valid'); D=np.interp(np.arange(n)/SR,(np.arange(k)+.5)*h/SR,10**(-7*d/20))[:,None].astype(np.float32)
 o=(mus*D+(fx+rev(fx,R1)*.2)*np.sqrt(D))*env([(0,1),(TOTAL-1.4,1),(TOTAL-.05,0)]); y=o+voc; pk=np.abs(y).max(); y=np.tanh(y*1.05)/1.05 if pk>.9 else y; y*=min(1,.87/np.abs(y).max())
 y.astype(np.float32).tofile('/tmp/mix.f32'); subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','/tmp/mix.f32','-c:a','pcm_s16le',f'{R}/open.wav'],check=True); os.remove('/tmp/mix.f32')

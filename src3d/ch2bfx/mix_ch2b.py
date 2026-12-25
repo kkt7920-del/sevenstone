@@ -32,7 +32,7 @@ add(fx,drum(.34),46.4); add(fx,boom(60,30,1.8),46.4,.22)
 # 아자르가 들은 폭우와 천둥: 10번에서 뚝 끊긴다
 def rain(d): x=noise(d,900,9000)*.55+noise(d,250,900)*.5; dr=np.zeros((int(d*SR),2),np.float32)
 rn=noise(33,1200,9000)*.5+noise(33,300,1200)*.5
-add(fx,rn[:int(10.7*SR)]*np.interp(np.arange(int(10.7*SR))/SR,[0,.05,10.0,10.7],[0,.16,.14,0])[:,None].astype(np.float32),50.0); add(fx,rn[:int(1.55*SR)]*np.interp(np.arange(int(1.55*SR))/SR,[0,.1,1.53,1.55],[0,.16,.16,0])[:,None].astype(np.float32),80.0)
+add(fx,rn[:int(10.7*SR)]*np.interp(np.arange(int(10.7*SR))/SR,[0,.05,10.0,10.7],[0,.16,.14,0])[:,None].astype(np.float32),50.0); add(fx,rn[:int(2.3*SR)]*np.interp(np.arange(int(2.3*SR))/SR,[0,.1,1.4,2.3],[0,.16,.14,0])[:,None].astype(np.float32),80.0)
 def thunder(t0,g): x=noise(4,30,220); k=np.arange(len(x))/SR; add(fx,x*(np.exp(-k*1.1)*np.minimum(1,k/.02)*(1+.6*np.sin(k*9)))[:,None].astype(np.float32),t0,g)
 thunder(50.0,1.3); thunder(54.6,.7); add(fx,boom(80,28,1.6),50.02,.30)
 b=62.0; k=0
@@ -43,14 +43,14 @@ r2=noise(9,1500,8000)*.45+noise(9,400,1500)*.35; add(fx,r2*np.interp(np.arange(l
 for t in(101.2,101.75,102.1): q=np.arange(int(.12*SR))/SR; y=(np.sin(2*np.pi*(900+1400*np.exp(-q*60))*q)*np.exp(-q*42)*.16).astype(np.float32); add(fx,np.stack([y,y*.8],1),t)
 add(fx,bell(196),106.9,.05); add(fx,boom(58,28,1.8),106.9,.18)
 M=rd(f'{R}/vo/mus.mp3')
-def cue(off,L,t0,lv,pts):
+def cue(off,L,t0,lv,pts,ref=None):
     x=np.zeros((n,2),np.float32); i0=int(t0*SR); q=M[int(off*SR):int((off+L)*SR)][:n-i0]; q=sosfiltfilt(butter(2,45,'hp',fs=SR,output='sos'),q,axis=0); low=sosfiltfilt(butter(1,170,'lp',fs=SR,output='sos'),q,axis=0); q=q-low*.35
-    x[i0:i0+len(q)]=q/np.sqrt((q**2).mean())*lv; return x*env(pts)
+    r=q[:int(ref*SR)] if ref else q; x[i0:i0+len(q)]=q/np.sqrt((r**2).mean())*lv; return x*env(pts)
 Z=(TOTAL,0)
-mus=cue(5.5,10.2,3.6,.085,[(0,0),(3.6,0),(4.6,1),(12.5,1),(13.8,0),Z])+cue(16.6,26,15.2,.085,[(0,0),(15.2,0),(16.4,1),(41,1),(43.5,0),Z])+cue(48,33.4,50.05,.125,[(0,0),(50.04,0),(50.1,1.1),(60.4,1.1),(61.5,.75),(71,.8),(75.6,.8),(76.1,.5),(79.3,.55),(79.9,1.25),(80.0,.35),(81.5,.35),(81.55,0),Z])+cue(91.6,17,91.6,.095,[(0,0),(91.6,0),(93.5,.8),(102,1),(108,.9),Z])
+mus=cue(5.5,12,3.6,.085,[(0,0),(3.6,0),(4.6,1),(12.5,1),(15.6,0),Z])+cue(16.6,26,15.2,.085,[(0,0),(15.2,0),(16.4,1),(41,1),(43.5,0),Z])+cue(48,36,50.05,.125,[(0,0),(50.04,0),(50.1,1.1),(60.4,1.1),(61.5,.75),(71,.8),(75.6,.8),(76.1,.5),(79.3,.55),(79.9,1.15),(80.3,.75),(81.5,.65),(84.2,0),Z],31.5)+cue(19.5,14.2,80.8,.075,[(0,0),(80.8,0),(83.2,1),(90.6,1),(94.2,0),Z])+cue(17,14.6,36.4,.07,[(0,0),(36.4,0),(39.5,.55),(43.5,.8),(45,1),(49.6,.9),(50.6,0),Z])+cue(91.6,17,91.6,.095,[(0,0),(91.6,0),(93.5,.8),(102,1),(108,.9),Z])
 h=SR//10; k=n//h; v=np.sqrt((voc[:k*h].reshape(k,h,2)**2).mean((1,2))); d=(v>.02).astype(float); w=np.hanning(13); w/=w.sum(); d=np.convolve(np.pad(np.convolve(np.pad(d,2),np.ones(5),'valid')>0,6,'edge').astype(float),w,'valid'); D=np.interp(np.arange(n)/SR,(np.arange(k)+.5)*h/SR,10**(-7.5*d/20))[:,None].astype(np.float32)
 E1=env([(0,1),(TOTAL-1.4,1),(TOTAL-.05,0)]); cutr=env([(0,1),(81.5,1),(81.53,0),(81.58,0),(81.6,1),(TOTAL,1)])
-o=(mus*D+(fx+rev(fx,R1)*.16*env([(0,1),(81.45,1),(81.5,0),(84,0),(84.5,1),(TOTAL,1)]))*np.sqrt(D))*E1*cutr; y=o+voc; pk=np.abs(y).max(); ov=[round(i*.5,1) for i in range(int(TOTAL*2)) if np.abs(y[int(i*.5*SR):int((i*.5+.5)*SR)]).max()>.95]; y=np.tanh(y*1.05)/1.05 if pk>.9 else y; y*=min(1,.87/np.abs(y).max())
+o=(mus*D+(fx+rev(fx,R1)*.16)*np.sqrt(D))*E1; y=o+voc; pk=np.abs(y).max(); ov=[round(i*.5,1) for i in range(int(TOTAL*2)) if np.abs(y[int(i*.5*SR):int((i*.5+.5)*SR)]).max()>.95]; y=np.tanh(y*1.05)/1.05 if pk>.9 else y; y*=min(1,.87/np.abs(y).max())
 y.astype(np.float32).tofile('/tmp/mix.f32'); subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','/tmp/mix.f32','-c:a','pcm_s16le',f'{R}/truth.wav'],check=True); os.remove('/tmp/mix.f32')
 g=lambda x,a,b:20*np.log10(np.sqrt((x[int(a*SR):int(b*SR)]**2).mean())+1e-9); hp=butter(3,250,'hp',fs=SR,output='sos'); HP=lambda x:sosfiltfilt(hp,x,axis=0); vh,oh=HP(voc),HP(o); print('peak',pk,ov)
 for k,a,b,T in V: print(f'{k:5}{T:6.1f} 말 {g(voc,T,T+b-a):6.1f} 나머지 {g(o,T,T+b-a):6.1f} | 250Hz↑ {g(vh,T,T+b-a):6.1f} {g(oh,T,T+b-a):6.1f}')
