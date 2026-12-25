@@ -4,13 +4,13 @@ from scipy.signal import butter,sosfiltfilt
 src=open('/home/claude/ch1/mix3_ch1.py').read(); SR=48000; n=int(TOTAL*SR)
 exec(src[src.index('def rd('):src.index('VT={k')])   # 소리 읽기·울림·섞기 도구는 1장 것을 그대로 쓴다
 exec(src[src.index('def lev('):src.index('voc=lev')])
-VT={k:np.zeros((n,2),np.float32) for k in('a','wh')}
+VT={k:np.zeros((n,2),np.float32) for k in('a','wh2')}
 for i,(k,a,b,t) in enumerate(V):
     x=fade(rd(f'{R}/vo/{k}.mp3',a,b)); q=x[np.abs(x[:,0])>.01]; x=x*min(2.2,(.12/np.sqrt((q**2).mean()))**.75)
-    if k=='wh':
+    if k=='wh2':
         m=x.mean(1); d=int(.013*SR); D=np.concatenate([np.zeros(d,np.float32),m])[:len(m)]; x=np.stack([m,D*.4] if i%2 else [D*.4,m],1)*(.62 if t<46 else .74)
     add(VT[k],x,t)
-voc=lev(VT['a'],.135); voc=voc+rev(voc,R1)*.10; w=lev(VT['wh'],.105); voc=voc+w+rev(w,R2)*.6
+voc=lev(VT['a'],.135); voc=voc+rev(voc,R1)*.10; w=lev(VT['wh2'],.090); voc=voc+w+rev(w,R2)*.6
 fx=np.zeros((n,2),np.float32)
 def amb(f,a,L,out,t,db,fa=.4,fb=.5):
     x=rd(f if '/' in f else f'{R}/vid/{f}.mp4',a,a+L,f'atempo={max(.5,min(2,L/out)):.4f}'); r=np.sqrt((x**2).mean()); x=np.tanh(x*(10**(db/20)/r)/.5)*.5; add(fx,fade(x,fa,min(fb,len(x)/SR/3)),t)
