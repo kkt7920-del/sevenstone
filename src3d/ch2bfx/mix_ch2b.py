@@ -39,6 +39,14 @@ b=62.0; k=0
 while b<79.6: u=(b-62)/17.6; add(fx,drum([.17,.07,.12,.07][k%4]*(.6+.6*u)*(.55 if 75.6<b<79.2 else 1),[1,1.25,1,1.25][k%4]),b); b+=.78-.42*u; k+=1
 add(fx,boom(70,30,1.2),79.85,.26)
 rg=np.arange(int(8*SR))/SR; rg=(np.sin(2*np.pi*3120*rg)*np.exp(-rg*.55)*np.minimum(1,rg/.4)*.010).astype(np.float32); add(fx,np.stack([rg,rg],1),81.6); add(fx,boom(52,30,1.4),87.65,.22)
+import json as _j   # 방울이 손에 닿는 소리
+def drip(r,v,seed):
+    g=np.random.default_rng(seed); t=np.arange(int(.22*SR))/SR; f0=(1500-34*r)*g.uniform(.9,1.12); ph=2*np.pi*np.cumsum(f0*(1-.45*np.exp(-t/.012)))/SR; x=np.sin(ph)*np.exp(-t/.026)*np.minimum(1,t/.0012)*.55; b=g.normal(0,1,len(t)); b=np.convolve(b,np.ones(9)/9,'same')*np.exp(-t/.007)*1.1; return ((x+b)*v).astype(np.float32)
+dr=np.zeros((n,2),np.float32)
+for i,(t,r,sk,px) in enumerate(_j.load(open(R+'/drops.json'))+[[-1.08,6,True,.38],[-.58,6,True,.6],[-.2,6,True,.41]]):
+    if 87.6+t>91.5: continue
+    v=(.030+.0042*r)*(1 if sk else .45)*(1.5 if i<2 else 1)*(.55 if t<0 else 1)*float(np.interp(t,[0,3.3,3.9],[1,1,.2])); q=drip(r,v,i); add(dr,np.stack([q*(1.15-px),q*(.15+px)],1),87.6+t)
+add(fx,(dr+rev(dr,R2)*.5)[:int(93*SR)],0)
 r2=noise(9,1500,8000)*.45+noise(9,400,1500)*.35; add(fx,r2*np.interp(np.arange(len(r2))/SR,[0,1.2,5,8.2,9],[0,.05,.10,.09,0])[:,None].astype(np.float32),101.6)
 for t in(101.2,101.75,102.1): q=np.arange(int(.12*SR))/SR; y=(np.sin(2*np.pi*(900+1400*np.exp(-q*60))*q)*np.exp(-q*42)*.16).astype(np.float32); add(fx,np.stack([y,y*.8],1),t)
 add(fx,bell(196),106.9,.05); add(fx,boom(58,28,1.8),106.9,.18)
