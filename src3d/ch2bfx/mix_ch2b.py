@@ -32,7 +32,7 @@ add(fx,drum(.34),46.4); add(fx,boom(60,30,1.8),46.4,.22)
 # 아자르가 들은 폭우와 천둥: 10번에서 뚝 끊긴다
 def rain(d): x=noise(d,900,9000)*.55+noise(d,250,900)*.5; dr=np.zeros((int(d*SR),2),np.float32)
 rn=noise(33,1200,9000)*.5+noise(33,300,1200)*.5
-add(fx,rn[:int(10.7*SR)]*np.interp(np.arange(int(10.7*SR))/SR,[0,.05,10.0,10.7],[0,.16,.14,0])[:,None].astype(np.float32),50.0); add(fx,rn[:int(2.3*SR)]*np.interp(np.arange(int(2.3*SR))/SR,[0,.1,1.4,2.3],[0,.16,.14,0])[:,None].astype(np.float32),80.0)
+add(fx,rn[:int(10.7*SR)]*np.interp(np.arange(int(10.7*SR))/SR,[0,.05,9.2,10.3],[0,.16,.14,0])[:,None].astype(np.float32),50.0); add(fx,rn[:int(2.3*SR)]*np.interp(np.arange(int(2.3*SR))/SR,[0,.1,1.4,2.3],[0,.16,.14,0])[:,None].astype(np.float32),80.0)
 def thunder(t0,g): x=noise(4,30,220); k=np.arange(len(x))/SR; add(fx,x*(np.exp(-k*1.1)*np.minimum(1,k/.02)*(1+.6*np.sin(k*9)))[:,None].astype(np.float32),t0,g)
 thunder(50.0,1.3); thunder(54.6,.7); add(fx,boom(80,28,1.6),50.02,.30)
 b=62.0; k=0
