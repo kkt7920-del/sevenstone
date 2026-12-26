@@ -19648,7 +19648,7 @@ let C3_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'rakan' && zoneId === 'c3fort' && Q.stage === 11) C3_LAST = 1; return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'ruby' && C3_LAST)) return sg.apply(this, arguments); C3_LAST = 0;
-    DLG_MODE = 'npc'; showDialog('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 참는 것이 거짓이다." 그러더군. 이걸 쥐자 몸이 사라졌어. 아무도 나를 보지 않으니, 아무도 나를 막지 않았지. 배고프면 먹었고, 갖고 싶으면 빼앗았다. 그게 사는 거라고 믿었다.</p><p>그런데 이상하지. 아무리 먹어도… 배가 고팠다. 아무리 가져도 손이 비어 있었다. 보이지 않는 동안, 나는 나도 볼 수 없었던 거다.</p><p>호박은… 저 상자에 있다. 가져가라. 나는 이제… 좀 배가… 부르군.</p>`,
+    DLG_MODE = 'npc'; showDialog('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼. 품속에서 딱딱하게 굳은 빵 하나가 보인다.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>동생이 하나 있었다. 우리는 늘 배가 고팠고, 아무도 우리를 돌아보지 않았지. 그때 회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 너희를 지켜 주지 않은 자들이 죄인이다." 이걸 쥐자 몸이 사라졌어. 그날 밤, 처음으로 빵을 훔쳤다. 그 아이에게 주려고.</p><p>그런데 그 아이도… 나를 보지 못하더군. 그 뒤로는 갖고 싶은 건 다 빼앗았다. 그런데도 이상하지. 아무리 먹어도… 배가 고팠다.</p><p>호박은… 저 상자에 있다. 가져가라. 이 빵은… 두고 가라. 줄 사람이… 있다.</p>`,
       [{ label: '…', fn: () => { closeDialog(); toast('라칸이 숨을 거두었습니다 · 상자에서 땅의 호박을 되찾았습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 // after 라칸 the next step is 하이람 in 카르세드, not 오르나
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c3fort') msg = '카르세드의 세공사 하이람에게 돌아가세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
@@ -23687,8 +23687,8 @@ function lgShards(x, y, n, up) {
     return lt.call(this, t, fn); }; }
 
 /* ===== 2026-12-15 시작 흐름: 메인 → 인트로 영상 → 직업 선택 → 이름 → 마을 =====
-   첫 화면엔 제목과 '새 게임'·'이어하기'만. 새 게임은 영상(건너뛰기 가능) 뒤에 직업을 고르고 이름을 정하면 마을로 들어간다.
-   이어하기는 저장된 캐릭터 카드만 고르면 바로 들어간다. 정한 이름은 Q.pname에 저장되어 아래 정보줄에 나온다.
+   첫 화면엔 '플레이하기' 하나만(2026-12-27). 처음이면 영상(건너뛰기 가능) 뒤에 직업을 고르고 이름을 정하면 마을로 들어간다.
+   저장된 캐릭터가 있으면 영상 없이 캐릭터 화면으로 가고, 저장된 카드가 맨 앞에 온다. 정한 이름은 Q.pname에 저장되어 아래 정보줄에 나온다.
    자동 점검(navigator.webdriver)에선 이름 창 없이 예전처럼 바로 시작한다. */
 const FL = { seen: false, naming: false };
 { const st = document.createElement('style');
@@ -23700,6 +23700,7 @@ const FL = { seen: false, naming: false };
   + '.flBtn:hover{filter:brightness(1.15);transform:translateY(-1px)}.flBtn.sub{font-size:15px;color:#d8c69c;background:rgba(20,15,9,.8)}'
   + '.flBack{display:none;margin:0 0 10px;font:600 13px/1 sans-serif;color:#d8c69c;background:none;border:1px solid #6b5330;border-radius:6px;padding:8px 12px;cursor:pointer}.intro.mSel .flBack{display:inline-block}'
   + '.intro.mCont .card:not(.saved){display:none}'
+  + '#cards .card .cact:not([hidden]){position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0 8px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;background:rgba(6,5,8,.62);z-index:6;transform:none}#cards .card .cact .btn{flex:0 1 auto;width:auto;height:auto;min-height:40px;white-space:nowrap;writing-mode:horizontal-tb;font-size:14px;line-height:1;padding:10px 12px;margin:0}'
   + '#flName{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(4,4,6,.72)}'
   + '#flName .nb{width:min(380px,90vw);padding:24px 22px 20px;border-radius:12px;background:linear-gradient(180deg,rgba(46,34,20,.97),rgba(18,13,8,.98));border:1px solid #8c6c3e;box-shadow:0 12px 40px rgba(0,0,0,.6);text-align:center;color:#e8dcc0}'
   + '#flName h3{margin:0 0 6px;font:700 20px/1.2 var(--display);color:#ecd08f}#flName p{margin:0 0 16px;font-size:13px;color:#c9b48a}'
@@ -23712,20 +23713,25 @@ const FL_NAMES = ['아론', '에녹', '세라', '노아', '레아', '하엘', '�
 function flSetMode(m) {
   const box = document.querySelector('#intro .intro'); if (!box) return;
   box.classList.toggle('mMain', m === 'main'); box.classList.toggle('mSel', m !== 'main'); box.classList.toggle('mCont', m === 'cont');
-  document.querySelectorAll('#cards .card').forEach(cd => { const p = cd.querySelector('[data-pick]'); cd.classList.toggle('saved', !!(p && SAVES[p.dataset.pick])); });
+  document.querySelectorAll('#cards .card').forEach(cd => { const p = cd.querySelector('[data-pick]'); cd.classList.toggle('saved', !!(p && SAVES[p.dataset.pick])); const c = cd.querySelector('[data-cont]'); if (c) c.textContent = '플레이하기'; });
+  { const g = $('cards'); if (g && m !== 'main') [...g.querySelectorAll('.card.saved')].reverse().forEach(c => g.insertBefore(c, g.firstChild)); }
   if (m !== 'main') { const cs = box.querySelector('.csel'); if (cs) cs.scrollIntoView({ block: 'nearest' }); }
+}
+const flAny = () => typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
+function flPlay() {   // 플레이하기: 저장된 캐릭터가 있으면 캐릭터 화면으로, 없으면 인트로 영상부터
+  flMainShow(false); if (flAny()) { FL.seen = false; flSetMode('new'); return; }
+  const m = FLM.muted && FLM.muted(); FL.seen = true; flMusic(false); playIntro(() => { flSetMode('new'); if (FLM.muted && !m) flMusic(true); });
 }
 function flInit() {
   const box = document.querySelector('#intro .intro'); if (!box || box.querySelector('.flBtns')) return;
-  const head = box.firstElementChild, anySave = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
+  const head = box.firstElementChild;
   const b = document.createElement('div'); b.className = 'flBtns';
-  b.innerHTML = '<button class="flBtn" id="flNew">새 게임</button>' + (anySave ? '<button class="flBtn sub" id="flCont">이어하기</button>' : '');
+  b.innerHTML = '<button class="flBtn" id="flNew">플레이하기</button>';
   head.appendChild(b);
   const back = document.createElement('button'); back.className = 'flBack'; back.textContent = '◀ 처음으로';
   const cs = box.querySelector('.csel'); if (cs) cs.insertBefore(back, cs.firstChild);
   back.onclick = () => flSetMode('main');
-  b.querySelector('#flNew').onclick = () => { FL.seen = true; playIntro(() => flSetMode('new')); };
-  const c = b.querySelector('#flCont'); if (c) c.onclick = () => flSetMode('cont');
+  b.querySelector('#flNew').onclick = () => flPlay();
   flSetMode('main');
 }
 function flAskName(cls, done) {
@@ -23749,7 +23755,7 @@ document.addEventListener('click', e => {
   if (FL.naming || navigator.webdriver) return;
   const b = e.target.closest && e.target.closest('#cards [data-pick], #cards [data-new]'); if (!b) return;
   const k = b.dataset.pick || b.dataset.new;
-  if (b.dataset.pick && SAVES[k]) return;            // a saved character: its 이어하기/새로 시작 buttons show first
+  if (b.dataset.pick && SAVES[k]) return;            // a saved character: its 플레이하기/새로 시작 buttons show first
   if (b.dataset.new && !b.dataset.armed) return;     // '새로 시작' asks once more before it wipes the save
   e.stopPropagation(); e.preventDefault();
   flAskName(k, name => { FL.naming = true; try { startGame(k, null); } finally { FL.naming = false; }
@@ -23764,7 +23770,7 @@ document.addEventListener('click', e => {
 
 /* ===== 메인 화면 (2026-12-15) =====
    전체 화면 배경: 일곱 악함의 가디언 앞에 홀로 선 가디언(인트로 영상의 한 컷을 앞뒤로 되감아 이은 10초 반복), 떠오르는 빛가루,
-   가운데 인장과 LAST GUARDIAN 제목, 아래 메뉴(새 게임 · 이어하기 · 인트로 영상). 처음 누를 때부터 1장 성 BGM이 흐르고,
+   가운데 인장과 LAST GUARDIAN 제목, 아래 메뉴(플레이하기 · 설정 · 인트로 영상). 처음 누를 때부터 1장 성 BGM이 흐르고,
    게임에 들어가면 서서히 꺼진다. */
 const FLM = { aud: null, want: false };
 { const st = document.createElement('style');
@@ -23813,12 +23819,11 @@ function flFade(to) { const a = FLM.aud; if (!a) return; clearInterval(FLM.ft); 
 function flMainShow(on) { const m = $('flMain'); if (m) { m.hidden = !on; if (on && FLM.vRetry) setTimeout(FLM.vRetry, 0); } }
 function flMainInit() {
   if ($('flMain') || !$('intro')) return;
-  const anySave = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
   const m = document.createElement('div'); m.id = 'flMain';
   let motes = ''; for (let i = 0; i < 26; i++) motes += `<i class="mote" style="left:${(Math.random() * 100).toFixed(1)}%;--dx:${((Math.random() - .5) * 120).toFixed(0)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s;transform:scale(${(.5 + Math.random()).toFixed(2)})"></i>`;
   m.innerHTML = '<video class="bg" poster="art/main_bg.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="art/main_bg.mp4" type="video/mp4"><source src="/_blob/1f3bbf4508711c69f2a8e6c407a96d8e" type="video/mp4"></video><div class="fog"></div><div class="vg"></div>' + motes
     + '<div class="hd"><h1 class="lgT">LAST GUARDIAN</h1><div class="tag">일곱 보석과 마지막 가디언</div></div>'
-    + '<div class="mn"><button class="flBtn" id="flmNew">새 게임</button>' + (anySave ? '<button class="flBtn" id="flmCont">이어하기</button>' : '')
+    + '<div class="mn"><button class="flBtn" id="flmNew">플레이하기</button>'
     + '<button class="flBtn sub" id="flmSet">설정</button><button class="flBtn sub" id="flmIntro">인트로 영상</button></div>'
     + '<button class="snd" id="flmSnd" title="소리">🔊</button><div class="ft">쿼터뷰 액션 RPG · 프로토타입</div>';
   document.body.appendChild(m);
@@ -23840,8 +23845,7 @@ function flMainInit() {
   const first = () => { m.removeEventListener('pointerdown', first, true); if (!muted && !m.hidden) flMusic(true); };
   m.addEventListener('pointerdown', first, true);
   snd.onclick = e => { e.stopPropagation(); muted = !muted; snd.textContent = muted ? '🔇' : '🔊'; try { localStorage.setItem('lg-main-mute', muted ? '1' : '0'); } catch (_) { } flMusic(!muted); };
-  m.querySelector('#flmNew').onclick = () => { FL.seen = true; flMusic(false); flMainShow(false); playIntro(() => { flSetMode('new'); if (!muted) flMusic(true); }); };
-  const c = m.querySelector('#flmCont'); if (c) c.onclick = () => { flMainShow(false); flSetMode('cont'); };
+  m.querySelector('#flmNew').onclick = () => flPlay();
   m.querySelector('#flmSet').onclick = () => openSettings();
   m.querySelector('#flmIntro').onclick = () => { flMusic(false); playIntro(() => { if (!muted) flMusic(true); }); };
   // leaving for the game: the title music fades out
@@ -23931,14 +23935,9 @@ function flFx(m) {
 }
 
 /* 게임 안에서 돌아오기: '처음 화면으로'는 메인 화면으로, 메뉴의 '캐릭터 선택으로'는 새 직업 선택 화면(저장된 캐릭터)으로 */
-function flMainRefresh() {
-  const mn = document.querySelector('#flMain .mn'); if (!mn) return;
-  const any = typeof SAVES === 'object' && Object.keys(SAVES || {}).length > 0;
-  if (any && !$('flmCont')) { const b = document.createElement('button'); b.className = 'flBtn'; b.id = 'flmCont'; b.textContent = '이어하기'; b.onclick = () => { flMainShow(false); flSetMode('cont'); }; mn.insertBefore(b, $('flmSet') || $('flmIntro')); }
-}
-function flToMain() { flMainRefresh(); flSetMode('main'); if (FLM.muted && !FLM.muted()) flMusic(true); }
+function flToMain() { flSetMode('main'); if (FLM.muted && !FLM.muted()) flMusic(true); }
 { const qb = $('quitBack'); if (qb) qb.addEventListener('click', e => { e.stopImmediatePropagation(); $('quitScr').hidden = true; flToMain(); }, true); }
-{ const bs = backToSelect; backToSelect = function () { const r = bs.apply(this, arguments); try { flMainRefresh(); flMainShow(false); flSetMode('cont'); } catch (_) { } return r; }; }
+{ const bs = backToSelect; backToSelect = function () { const r = bs.apply(this, arguments); try { flMainShow(false); flSetMode('new'); } catch (_) { } return r; }; }
 /* ===== 2026-12-16 닉네임 바꾸기: 설정 창에서 언제든 바꿀 수 있고, 이름 없이 저장된 캐릭터로 들어오면 한 번 물어본다 ===== */
 function flRename(first) {
   if (document.getElementById('flName')) return;
@@ -27516,6 +27515,7 @@ function cxDetail(R) { const D = R.querySelector('.cxd'), i = CDX.L && CDX.L[CDX
    jade · 바르톨이 쓰러지며 바닥에 떨어진 초록 보석을 주우면 보석 속으로 빨려 들어가며 나온다 → tg_body.js. 언제든 건너뛸 수 있고, 설정에서 다시 본다.
    ch2  · 1장을 마치며 오르나에게 보상을 받은 직후 한 번 나온다 (2026-12-25)
    amber · 아자르가 쓰러지며 떨어뜨린 호박빛 보석을 주우면 나온다 → tg_body.js (2026-12-25)
+   ruby · 라칸이 쓰러지며 떨어뜨린 붉은 보석을 주우면 나온다 → tg_body.js (2026-12-27)
    보석을 정화할 때는 영상이 나오지 않는다 (2026-12-25 규디 요청) */
 const stvOff = () => navigator.webdriver && !window.__ivTest;
 // 보상 창이 열릴 때 첫 조각을 미리 받아 두어 영상이 바로 시작되게 한다
@@ -27534,7 +27534,8 @@ function stvCh2() { if (stvOff() || Q.vCh2) return; Q.vCh2 = 1; persist(); playI
         if (typeof Q === 'object' && Q && (Q.vJade || (Q.pure && Q.pure.includes('jade')))) { row('비취가 담은 진실', '보석 속에서 본 바르톨의 거래와 마지막', 'stJade'); document.getElementById('stJade').onclick = () => { closeDialog(); playIntro(null, 'jade'); }; }
         if (typeof Q === 'object' && Q && Q.stage >= 5) { row('2장 · 땅의 심장', '풍요롭던 오아시스에 기근이 찾아온 날', 'stCh2'); document.getElementById('stCh2').onclick = () => { closeDialog(); playIntro(null, 'ch2'); }; }
         if (typeof Q === 'object' && Q && (Q.vAmber || Q.stage >= 9 || (Q.stones || []).includes('amber'))) { row('땅의 호박이 담은 진실', '보석 속에서 본 아자르의 밤과 비', 'stAmber'); document.getElementById('stAmber').onclick = () => { closeDialog(); playIntro(null, 'amber'); }; }
-        if (typeof Q === 'object' && Q && Q.stage >= 9) { row('3장 · 본능의 도시', '아인샘을 떠난 마차가 돌아오지 않는다', 'stCh3'); document.getElementById('stCh3').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ch3'); }; } } } catch (e) { console.warn('stv', e); }
+        if (typeof Q === 'object' && Q && Q.stage >= 9) { row('3장 · 본능의 도시', '아인샘을 떠난 마차가 돌아오지 않는다', 'stCh3'); document.getElementById('stCh3').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ch3'); }; }
+        if (typeof Q === 'object' && Q && IV_SRC.ruby && ((Q.vGem && Q.vGem.ruby) || Q.stage >= 13 || (Q.stones || []).includes('ruby'))) { row('루비가 담은 진실', '보석 속에서 본 배고픈 남매와 빵 하나', 'stRuby'); document.getElementById('stRuby').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ruby'); }; } } } catch (e) { console.warn('stv', e); }
     return r; }; }
 // 영상이 도는 동안에는 뒤의 게임을 멈춘다: 휴대폰에서 영상이 끊기지 않고, 그 사이 다치지도 않는다
 { const fs0 = frameStep; frameStep = function (now) { if (started && document.getElementById('ivWrap')) { last = now; return; } return fs0.apply(this, arguments); }; }
