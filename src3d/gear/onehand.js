@@ -78,10 +78,16 @@ window.poseOne=(nm,t,m,mL)=>{ const T=THREE,Q=OHP[nm],V=(...a)=>new T.Vector3(..
  const ax=n=>LEG.px.x+LEG[n].hx*Q.sp, rf=k(22); legTo('L',ax('L'),LEG.L.ay+k(20)*L,LEG.px.z+k(18)*L,k(20)*1.2); legTo('R',ax('R'),LEG.R.ay+k(21)*L+.20*L*Math.sin(rf)*.9,LEG.px.z+k(19)*L,rf);
  const e=armsOne(m,mL,[k(1),k(2),k(3)],[k(4),k(5),k(6)],[1,2,3].map(c=>kcur(Q.N,t,c)),[k(7),k(8),k(9)],[k(10),k(11),k(12)],k(13)); if(Q.yw){ const a=kcur(Q.yw,t,1); if(a) yaw('Pelvis',a); } root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 // 2026-12-25 달리기: 두 팔이 다리와 엇갈려 앞뒤로 흔들리고(앞으로 올 때 팔꿈치가 굽어 손이 올라간다), 검은 주먹에 쥔 채 앞위를 향했다가 뒤로 가면 눕는다. 어깨도 함께 돈다
-window.RUNP=window.RUNP||{kind:'B'};
+window.RUNP=window.RUNP||{kind:'D'};
 window.gaitOne=(kind,t,m,mL)=>{ const c=Math.cos(2*Math.PI*t), q=Math.cos(4*Math.PI*(t-.2)); poseGait(kind==='run'?'orun':'walk',t); let e;
  if(kind==='run'){ const a=Math.cos(2*Math.PI*(t-.03)), f=(a+1)/2, s=f*f*(3-2*f), l=(k0,k1)=>k0+(k1-k0)*s, g=(1-Math.cos(2*Math.PI*(t-.03)))/2, r=(k0,k1)=>k0+(k1-k0)*g; yaw('Spine1',.10*c);
-  const S=RUNP.kind==='A'?[[-.66,l(-.74,-.52)+.03*q,l(-.42,.42)],[l(-.34,-.30),l(-.62,-.20),l(-.70,-.93)]]:[[-.62,l(-.72,-.46)+.03*q,l(-.42,.50)],[l(-.30,-.20),l(.88,.94),l(.22,-.34)]];
+  const S=RUNP.kind==='A'?[[-.66,l(-.74,-.52)+.03*q,l(-.42,.42)],[l(-.34,-.30),l(-.62,-.20),l(-.70,-.93)]]:[[-.62,l(-.72,-.46)+.03*q,l(-.42,.50)],...(RUNP.kind==='D'?[[l(-.62,-.46),l(-.16,.22),l(.77,.86)]]:RUNP.kind==='C'?[[l(-.42,-.26),l(.16,.52),l(.89,.81)]]:[[l(-.30,-.20),l(.88,.94),l(.22,-.34)]])];
   e=armsOne(m,mL,S[0],S[1],RUNP.kind==='A'?[0,1,0]:[1,0,0],[r(.44,.34),r(-.62,-.36)+.03*q,r(-.12,.62)],[r(.88,.60),.04,r(.45,.80)],r(-.25,.06)); }
  else e=armsOne(m,mL,[-.67,-.50+.02*q,.32+.10*c],[-.42,.86,.10+.05*q],[0,1,-.2],[.36,-.42+.02*q,.58-.07*c],[.62,.05,.85],0);
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
+// 2026-12-27 달리기: 칼끝을 뒤로 낮춰 끌고 달린다. 두 팔은 다리와 엇갈려 흔들리고, 칼끝은 손보다 조금 늦게 따라온다. 방패는 팔뚝 옆으로 내려 얼굴을 가리지 않는다
+window.RSET={T:{R0:[-.76,-.68,-.52],R1:[-.60,-.70,.30],B0:[-.42,-.02,-.91],B1:[-.30,-.30,-.90],L0:[.62,-.78,-.26],L1:[.40,-.52,.52],N0:[.98,.05,.12],N1:[.86,.06,.50]}};
+window.gaitR=(Z,t,m,mL)=>{ const w=2*Math.PI,c=Math.cos(w*t),q=Math.cos(2*w*(t-.2)); poseGait('orun',t); yaw('Spine1',.13*c);
+ const e01=x=>{const f=(x+1)/2; return f*f*(3-2*f)}, s=e01(Math.cos(w*(t-.03))), g=1-e01(Math.cos(w*(t-.03))), v=e01(Math.cos(w*(t-.09))) /* 칼끝은 손보다 조금 늦게 */, mx=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k);
+ const H=mx(Z.R0,Z.R1,s), S=mx(Z.L0,Z.L1,g); H[1]+=.025*q; S[1]+=.025*q; const e=armsOne(m,mL,H,mx(Z.B0,Z.B1,v),[1,0,0],S,mx(Z.N0,Z.N1,g),0); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
+{ const G0=window.gaitOne; window.gaitOne=(k,t,m,mL)=>k==='run'?gaitR(RSET.T,t,m,mL):G0(k,t,m,mL); }
