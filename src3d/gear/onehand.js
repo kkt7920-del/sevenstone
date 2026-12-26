@@ -85,9 +85,9 @@ window.gaitOne=(kind,t,m,mL)=>{ const c=Math.cos(2*Math.PI*t), q=Math.cos(4*Math
   e=armsOne(m,mL,S[0],S[1],RUNP.kind==='A'?[0,1,0]:[1,0,0],[r(.44,.34),r(-.62,-.36)+.03*q,r(-.12,.62)],[r(.88,.60),.04,r(.45,.80)],r(-.25,.06)); }
  else e=armsOne(m,mL,[-.67,-.50+.02*q,.32+.10*c],[-.42,.86,.10+.05*q],[0,1,-.2],[.36,-.42+.02*q,.58-.07*c],[.62,.05,.85],0);
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
-// 2026-12-27 달리기: 칼끝을 뒤로 낮춰 끌고 달린다. 두 팔은 다리와 엇갈려 흔들리고, 칼끝은 손보다 조금 늦게 따라온다. 방패는 팔뚝 옆으로 내려 얼굴을 가리지 않는다
-window.RSET={T:{R0:[-.76,-.68,-.52],R1:[-.60,-.70,.30],B0:[-.42,-.02,-.91],B1:[-.30,-.30,-.90],L0:[.62,-.78,-.26],L1:[.40,-.52,.52],N0:[.98,.05,.12],N1:[.86,.06,.50]}};
-window.gaitR=(Z,t,m,mL)=>{ const w=2*Math.PI,c=Math.cos(w*t),q=Math.cos(2*w*(t-.2)); poseGait('orun',t); yaw('Spine1',.13*c);
- const e01=x=>{const f=(x+1)/2; return f*f*(3-2*f)}, s=e01(Math.cos(w*(t-.03))), g=1-e01(Math.cos(w*(t-.03))), v=e01(Math.cos(w*(t-.09))) /* 칼끝은 손보다 조금 늦게 */, mx=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k);
- const H=mx(Z.R0,Z.R1,s), S=mx(Z.L0,Z.L1,g); H[1]+=.025*q; S[1]+=.025*q; const e=armsOne(m,mL,H,mx(Z.B0,Z.B1,v),[1,0,0],S,mx(Z.N0,Z.N1,g),0); root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
-{ const G0=window.gaitOne; window.gaitOne=(k,t,m,mL)=>k==='run'?gaitR(RSET.T,t,m,mL):G0(k,t,m,mL); }
+// 2026-12-27 달리기: 칼은 앞을 향하고, 두 팔은 어깨에서부터 다리와 엇갈려 흔들린다. 팔꿈치는 뒤를 향하고(PR·PL), 방패는 얼굴 아래 팔 옆에 둔다
+window.RSET2={H:{R0:[-.66,-.72,-.40],R1:[-.55,-.72,.44],B0:[-.26,-.14,.95],B1:[-.20,.24,.95],L0:[.60,-.70,-.10],L1:[.46,-.60,.46],N0:[.97,.05,.22],N1:[.84,.06,.54],PR:[-.38,-.30,-.87],PL:[.45,-.40,-.80]}};
+window.gaitF=(Z,t,m,mL)=>{ const w=2*Math.PI,c=Math.cos(w*t),q=Math.cos(2*w*(t-.2)); poseGait('orun',t); yaw('Spine1',.14*c);
+ const e=x=>{const f=(x+1)/2; return f*.45+.55*f*f*(3-2*f)}, s=e(Math.cos(w*(t-.03))), g=1-s, v=e(Math.cos(w*(t-.08))), mx=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k), H=mx(Z.R0,Z.R1,s), S=mx(Z.L0,Z.L1,g); H[1]+=.022*q-.05*Math.sin(Math.PI*s); S[1]+=.022*q-.03*Math.sin(Math.PI*g);
+ const A0=window.armTo; window.armTo=(sd,P)=>A0(sd,P,sd==='R'?Z.PR:Z.PL); let r; try{ r=armsOne(m,mL,H,mx(Z.B0,Z.B1,v),[1,0,0],S,mx(Z.N0,Z.N1,g),0); }finally{ window.armTo=A0; } root.updateMatrixWorld(true); return {miss:+r[0].toFixed(3),left:+r[1].toFixed(3)}; };
+{ const G0=window.gaitOne; window.gaitOne=(k,t,m,mL)=>k==='run'?gaitF(RSET2.H,t,m,mL):G0(k,t,m,mL); }
