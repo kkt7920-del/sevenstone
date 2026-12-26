@@ -19649,7 +19649,7 @@ let C3_LAST = 0;
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'ruby' && C3_LAST)) return sg.apply(this, arguments); C3_LAST = 0;
     DLG_MODE = 'npc'; showDialog('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 참는 것이 거짓이다." 그러더군. 이걸 쥐자 몸이 사라졌어. 아무도 나를 보지 않으니, 아무도 나를 막지 않았지. 배고프면 먹었고, 갖고 싶으면 빼앗았다. 그게 사는 거라고 믿었다.</p><p>그런데 이상하지. 아무리 먹어도… 배가 고팠다. 아무리 가져도 손이 비어 있었다. 보이지 않는 동안, 나는 나도 볼 수 없었던 거다.</p><p>호박은… 저 상자에 있다. 가져가라. 나는 이제… 좀 배가… 부르군.</p>`,
-      [{ label: '…', fn: () => { closeDialog(); toast('라칸이 숨을 거두었습니다 · 상자에서 땅의 호박을 되찾았습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+      [{ label: '…', fn: () => { closeDialog(); toast('라칸이 숨을 거두었습니다 · 상자에서 땅의 호박을 되찾았습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 // after 라칸 the next step is 하이람 in 카르세드, not 오르나
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c3fort') msg = '카르세드의 세공사 하이람에게 돌아가세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
 // the quest arrow from 하울 / 1장 to 3장 goes through the stone gate and the desert
@@ -20216,7 +20216,7 @@ let C4_LAST = 0;
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'topaz' && C4_LAST)) return sg.apply(this, arguments); C4_LAST = 0;
     DLG_MODE = 'npc'; showDialog('아벨', '대신전 지하 성소', `<p>(노란 보석이 그의 이마에서 떨어진다. 그를 감싸던 금빛이 갈라지며 부서진다. 금 껍데기 속에서 여윈 사람이 무너지듯 주저앉는다. 아벨이다.)</p><p>…가디언이군. 카르세드에서 보고 처음이오. 나를 보시오. 이 꼴을.</p><p>처음엔 정말로 도우러 왔소. 아이가 나았을 때, 나는 엘께 감사했소. 그런데 사람들이 내게 감사하더군. 그 감사가… 달았소. 한 번, 두 번. 어느새 나는 엘께 여쭙지 않고 대답하고 있었소.</p><p>회색 망토는 내게 아무것도 강요하지 않았소. 돌 하나를 주고, 내가 원하던 말을 해 주었을 뿐이오. "그대가 곧 빛이 될 것이다." …나는 그 말을 믿고 싶었소.</p><p>미갈에게… 요압에게… 침묵의 마을 사람들에게… 미안하다고. 아니, 그건 내가 직접 해야 할 말이었는데. 이제 늦었구려.</p><p>(그가 손을 들어 무너진 상을 가리킨다.) 저건 엘이 아니오. 나도 아니오. 그냥… 금이오.</p><p>(아벨이 눈을 감는다. 성소에 오랜만에, 어둠이 내린다. 그 어둠이 이상하게 편안하다.)</p>`,
-      [{ label: '…', fn: () => { closeDialog(); toast('아벨이 숨을 거두었습니다 · 빛의 황옥을 손에 넣었습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+      [{ label: '…', fn: () => { closeDialog(); toast('아벨이 숨을 거두었습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 // after 헬렐 the next step is 오르나 (purify)
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c4d6') msg = '하울 마을 제단으로 돌아가 빛의 황옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
 // the quest arrow from 하울 / 1·2장 to 4장 goes the long way through 3장
@@ -21035,7 +21035,7 @@ let C5_LAST = 0;
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'sapphire' && C5_LAST)) return sg.apply(this, arguments); C5_LAST = 0;
     DLG_MODE = 'npc'; showDialog('니므', '탑 꼭대기', `<p>(푸른 보석이 그의 가슴에서 떨어져 구른다. 그를 감싸던 구름이 걷히며, 돌가루를 뒤집어쓴 늙은 석공이 무릎을 꿇는다.)</p><p>…가디언이오? 나는 이 탑을 마흔 해 동안 쌓았소. 처음엔 기다렸지. 엘이 해를 다시 띄우시길. 그런데 기다림이 너무 길었소.</p><p>그래서 쌓았소. 한 층, 또 한 층. 쌓는 동안에는 기다리지 않아도 되니까. 그러다 손님이 그 돌을 주었고… 나는 하늘을 덮어 버렸소. 아무도 위를 보지 못하게.</p><p>하늘이 멀어진 게 아니었소… 우리가 고개를 숙이고, 돌만 보고 있었지. (그가 고개를 든다. 구름이 갈라진 틈으로 하늘이 보인다.) 저기… 하늘이 보이는구려.</p>`,
-      [{ label: '…', fn: () => { closeDialog(); toast('니므가 숨을 거두었습니다 · 하늘의 청옥을 손에 넣었습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+      [{ label: '…', fn: () => { closeDialog(); toast('니므가 숨을 거두었습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c5d5') msg = '하울 마을 제단으로 돌아가 하늘의 청옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
 
 /* ---------- 비와 낮은 구름 (5장 바깥 지역) ---------- */
@@ -22011,7 +22011,7 @@ let C6_LAST = 0;
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'indigo' && C6_LAST)) return sg.apply(this, arguments); C6_LAST = 0; C6.total = 0; C6.pillar = null;
     DLG_MODE = 'npc'; showDialog('메샤르', '남보라 등대 꼭대기', `<p>(위에서 내려온 빛 속에서 남보라 돌이 그녀의 손을 떠나 구른다. 그림자들이 빛에 닿아 연기처럼 흩어진다.)</p><p>…모두에게 똑같이 나눠 주고 싶었어요. 그런데 내가 쥐고 나눈 빛은 그림자를 불렀죠.</p><p>빛은… 위에서 모두에게 똑같이 오는 것이었는데.</p><p>(메샤르는 그대로 눈을 감는다. 바다 위로 오랜만에 달이 떠오른다.)</p>`,
-      [{ label: '…', fn: () => { closeDialog(); toast('별과 달의 남옥을 손에 넣었습니다', 'gold'); later(1.6, () => sg(id)); } }]); }; }
+      [{ label: '…', fn: () => { closeDialog(); toast('메샤르가 눈을 감았습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c6d5') msg = '하울 마을 제단으로 돌아가 별과 달의 남옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
 
 /* ===== 마을 방어전: 그림자 군단장이 네르를 덮친다 ===== */
@@ -23567,7 +23567,8 @@ const IV_SRC = { intro: { url: INTRO_URL, parts: IV_PARTS },   // 장 영상은 
   ch2: { url: 'intro/ch2_open.mp4', cut: [73728, 230400], parts: ['f6f08115d79bf2c0043e6e3703ba3071', 'd8f839400c3fdd9a850b937621edc54d', '007e32fcc00a623e7a299ab06511c51f', 'd63cb0ce6d9b324127006b12e0e65462', 'ccb58db69f8101411bdfe17528432e0f', 'bfda204d5d71bd666dd8ad9d2cefaf3e'], name: '2장 영상' },
   amber: { url: 'intro/ch2_truth.mp4', parts: ['4392aadefb6be787534fe3d7238fd591', 'c08ae5f004285efc45228526a059732a', '1ea5fd8492f4c703914bb7fe7da91514', '8276ae5fd0c79b70ee10316ee0e1ee70', '3ae51539f62afa999ef1991aa7576a97', 'b5b3381cedea566508e0b08732d39485', '512993ec8641fbb0ea36724af469135c', '585aceb5a138400113d471fa91a86b1a', '489631cc5ef14727b845389350c0a738'], name: '땅의 호박이 담은 진실' },
   ch3: { url: 'intro/ch3_open.mp4', grain: 1, parts: ['c/ch3v0.wasm', 'a7c58dc5d84b9c9c9941544fbf48f26b', 'be76458a0f6dc18da156bc3cfa5ffb26'], name: '3장 영상' } };
-const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
+const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"', IV_AV = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"';   // av: AV1로 줄인 영상 (용량 약 1/4, 2026-12-26)
+const ivMime = key => IV_SRC[key].av ? IV_AV : IV_MIME;
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
 const ivPartUrl = (i, key) => window.__ivTest ? 'iv/' + (key === 'intro' ? 'v' : key + '_') + i + '.wasm' : /\//.test(IV_SRC[key].parts[i]) ? IV_SRC[key].parts[i] : '/_blob/' + IV_SRC[key].parts[i];   // '/'가 든 것은 아티팩트에 함께 둔 파일
 function ivUnwrap(buf) {   // wasm 껍데기(사용자 정의 구역) 안의 영상 조각을 꺼낸다
@@ -23585,11 +23586,12 @@ function ivAttach(v, sig, onProg, onFail, key) {   // 조각을 받아 이어 �
   const N = IV_SRC[key].parts.length, got = []; let done = 0; const prog = () => onProg(done / N);
   const want = i => got[i] || (got[i] = ivFetch(i, sig, key).then(b => { done++; prog(); return b; }));
   const MS = window.ManagedMediaSource || window.MediaSource;
-  if (MS && MS.isTypeSupported && MS.isTypeSupported(IV_MIME)) {
+  if (IV_SRC[key].av && !(MS && MS.isTypeSupported && MS.isTypeSupported(IV_AV)) && !v.canPlayType(IV_AV)) { setTimeout(() => onFail(new Error('AV1을 못 트는 기기')), 0); return true; }   // 영상은 건너뛰고 이야기만 잇는다
+  if (MS && MS.isTypeSupported && MS.isTypeSupported(ivMime(key))) {
     const ms = new MS(); try { v.disableRemotePlayback = true; } catch (_) { }
     v.src = URL.createObjectURL(ms);
     ms.addEventListener('sourceopen', () => {
-      let sb; try { sb = ms.addSourceBuffer(IV_MIME); } catch (e) { onFail(e); return; }
+      let sb; try { sb = ms.addSourceBuffer(ivMime(key)); } catch (e) { onFail(e); return; }
       const append = b => new Promise((ok, no) => { const f = () => { sb.removeEventListener('updateend', f); sb.removeEventListener('error', g); ok(); }, g = () => { sb.removeEventListener('updateend', f); sb.removeEventListener('error', g); no(new Error('append')); };
         sb.addEventListener('updateend', f); sb.addEventListener('error', g); sb.appendBuffer(b); });
       (async () => { for (let i = 0; i < N; i++) { want(i); if (i + 1 < N) want(i + 1); const b = await want(i); if (sig.aborted) return; await append(b); got[i] = null; }
@@ -27266,7 +27268,7 @@ setTimeout(() => {
       c.save(); c.translate(x, y - h + (n != null ? 3 : 2)); c.imageSmoothingQuality = 'high'; const mr = d.fl < 0 && wp ? -1 : 1; c.scale(mr, 1); if (u < 1) { c.translate(0, -s * .5); c.rotate(rot * mr); c.drawImage(im, sx, sy, sw, sw, -s / 2, -s / 2, s, s); } else { c.rotate(rot); const k = age < T + .12 && !wp ? 1 - .16 * Math.sin((age - T) / .12 * Math.PI) : 1; c.drawImage(im, sx, sy, sw, sw, -s / 2 * (2 - k), -s * k, s * (2 - k), s * k); }
       c.restore();
       if (u >= 1 && it.rar) { const q = (time * .55 + d.x * .37 + d.y * .21) % 1; if (q < .22) { const a = Math.sin(q / .22 * Math.PI), X = x + (((d.x * 91 | 0) % 7) / 7 - .4) * s * .4, Y = y - s * (.45 + ((d.y * 53 | 0) % 5) / 12), R = 9 * a; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = 1.4; c.beginPath(); c.moveTo(X - R, Y); c.lineTo(X + R, Y); c.moveTo(X, Y - R); c.lineTo(X, Y + R); c.stroke(); c.globalAlpha = a * .8; c.drawImage(fxGlow(rgb), X - R, Y - R, R * 2, R * 2); c.restore(); } }
-      const nm = it.name + (wp ? ` [${AF_K[afOf(it)][0]}]` : ''); c.save(); c.font = '600 10.5px "IBM Plex Sans KR", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; if (LBL.t !== time) { LBL.t = time; LBL.r.length = 0; } const w = c.measureText(nm).width + 6; let ly = y - s * .92 - 4 - (u < 1 ? h : 0); for (let k = 0; k < 12 && LBL.r.some(r => Math.abs(r[0] - x) < (r[2] + w) / 2 && Math.abs(r[1] - ly) < 12); k++) ly -= 13; LBL.r.push([x, ly, w]); c.fillStyle = 'rgba(10,8,6,.6)'; c.fillRect(x - w / 2, ly - 10, w, 13); c.fillStyle = RAR[it.rar].c; c.fillText(nm, x, ly); c.restore(); }; }
+      const nm = it.name + (wp ? ` [${AF_K[afOf(it)][0]}]` : ''); c.save(); c.font = '600 10.5px "IBM Plex Sans KR", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; if (LBL.t !== time) { LBL.t = time; LBL.r.length = 0; } const w = c.measureText(nm).width + 6; let ly = y - s * .92 - 4 - (u < 1 ? h : 0); for (let k = 0; k < 12 && LBL.r.some(r => Math.abs(r[0] - x) < (r[2] + w) / 2 && Math.abs(r[1] - ly) < 12); k++) ly -= 13; LBL.r.push([x, ly, w, d]); c.fillStyle = 'rgba(10,8,6,.6)'; c.fillRect(x - w / 2, ly - 10, w, 13); c.fillStyle = RAR[it.rar].c; c.fillText(nm, x, ly); c.restore(); }; }
   gdIm(); gbIm(); PILLAR_RGB[3] = '255,160,60'; PILLAR_RGB[4] = '255,64,48';   // 빛기둥도 등급 색과 같게
   /* ---------- 공격 형태: 기술이 적에게 닿는 순간(파동·궤도는 쓰는 순간) 무기의 형태가 한 번 더 터진다 ---------- */
   { const U = useSkill; useSkill = function (i) { const sk = P && P.alive && curForm().s[i], c0 = P ? P.skillCd[i] || 0 : 0, m0 = P ? P.mp : 0, r = U.apply(this, arguments); try { if (sk && !sk.tog && (((P.skillCd[i] || 0) > 0 && c0 <= 0) || P.mp < m0 - .5)) afArm(2); } catch (e) { console.warn('af', e); } return r; }; }
@@ -27558,7 +27560,7 @@ function tgGem(c, x, y, w, a, rot, G) {   // 진짜 비취 그림 한 알
   c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha *= a; c.translate(x, y); c.rotate(rot || 0); c.imageSmoothingQuality = 'high'; c.drawImage(I, -w / 2, -w / 2, w, w); c.restore(); return true;
 }
 function tgSpot(b, r0) {   // 걸어가서 주울 수 있는 자리 가운데 바르톨에게 가장 가까운 곳
-  let best = null; const ok = (x, y) => !blockedAt(x, y) && !solidAt(x, y);
+  let best = null; const ok = (x, y) => !blockedAt(x, y) && !solidAt(x, y) && !drops.some(d => d.k === 'item' && !d.got && dxy(d.x, d.y, x, y) < 1.5);
   for (let r = r0 || 1.2; r < 11 && !best; r += .7) for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r; if (!ok(x, y)) continue;
       const d = dxy(x, y, P.x, P.y); if (r0 && d < 1.8) continue; if (best && d >= best.d) continue; let p = d < 1.2; if (!p) { try { const q = findPath(P.x, P.y, x, y); p = !!(q && q.length); } catch (_) { } } if (p) best = { x, y, d }; }
   if (best && best.d > 5.5) { try { const q = findPath(P.x, P.y, best.x, best.y); let L = 0, lx = P.x, ly = P.y; for (const n of q) { const nx = n.x ?? n[0], ny = n.y ?? n[1]; L += dxy(lx, ly, nx, ny); lx = nx; ly = ny; if (L >= 3.6 && ok(nx, ny)) { best = { x: nx, y: ny, d: L }; break; } } } catch (_) { } }   // 멀리서 쓰러뜨렸으면 보석이 플레이어 쪽으로 굴러온다
@@ -27577,20 +27579,35 @@ function tgDrop() {
 { const sg = stoneGain; stoneGain = function (id) { if (id === 'jade' && zoneId === 'c1throne' && Q.btBody && !Q.gemUp && !Q.gem1) return; return sg.apply(this, arguments); }; }
 const tgStone = () => { Q.stones = Q.stones || []; if (Q.stage >= 4 && !Q.stones.includes('jade')) { Q.stones.push('jade'); logMsg('오염된 보석 획득 · 자연의 비취', 'gold'); $('quest').dataset.sig = ''; persist(); } };
 /* 2장: 아자르의 마지막 말 뒤에 호박이 가슴에서 떨어진다 → 주우면 "땅의 호박이 담은 진실" → 마른 하늘에서 비가 내린다 */
-const TGA = { x: 0, y: 0, sg: null };
+const TGA = { x: 0, y: 0, sg: null }, TGA_BOSS = { azar: 1, rakan: 1, helel: 1, nimr: 1, meshar: 1 };
 function tgAmber(sg) {
   if (TGM.on || TGM.busy) return; TGA.sg = sg; const b = TGA.x ? { x: TGA.x, y: TGA.y } : { x: P.x + 1, y: P.y }, s = tgSpot(b, 2.8);   // 떨어진 장비 더미와 겹치지 않게
-  Object.assign(TGM, { on: 1, k: 'amber', x: s.x, y: s.y, x0: b.x + .35, y0: b.y + .35, t0: time, warn: 0, hit: 0 });
+  Q.gemWait = 'amber'; persist(); tgCalm(); Object.assign(TGM, { on: 1, k: 'amber', x: s.x, y: s.y, x0: b.x + .35, y0: b.y + .35, t0: time, warn: 0, hit: 0 });
   try { if (ivUseParts()) fetch(ivPartUrl(0, 'amber')).catch(() => { }); } catch (_) { }
   later(1.3, () => toast('아자르의 가슴에서 나온 호박빛 보석이 바닥에 떨어졌습니다. 다가가서 주우세요', 'gold'));
 }
 function tgAmberPick() {
   TGM.on = 0; TGM.busy = 1; P.moveTo = null; P.path = null; P.target = null; P.interact = null; P.invulT = Math.max(P.invulT || 0, time + 6); sfx('crackbell', 150);
-  const fin = () => { TGM.busy = 0; Q.vAmber = 1; persist(); P.moveTo = null; P.target = null; flash(.8, '255,225,170'); toast('마른 하늘에서 비가 내리기 시작합니다.', 'gold'); const g = TGA.sg; TGA.sg = null; later(2.2, () => g ? g('amber') : stoneGain('amber')); };
+  const k = TGM.k, am = k === 'amber', fin = () => { TGM.busy = 0; if (am) Q.vAmber = 1; else (Q.vGem = Q.vGem || {})[k] = 1; Q.gemWait = 0; persist(); P.moveTo = null; P.target = null; flash(.8, tgK().g0); if (am) toast('마른 하늘에서 비가 내리기 시작합니다.', 'gold'); const g = TGA.sg; TGA.sg = null; later(am ? 2.2 : .6, () => { TG_PASS = 1; try { g ? g(k) : stoneGain(k); } finally { TG_PASS = 0; } }); };
+  if (!IV_SRC[k]) { ring(P.x, P.y, 2.6, `rgb(${tgK().g0})`, .7, 5); TGM.busy = 1; later(.5, fin); return; }   // 아직 영상이 없는 장은 줍는 즉시 얻는다
   if (stvOff()) { fin(); return; }
-  tgSuck(() => playIntro(fin, 'amber'));
+  tgSuck(() => playIntro(fin, k));
 }
-{ const k0 = kill; kill = function (m) { if (m && m.type === 'azar') { TGA.x = m.x; TGA.y = m.y; } return k0.apply(this, arguments); }; }
+{ const k0 = kill; kill = function (m) { if (m && TGA_BOSS[m.type]) { TGA.x = m.x; TGA.y = m.y; } return k0.apply(this, arguments); }; }
+/* 2026-12-26 3~6장도 1·2장처럼: 보스가 보석을 떨어뜨린다 → 플레이어가 줍는다 → (영상이 있는 장은 영상) → 보석을 얻는다 */
+for (const [k, zone, col] of [['ruby', 'c3fort', [255, 90, 74]], ['topaz', 'c4d6', [255, 216, 74]], ['sapphire', 'c5d5', [74, 168, 255]], ['indigo', 'c6d5', [118, 112, 255]]]) {
+  const c = col.join(','), f = m => col.map(v => (v / 255 * m).toFixed(2)).join(','), im = new Image();
+  const mk = () => { try { const e = document.createElement('canvas'), W = e.width = TGA_IMG.naturalWidth, H = e.height = TGA_IMG.naturalHeight, x = e.getContext('2d'); x.drawImage(TGA_IMG, 0, 0); x.globalCompositeOperation = 'color'; x.fillStyle = `rgb(${c})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'destination-in'; x.drawImage(TGA_IMG, 0, 0); im.src = e.toDataURL('image/webp', .92); } catch (_) { } };
+  if (TGA_IMG.complete && TGA_IMG.naturalWidth) mk(); else TGA_IMG.addEventListener('load', mk, { once: true });
+  TG_KIND[k] = { zone, name: { ruby: '붉은 보석', topaz: '노란 보석', sapphire: '푸른 보석', indigo: '남보랏빛 보석' }[k], img: im, sh: [f(1), f(1.05), f(.42)], beam: c, g0: c, g1: col.map(v => v * .6 | 0).join(','), tx: `rgb(${col.map(v => Math.min(255, v * .5 + 128) | 0).join(',')})`, bg: col.map(v => v * .03 | 0).join(',') }; }
+function tgStoneDrop(id, sg) {
+  if (TGM.on || TGM.busy || !TG_KIND[id]) { sg(id); return; } TGA.sg = sg; const b = TGA.x ? { x: TGA.x, y: TGA.y } : { x: P.x + 1, y: P.y }, s = tgSpot(b, 2.4); Q.gemWait = id; persist(); tgCalm();
+  Object.assign(TGM, { on: 1, k: id, x: s.x, y: s.y, x0: b.x + .35, y0: b.y + .35, t0: time, warn: 0, hit: 0 });
+  try { if (ivUseParts() && IV_SRC[id]) ivFetch(0, null, id).catch(() => { }); } catch (_) { }
+  later(1.8, () => { if (TGM.on && TGM.k === id) toast(`${TG_KIND[id].name}이 바닥에 떨어졌습니다. 다가가서 주우세요`, 'gold'); });
+}
+const tgCalm = () => { for (const m of [...monsters]) if (m.alive && m._bAdd) { m.hp = 0; kill(m); } };   // 보스가 불러낸 부하들도 함께 쓰러진다: 보석과 장비를 마음 놓고 줍게
+let TG_PASS = 0;
 // 아자르를 멈춘 뒤, 정화를 마칠 때까지 2장의 바깥 땅에 비가 내린다
 const TGR = []; { const t0 = window.btTop; window.btTop = c => { if (t0) t0(c); try {
     if (!Q || Q.stage !== 8 || !(Q.vAmber || (Q.stones || []).includes('amber')) || !ZONE || !ZONE.ch2 || ZONE.cave || CS.on) { TGR.length = 0; return; }
@@ -27599,7 +27616,7 @@ const TGR = []; { const t0 = window.btTop; window.btTop = c => { if (t0) t0(c); 
     for (const d of TGR) { const y = ((d[1] + time * 1.7 * d[2]) % 1.1 - .05) * H, x = ((d[0] - time * .10 * d[2]) % 1 + 1) % 1 * W, L = H * .06 * d[2]; c.moveTo(x, y); c.lineTo(x - L * .1, y + L); }
     c.stroke(); c.restore(); c.setTransform(m); } catch (_) { } }; }
 function tgPick() {
-  if (TGM.on && !TGM.busy && TGM.k === 'amber') return tgAmberPick();
+  if (TGM.on && !TGM.busy && TGM.k !== 'jade') return tgAmberPick();
   if (!TGM.on || TGM.busy) return; TGM.on = 0; TGM.busy = 1; P.moveTo = null; P.path = null; P.target = null; P.interact = null; P.invulT = Math.max(P.invulT || 0, time + 6);
   Q.gemUp = 1; persist(); sfx('crackbell', 150);
   const fin = () => { TGM.busy = 0; Q.vJade = 1; tgStone(); persist(); P.moveTo = null; P.target = null; flash(.8, '205,255,220'); BG_CHOICE.lie = { x: P.x + .55, y: P.y + .55, t0: time }; later(.7, () => bgChoice()); };
@@ -27671,9 +27688,13 @@ function tgSuck(go) {
     if (z < 6) shadow(c, sx, gy, 10);
     tgGem(c, sx, sy, 26, 1, T < F + .4 ? T * 7 : Math.sin(T * .9) * .12, K);
     if (b >= 1) { c.save(); c.font = '600 12px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.strokeText(K.name, sx, sy - 22); c.fillStyle = K.tx; c.fillText(K.name, sx, sy - 22); c.restore();
-      if (P && P.alive && !CS.on && dxy(P.x, P.y, TGM.x, TGM.y) < .85 && T > F + .9) setTimeout(tgPick, 0); } }; }
+      if (P && P.alive && !CS.on && tgReady() && T > F + .9) setTimeout(tgPick, 0); } }; }
+// 장비를 주우러 지나가다 보석을 밟아 영상이 먼저 시작되지 않게: 보석을 눌렀거나, 둘레에 주울 장비가 없거나, 그 위에 잠시 멈췄을 때만 줍는다
+function tgReady() {
+  if (dxy(P.x, P.y, TGM.x, TGM.y) >= .85) { TGM.stay = 0; return false; } if (P.interact && P.interact.id === 'c1gem') return true; if (P.loot && !P.loot.got) { TGM.stay = 0; return false; }
+  if (!drops.some(d => d.k === 'item' && !d.got && dxy(d.x, d.y, TGM.x, TGM.y) < 5)) return true; TGM.stay = TGM.stay || time; return time - TGM.stay > 1.1; }
 { const hc = handleClick; handleClick = function () {
-    try { if (TGM.on && zoneId === tgK().zone && P && P.alive) { const sx = isoX(TGM.x, TGM.y), sy = isoY(TGM.x, TGM.y); if (Math.abs(pointer.x - sx) < 36 && pointer.y > sy - 50 && pointer.y < sy + 20) { P.target = null; P.path = null; P.interact = { id: 'c1gem', x: TGM.x, y: TGM.y, reach: .95 }; P.moveTo = { x: TGM.x, y: TGM.y }; return; } } } catch (_) { }
+    try { if (TGM.on && zoneId === tgK().zone && P && P.alive) { const sx = isoX(TGM.x, TGM.y), sy = isoY(TGM.x, TGM.y); if (Math.abs(pointer.x - sx) < 36 && pointer.y > sy - 50 && pointer.y < sy + 20) { P.target = null; P.path = null; P.loot = null; P.interact = { id: 'c1gem', x: TGM.x, y: TGM.y, reach: .95 }; P.moveTo = { x: TGM.x, y: TGM.y }; return; } } } catch (_) { }
     return hc.apply(this, arguments); }; }
 { const oi = openInteract; openInteract = function (it) { if (it && it.id === 'c1gem') { tgPick(); return; } return oi.apply(this, arguments); }; }
 { const tr = travel; travel = function () { if (TGM.busy) return;
@@ -27681,9 +27702,11 @@ function tgSuck(go) {
     return tr.apply(this, arguments); }; }
 { const fs0 = frameStep; frameStep = function (now) { if (TGM.busy && document.getElementById('tgSuck')) { last = now; return; } return fs0.apply(this, arguments); }; }
 setInterval(() => { try { if (typeof started === 'undefined' || !started || !P || !Q) return;
-    if (TGM.on && TGM.k === 'amber') { if (zoneId !== TG_KIND.amber.zone) { TGM.on = 0; const g = TGA.sg; TGA.sg = null; if (g) g('amber'); } return; }
+    if (TGM.on && TGM.k !== 'jade') { if (zoneId !== tgK().zone) { TGM.on = 0; Q.gemWait = 0; const g = TGA.sg; TGA.sg = null; if (g) g(TGM.k); } return; }
+    if (Q.gemWait && !TGM.busy && !paused() && P.alive) { const id = Q.gemWait; if (ownStone(id) || hasStone(id) || !TG_KIND[id]) Q.gemWait = 0; else if (zoneId === TG_KIND[id].zone) { TGA.x = 0; tgStoneDrop(id, x => stoneGain(x)); } else { Q.gemWait = 0; stoneGain(id); } return; }   // 보석을 줍지 않고 껐다 켜도 잃지 않는다
     if (zoneId !== 'c1throne') { TGM.on = 0; if (Q.stage === 4 && Q.btBody && !(Q.stones || []).includes('jade')) stoneGain('jade'); return; }   // 다른 길로 방을 벗어났어도 보석은 잃지 않는다
     if (Q.btBody && Q.btLast && !Q.gem1 && !Q.cs1b && !Q.gemUp && !TGM.on && !TGM.busy && !BL.m && !CS.on && !monsters.some(m => m.bt && (m.alive || m.dead < 1.5))) tgDrop(); } catch (_) { } }, 900);
+{ const sg = stoneGain; stoneGain = function (id) { if (!TG_PASS && id !== 'jade' && TGM.k === id && (TGM.on || TGM.busy)) return; return sg.apply(this, arguments); }; }
 
 /* ===== 드래곤 슬래시 (2026-12-24): 선으로 그리던 만화풍 용 대신, 입체로 그려 둔 푸른 기운의 용 =====
    머리는 24방향 그림(art/drg_head.webp), 몸은 비늘 띠(art/drg_body.webp)를 뱀처럼 휘는 길을 따라 잘게 잘라 입힌다.
@@ -28785,6 +28808,47 @@ setTimeout(() => { const P0 = grParts; grParts = async function (cls, helm, weap
       const bs = GK_BS.indexOf(L.id[0]) + 1, bot = cls === 'mech' || cls === 'ibot', dru = cls === 'druid', cl = own || dru ? 0 : bot ? .45 : .55;   // 드루이드는 털까지 물들지 않게 그대로
       if (p.Z) p.Z = p.Z.map((z, i) => z && bs && !dru ? gfWear(z, L, i === 0 ? 8 : i === 2 ? 0 : 5, bot ? .6 : .95, .9, GF_BR[bs], bot ? 0 : .6) : z && gfWear(z, L, i === 0 || bot ? 8 : 5, i === 0 ? cl : own || dru ? 0 : .3, dru ? .85 : T(w[i]).sat)); if (p.HT) p.HT = gfWear(p.HT, L, 8, own ? 0 : .6, T(helm).sat);
       if (p.X) p.X = p.X.map((z, i) => { if (!z) return z; if (i === 3) return gfWear(z, L, 8, own ? 0 : .6, T(helm).sat); const t = T(w[i]); return t === GF_T.N || (i === 2 && (t === GF_T.R || t === GF_T.E)) ? null : gfWear(z, L, 4, own ? 0 : .6, t.sat); }); } catch (e) { console.warn('gf', e); } return p; }; }, 0);
+
+/* ===== 2026-12-26 전리품 줍기 (휴대폰) =====
+   1. 바닥의 장비가 쓰러진 보스·마을 사람보다 먼저 눌린다. 이름표와 그림 어디를 눌러도 되고, 손가락은 조금 빗나가도 알아듣는다
+   2. 누르다 손가락이 살짝 밀려도 엉뚱한 곳으로 걷지 않고, 발이 닿지 않는 자리의 장비는 손으로 끌려온다
+   3. 보스가 떨어뜨린 장비는 시신 위에 겹치지 않고 걸어갈 수 있는 둘레에 하나씩 놓이며, 그 방에 있는 동안 사라지지 않는다 */
+const LZ = { sx: 0, sy: 0, cx: 0, cy: 0, touch: 0, d0: 0, t0: 0 };
+cv.addEventListener('pointerdown', e => { LZ.touch = e.pointerType !== 'mouse'; LZ.sx = LZ.cx = e.clientX; LZ.sy = LZ.cy = e.clientY; }, true);
+cv.addEventListener('pointermove', e => { LZ.cx = e.clientX; LZ.cy = e.clientY; }, true);
+const lzItem = d => d && d.k === 'item' && !d.got;
+function lzAt(px, py) {   // 누른 자리의 장비: 이름표 → 그림, 손가락이면 둘레까지
+  let best = null, bs = 1; let k = 1; try { k = Math.max(.35, Math.abs(ctx.getTransform().a) * cv.getBoundingClientRect().width / cv.width) || 1; } catch (_) { } const pad = LZ.touch ? Math.min(26, 15 / k) : 3;
+  const hit = (d, x0, y0, x1, y1, w) => { const dx = Math.max(x0 - px, 0, px - x1), dy = Math.max(y0 - py, 0, py - y1), q = Math.hypot(dx, dy) / pad; if (q >= 1) return; const s = q * .8 + w + Math.min(.15, Math.hypot(px - (x0 + x1) / 2, py - (y0 + y1) / 2) / 900); if (s < bs || !best) { bs = s; best = d; } };
+  if (typeof LBL === 'object') for (const r of LBL.r) if (lzItem(r[3]) && drops.includes(r[3])) hit(r[3], r[0] - r[2] / 2, r[1] - 12, r[0] + r[2] / 2, r[1] + 4, 0);
+  for (const d of drops) if (lzItem(d)) { const x = isoX(d.x, d.y), y = isoY(d.x, d.y); hit(d, x - 17, y - 34, x + 17, y + 8, .05); }
+  return best;
+}
+function lzGo(d) { P.loot = d; P.target = null; P.pick = null; P.interact = null; P.path = null; P.moveTo = { x: d.x, y: d.y }; LZ.t0 = time; LZ.d0 = dxy(d.x, d.y, P.x, P.y); effects.push({ type: 'click', x: d.x, y: d.y, t: 0, dur: .4 }); if (P.bag.length >= BAG_MAX) toast('가방이 가득 찼습니다', 'red'); }
+{ const hc = handleClick; handleClick = function () {
+    try { if (P && P.alive && !CS.on && drops.length) { const px = pointer.x, py = pointer.y; let d = lzAt(px, py);
+        if (d && d !== lootAt(px, py) && monsterAt(px, py)) d = null;   // 싸우는 중에는 빗나간 손가락보다 적이 먼저
+        if (d && TGM.on && zoneId === tgK().zone && Math.hypot(px - isoX(TGM.x, TGM.y), py - isoY(TGM.x, TGM.y) + 14) < 18) d = null;   // 보석을 똑바로 누르면 보석
+        if (!d && zoneId === 'c1throne' && Q.btBody && !monsters.some(m => m.alive && m.bt)) { const b = Q.btBody, bx = isoX(b.x, b.y), by = isoY(b.x, b.y);   // 바르톨 둘레에 장비가 남아 있으면 말 대신 줍기
+          if (Math.abs(px - bx) < 62 && py > by - 46 && py < by + 22 && !(TGM.on && Math.hypot(px - isoX(TGM.x, TGM.y), py - isoY(TGM.x, TGM.y) + 14) < 40)) { let q = 1e9; for (const o of drops) if (lzItem(o) && dxy(o.x, o.y, b.x, b.y) < 4.2) { const s = Math.hypot(px - isoX(o.x, o.y), py - isoY(o.x, o.y) + 12); if (s < q) { q = s; d = o; } } } }
+        if (d) { lzGo(d); return; } } } catch (e) { console.warn('lz', e); }
+    return hc.apply(this, arguments); }; }
+{ const up = update; update = function (dt) { const r = up.apply(this, arguments);
+    try { const d = P && P.loot; for (const o of drops) if (o.keep && o.t > 60) o.t = 60;
+      if (lzItem(d) && drops.includes(d) && P.alive && P.bag.length < BAG_MAX) {
+        const far = Math.hypot(LZ.cx - LZ.sx, LZ.cy - LZ.sy) > 30, joy = (typeof JOY === 'object' && JOY.on && Math.hypot(JOY.x, JOY.y) > .22) || keys.up || keys.down || keys.left || keys.right;
+        if ((pointer.down && far) || P.target || P.interact) P.loot = null;
+        else { if (!joy && P.moveTo && dxy(P.moveTo.x, P.moveTo.y, d.x, d.y) > .3) { P.moveTo = { x: d.x, y: d.y }; P.path = null; }   // 손가락이 조금 밀려도 가던 장비로
+          const q = dxy(d.x, d.y, P.x, P.y); if (q < LZ.d0 - .12) { LZ.d0 = q; LZ.t0 = time; }
+          if (q < 7 && time - LZ.t0 > .7) { const k = Math.min(1, dt * 9 / Math.max(.4, q)); d.x += (P.x - d.x) * k; d.y += (P.y - d.y) * k; } } } } catch (_) { }
+    return r; }; }
+// 보스의 장비를 시신 둘레, 걸어갈 수 있는 곳에 하나씩 놓는다
+{ const k0 = kill; kill = function (m) { const was = m && m.alive, old = was ? new Set(drops) : null, r = k0.apply(this, arguments);
+    try { if (was && !m.alive && m.def && (m.def.boss || m.bt) && !m.btMin && !m.ally && P) { const N = drops.filter(d => d.k === 'item' && !old.has(d)); if (N.length) {
+          const C = []; for (let a = 0; a < 24; a++) for (const R of [1.7, 2.6, 3.5]) { const x = m.x + Math.cos(a / 24 * 6.283) * R, y = m.y + Math.sin(a / 24 * 6.283) * R; if (!blockedAt(x, y) && !solidAt(x, y)) C.push({ x, y, s: dxy(x, y, P.x, P.y) + R * .3 }); } C.sort((a, b) => a.s - b.s);
+          const U = drops.filter(d => d.k === 'item' && old.has(d)).map(d => [d.x, d.y]); let tries = 0;
+          for (const d of N) { d.keep = 1; for (const c of C) { if (c.u || U.some(u => dxy(u[0], u[1], c.x, c.y) < 1.15)) continue; let p = c.s < 1.4; if (!p && tries++ < 14) { try { const q = findPath(P.x, P.y, c.x, c.y); p = !!(q && q.length); } catch (_) { } } if (!p) { c.u = 1; continue; } c.u = 1; d.x = c.x; d.y = c.y; U.push([c.x, c.y]); break; } } } } } catch (e) { console.warn('lz drop', e); }
+    return r; }; }
 
 /* ===== 불러오기 정리 (2026-12-26) ============================================================================
    1) 새 3D 모습이 준비될 때까지 막을 치고 게임을 멈춘다. 옛날 캐릭터 그림은 받지도 그리지도 않는다 (3D를 못 쓰는 기기나 '장비 외형'을 끈 사람만 받는다).
