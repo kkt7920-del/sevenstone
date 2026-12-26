@@ -23566,7 +23566,8 @@ const IV_SRC = { intro: { url: INTRO_URL, av: 1, parts: IV_PARTS },   // 장 영
   ch1: { url: 'intro/ch1_open.mp4', av: 1, parts: ['6d618fb6edcba8e93ff6893c4d76314b', 'a4a752d33c516e61293fa44813d7c6d8'], name: '1장 영상' }, jade: { url: 'intro/ch1_truth.mp4', av: 1, parts: ['b61c90d3a8e2bffabc6cbb4a0f443820', '746a70802bec6a6f393ea5f1bd3a8666'], name: '비취가 담은 진실' },
   ch2: { url: 'intro/ch2_open.mp4', av: 1, grain: 1, parts: ['fd77bc84830e2324d8f91fc8c3e76b91', '66ea43c8529dd80cd1173fe9289060be'], name: '2장 영상' },
   amber: { url: 'intro/ch2_truth.mp4', av: 1, grain: 1, parts: ['aaf99a32aaf24d9543ff4adfe8d429d7', '1d54f661d865a77de38096ecacaf02c1', '3ffdc6007a214d00fcf6c370783f6693'], name: '땅의 호박이 담은 진실' },
-  ch3: { url: 'intro/ch3_open.mp4', av: 1, grain: 1, parts: ['af55b1fb042add97b46f06e3f91610d4', '83e3c4ce7e964f54760dfaaf6c36c222'], name: '3장 영상' } };
+  ch3: { url: 'intro/ch3_open.mp4', av: 1, grain: 1, parts: ['af55b1fb042add97b46f06e3f91610d4', '83e3c4ce7e964f54760dfaaf6c36c222'], name: '3장 영상' },
+  ruby: { url: 'intro/ch3_truth.mp4', av: 1, grain: 1, parts: ['493fcdf0fa45d018f4b0d9ee180ee234', '50fbecb1178f587463a1ff3e24a6a7b4', '9870d0870be11ad49308a333183e550e'], name: '루비가 담은 진실' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"', IV_AV = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"';   // av: AV1로 줄인 영상 (용량 약 1/4, 2026-12-26)
 const ivMime = key => IV_SRC[key].av ? IV_AV : IV_MIME;
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
