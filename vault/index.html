@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>라스트 가디언 영상 보관함</title>
+<style>html,body{margin:0;background:#12100e;color:#e8dcc0;font:15px/1.6 sans-serif;overflow:hidden}main{padding:10px 14px}h1{font-size:17px;margin:0 0 4px}p{margin:0;color:#b9ad92}</style></head>
+<body><main><h1>라스트 가디언 영상 보관함</h1><p>게임 「라스트 가디언」이 장 영상을 꺼내 가는 곳입니다.</p></main>
+<script type="module">
+// 게임(라스트 가디언)이 이 화면을 품고 조각 번호를 달라고 하면, 조각을 읽어 글자(base64)로 나눠 건넨다
+const embed = window.claude && await window.claude.use('embed'), CH = 1500000;
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+const busy = new Set(), nap = t => new Promise(r => setTimeout(r, t));
+const send = async id => { if (busy.has(id)) return; busy.add(id);
+  try { const r = await fetch('/_blob/' + id); if (!r.ok) throw new Error('HTTP ' + r.status); const u = new Uint8Array(await r.arrayBuffer()), n = Math.ceil(u.length / CH);
+    for (let k = 0; k < n; k++) { embed.emit({ lgv: 1, id, k, n, size: u.length, s: b64(u.subarray(k * CH, (k + 1) * CH)) }); await nap(8); } }
+  catch (e) { embed.emit({ lgv: 1, id, err: String(e).slice(0, 120) }); }
+  busy.delete(id); };
+const run = q => { if (q && q.lgv && Array.isArray(q.want)) for (const id of q.want) if (/^[0-9a-f]{32}$/.test(id)) send(id); };
+if (embed && embed.input) { run(embed.input()); if (embed.onInput) embed.onInput(run); if (embed.input() && embed.emit) embed.emit({ lgv: 1, ready: 1 }); }
+</script></body></html>

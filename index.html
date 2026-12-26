@@ -17234,7 +17234,7 @@ setTimeout(() => {
     if (storyOrna()) return;
     DLG_MODE = 'npc'; const sub = '하울 마을 · 엘의 길잡이';
     if (Q.stage === 8) showDialog('길잡이 오르나', sub, `<p>땅의 호박이 맑아졌구먼. 엘이 대답하지 않는다고 느낄 때, 사람은 가장 쉽게 다른 것과 거래하지. 바르톨이 빼앗으려던 땅도, 아자르가 피로 사려던 비도… 결국 둘 다 살기 위해 남의 목숨을 쓴 걸세. 살리려던 마음이 가장 먼저 사람을 죽이더군.</p><p>그 회색 망토가 또 있었다니. 그자는 늘 사람이 가장 두려워하는 것을 속삭이고 떠나네.</p><p>그런데 보석을 보게. 맑아졌는데도 속에 회색 실 같은 금이 한 가닥 남았어. 그자가 이 보석에 무슨 짓을 했는지, 내 눈으로는 읽을 수가 없네. 큰 도시의 세공사라면 알아낼지도 모르지.</p>`,
-      [{ label: '받기', fn: () => { P.gold += 1500; P.pots.hp += 3; P.pots.mp += 3; Q.stage = 9; persist(); toast('제2장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); } }]);
+      [{ label: '받기', fn: () => { P.gold += 1500; P.pots.hp += 3; P.pots.mp += 3; Q.stage = 9; persist(); toast('제2장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); try { stvCh3(); } catch (e) { console.warn('ch3v', e); } } }]);
     else ot();
   };
 }, 50);
@@ -23565,14 +23565,30 @@ const IV_PARTS = ['562d15f6a0942982597f653a66ac7ab4', 'a1b33d698ebb4a2be4af08c3b
 const IV_SRC = { intro: { url: INTRO_URL, parts: IV_PARTS },   // 장 영상은 여기에 더한다 (2026-12-24)
   ch1: { url: 'intro/ch1_open.mp4', parts: ['780d0df0a10b54c1557150fb67bcc6bc', '9762a39d6e672ae84af6cf182037c0d3', '670373dfbb2d1a2778511ef15edacd14', '960e3d00a3bb4e4b676b74042781941b'], name: '1장 영상' }, jade: { url: 'intro/ch1_truth.mp4', parts: ['6f4faf5ba078b5d3645e0cf7aaf853f3', 'e44660295bca1fca1c2c8fbe8da4e162', '84d5451b13fae577cf5b2e4c731243cf', '6d6fbec5ebcd070e99959cc29a655e6a', '8625a4e2855f3f5013205bac19bca97e', 'b3be7088fa232c06c3a98fc0e0d2c3c9', '48718241db18836aca558ccf3ecb33ff'], name: '비취가 담은 진실' },
   ch2: { url: 'intro/ch2_open.mp4', cut: [73728, 230400], parts: ['f6f08115d79bf2c0043e6e3703ba3071', 'd8f839400c3fdd9a850b937621edc54d', '007e32fcc00a623e7a299ab06511c51f', 'd63cb0ce6d9b324127006b12e0e65462', 'ccb58db69f8101411bdfe17528432e0f', 'bfda204d5d71bd666dd8ad9d2cefaf3e'], name: '2장 영상' },
-  amber: { url: 'intro/ch2_truth.mp4', parts: ['4392aadefb6be787534fe3d7238fd591', 'c08ae5f004285efc45228526a059732a', '1ea5fd8492f4c703914bb7fe7da91514', '8276ae5fd0c79b70ee10316ee0e1ee70', '3ae51539f62afa999ef1991aa7576a97', 'b5b3381cedea566508e0b08732d39485', '512993ec8641fbb0ea36724af469135c', '585aceb5a138400113d471fa91a86b1a', '489631cc5ef14727b845389350c0a738'], name: '땅의 호박이 담은 진실' } };
+  amber: { url: 'intro/ch2_truth.mp4', parts: ['4392aadefb6be787534fe3d7238fd591', 'c08ae5f004285efc45228526a059732a', '1ea5fd8492f4c703914bb7fe7da91514', '8276ae5fd0c79b70ee10316ee0e1ee70', '3ae51539f62afa999ef1991aa7576a97', 'b5b3381cedea566508e0b08732d39485', '512993ec8641fbb0ea36724af469135c', '585aceb5a138400113d471fa91a86b1a', '489631cc5ef14727b845389350c0a738'], name: '땅의 호박이 담은 진실' },
+  ch3: { url: 'intro/ch3_open.mp4', vault: 1, parts: ['cceefc3b63d5226b3996b9e3d91ccd07', 'a7e1d09cf1c37d10c8d89c337213c2d4', 'f74378e71618685c10e44e5237b902b5', '5393a76abfad189c320eb6e6169802de', 'abb90e3a063b78ba051c88cedc982e8b', '0fc46fdf028ee572e152df9994afc17a'], name: '3장 영상' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
 const ivPartUrl = (i, key) => window.__ivTest ? 'iv/' + (key === 'intro' ? 'v' : key + '_') + i + '.wasm' : /\//.test(IV_SRC[key].parts[i]) ? IV_SRC[key].parts[i] : '/_blob/' + IV_SRC[key].parts[i];   // '/'가 든 것은 아티팩트에 함께 둔 파일
 function ivUnwrap(buf) {   // wasm 껍데기(사용자 정의 구역) 안의 영상 조각을 꺼낸다
   const u = new Uint8Array(buf); let i = 9; const leb = () => { let r = 0, s = 0, b; do { b = u[i++]; r += (b & 127) * Math.pow(2, s); s += 7; } while (b & 128); return r; };
   leb(); const nl = leb(); i += nl; return u.subarray(i); }
-function ivFetch(i, sig, key) { return fetch(ivPartUrl(i, key), (window.AbortSignal && sig instanceof AbortSignal) ? { signal: sig } : {}).then(r => { if (!r.ok) throw new Error('part ' + i); return r.arrayBuffer(); }).then(ivUnwrap).then(u => i && IV_SRC[key].cut ? ivShift(u, IV_SRC[key].cut) : u); }
+/* 2026-12-26 영상 보관함: 게임 저장 공간이 차서 3장부터의 영상은 따로 둔 아티팩트에 있다. 그 화면을 작게 품어(embed) 조각을 받아 온다 */
+const IV_VAULT = 'd91b0894-0c22-4ef4-90c7-d9bc76a5f1c8', VT = { h: null, p: null, job: {}, live: 0 };
+const vtCall = want => ({ server: 'Artifacts', tool: 'render_artifact', input: { slug: IV_VAULT, input: { lgv: 1, want, t: Date.now() } }, editable: false });
+function vtMsg(m) { const d = m && m.lgv ? m : m && m.data && m.data.lgv ? m.data : null; if (!d) return; VT.live = 1; const el = document.getElementById('ivVault'); if (el) el.style.left = '-900px';   // 이어지면 화면 밖으로 치운다
+  const j = d.id && VT.job[d.id]; if (!j) return; if (d.err) { delete VT.job[d.id]; j.no(new Error('vault ' + d.err)); return; }
+  if (!j.b) { j.b = new Uint8Array(d.size); j.got = 0; j.seen = {}; } if (j.seen[d.k]) return; j.seen[d.k] = 1; const t = atob(d.s), o = d.k * 1500000; for (let i = 0; i < t.length; i++) j.b[o + i] = t.charCodeAt(i);
+  if (++j.got >= d.n) { delete VT.job[d.id]; j.ok(j.b.buffer); } }
+function vtOpen(want) { if (VT.p) return VT.p.then(h => { h.update(vtCall(Object.keys(VT.job))); return h; });
+  return VT.p = (async () => { const E = window.claude && window.claude.use ? await Promise.race([window.claude.use('embed'), new Promise(r => setTimeout(() => r(null), 9000))]) : null; if (!E || !E.render) throw new Error('embed 없음');
+    let el = document.getElementById('ivVault'); if (!el) { el = document.createElement('div'); el.id = 'ivVault'; el.title = '라스트 가디언 영상 보관함'; el.style.cssText = 'position:fixed;left:50%;margin-left:-120px;bottom:max(70px,12vh);width:240px;height:92px;z-index:10000;opacity:.9'; document.body.appendChild(el); }
+    const h = VT.h = await E.render(el, vtCall(want)); h.onMessage(vtMsg);
+    h.onStatus(s => { const t = s && s.status || s; if (t === 'fallback' || t === 'blocked') { for (const k in VT.job) { VT.job[k].no(new Error('vault ' + t + ' ' + (s.reason || ''))); delete VT.job[k]; } } }); return h; })().catch(e => { VT.p = null; throw e; }); }
+function vtGet(id, sig) { return new Promise((ok, no) => { VT.job[id] = { ok, no }; const T = setTimeout(() => { if (VT.job[id]) { delete VT.job[id]; no(new Error('vault 시간 초과')); } }, 90000); const f = g => v => { clearTimeout(T); g(v); }; VT.job[id].ok = f(ok); VT.job[id].no = f(no); vtOpen([id]).catch(e => { delete VT.job[id]; f(no)(e); }); }); }
+function vtClose() { try { VT.h && VT.h.remove(); } catch (_) { } VT.h = VT.p = null; VT.job = {}; const el = document.getElementById('ivVault'); if (el) el.remove(); }
+function ivFetch(i, sig, key) { if (IV_SRC[key].vault && !window.__ivTest) return vtGet(IV_SRC[key].parts[i], sig).then(ivUnwrap);
+  return fetch(ivPartUrl(i, key), (window.AbortSignal && sig instanceof AbortSignal) ? { signal: sig } : {}).then(r => { if (!r.ok) throw new Error('part ' + i); return r.arrayBuffer(); }).then(ivUnwrap).then(u => i && IV_SRC[key].cut ? ivShift(u, IV_SRC[key].cut) : u); }
 function ivShift(u, cut) {   // 앞 장면을 덜어 낸 영상: 뒤 조각들의 시각(tfdt)을 그만큼 당긴다. cut = [그림 칸 시각, 소리 칸 시각] (2026-12-26)
   const d = new DataView(u.buffer, u.byteOffset, u.byteLength), T = p => d.getUint32(p + 4), M = 0x6d6f6f66, F = 0x74726166, H = 0x74666864, D = 0x74666474;
   const walk = (a, b, f) => { while (a + 8 <= b) { const n = d.getUint32(a); if (n < 8) break; f(T(a), a, a + n); a += n; } };
@@ -23617,7 +23633,7 @@ function playIntro(after, key) {
   let g0 = null; try { if (AUD && AUD.master && AUD.master.gain) { g0 = AUD.master.gain.value; AUD.master.gain.value = 0; } } catch (_) { }
   let done = false; const ac = window.AbortController ? new AbortController() : { signal: {}, abort() { } };
   const ld = w.querySelector('#ivLoad'); v.addEventListener('playing', () => { if (ld) ld.hidden = true; });
-  const end = (ok) => { if (done) return; done = true; try { ac.abort(); ac.signal.aborted = true; } catch (_) { } try { v.pause(); } catch (_) { } try { if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } catch (_) { } w.remove();
+  const end = (ok) => { if (done) return; done = true; try { ac.abort(); ac.signal.aborted = true; } catch (_) { } try { v.pause(); } catch (_) { } if (IV_SRC[key].vault) vtClose(); try { if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } catch (_) { } w.remove();
     try { if (g0 != null) AUD.master.gain.value = g0; } catch (_) { }
     if (after) after(ok); };
   w.querySelector('#ivSkip').onclick = () => end(true);
@@ -27508,6 +27524,7 @@ function cxDetail(R) { const D = R.querySelector('.cxd'), i = CDX.L && CDX.L[CDX
 const stvOff = () => navigator.webdriver && !window.__ivTest;
 // 보상 창이 열릴 때 첫 조각을 미리 받아 두어 영상이 바로 시작되게 한다
 function stvWarm(k) { if (stvOff() || Q.vCh2 || !ivUseParts()) return; fetch(ivPartUrl(0, k)).then(r => r.arrayBuffer()).catch(() => {}); }
+function stvCh3() { if (stvOff() || Q.vCh3) return; Q.vCh3 = 1; persist(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다 · 설정 › 게임에서 다시 볼 수 있습니다'); }, 'ch3'); }   // 2장을 마치며 오르나에게 보상을 받은 직후 (2026-12-26)
 function stvCh2() { if (stvOff() || Q.vCh2) return; Q.vCh2 = 1; persist(); playIntro(null, 'ch2'); }
 { const an = flAskName; flAskName = function (cls, done) {
     return an.call(this, cls, n => { if (stvOff()) return done(n);
@@ -27520,7 +27537,8 @@ function stvCh2() { if (stvOff() || Q.vCh2) return; Q.vCh2 = 1; persist(); playI
         row('1장 · 무너진 맹세', '백성을 사랑했던 군주가 어떻게 이렇게 되었는가', 'stCh1'); document.getElementById('stCh1').onclick = () => { closeDialog(); playIntro(null, 'ch1'); };
         if (typeof Q === 'object' && Q && (Q.vJade || (Q.pure && Q.pure.includes('jade')))) { row('비취가 담은 진실', '보석 속에서 본 바르톨의 거래와 마지막', 'stJade'); document.getElementById('stJade').onclick = () => { closeDialog(); playIntro(null, 'jade'); }; }
         if (typeof Q === 'object' && Q && Q.stage >= 5) { row('2장 · 땅의 심장', '풍요롭던 오아시스에 기근이 찾아온 날', 'stCh2'); document.getElementById('stCh2').onclick = () => { closeDialog(); playIntro(null, 'ch2'); }; }
-        if (typeof Q === 'object' && Q && (Q.vAmber || Q.stage >= 9 || (Q.stones || []).includes('amber'))) { row('땅의 호박이 담은 진실', '보석 속에서 본 아자르의 밤과 비', 'stAmber'); document.getElementById('stAmber').onclick = () => { closeDialog(); playIntro(null, 'amber'); }; } } } catch (e) { console.warn('stv', e); }
+        if (typeof Q === 'object' && Q && (Q.vAmber || Q.stage >= 9 || (Q.stones || []).includes('amber'))) { row('땅의 호박이 담은 진실', '보석 속에서 본 아자르의 밤과 비', 'stAmber'); document.getElementById('stAmber').onclick = () => { closeDialog(); playIntro(null, 'amber'); }; }
+        if (typeof Q === 'object' && Q && Q.stage >= 9) { row('3장 · 본능의 도시', '아인샘을 떠난 마차가 돌아오지 않는다', 'stCh3'); document.getElementById('stCh3').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ch3'); }; } } } catch (e) { console.warn('stv', e); }
     return r; }; }
 // 영상이 도는 동안에는 뒤의 게임을 멈춘다: 휴대폰에서 영상이 끊기지 않고, 그 사이 다치지도 않는다
 { const fs0 = frameStep; frameStep = function (now) { if (started && document.getElementById('ivWrap')) { last = now; return; } return fs0.apply(this, arguments); }; }
