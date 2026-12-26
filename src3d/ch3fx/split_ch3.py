@@ -10,7 +10,8 @@ while i<len(d):
     i+=n
 P=[]; s=0
 for c in cut[1:]+[len(d)]:
-    if c-s>=10_000_000 or c==len(d): P.append(d[s:c]); s=c
+    e=[x for x in cut[1:]+[len(d)] if x>c]; nx=e[0] if e else c
+    if c==len(d) or nx-s>(7_350_000 if not P else 7_350_000): P.append(d[s:c]); s=c
 def leb(n):
     o=b''
     while 1:

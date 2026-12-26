@@ -11,6 +11,8 @@ SUB=[(1.4,4.1,'땅이 메마른 도시, 아인샘.'),(4.5,8.0,'땅이 메마른 
      (34.9,40.4,'식량을 구하던 사람들은, 아이나 여자 할 것 없이 헐값에 팔려 갔다.'),(44.2,48.2,'사람들은 배고픔에, 먹을 것만 있으면 덤벼들었다.'),(51.2,56.3,'하루가 가고 한 달이 가도… 마차는 돌아오지 않았다.'),(60.3,64.8,'가디언은, 돌아오지 않는 마차를 찾아 동쪽으로 떠났다.')]
 B.S=S; B.TOTAL=TOTAL; sm=B.sm
 import look as LK
+CLEAN=os.environ.get('CLEAN')
+if CLEAN: LK.G=[g*0 for g in LK.G]   # 입자 없이: 입자는 게임 화면에서 덧입힌다
 KP=[(0,.45),(8.5,.45),(9,.3),(16.8,.3),(17.4,.35),(49.5,.35),(50.1,.3),(58.6,.3),(59.2,.55),(TOTAL,.55)]
 EY=np.load(f'{R}/eyes.npy'); K6=7.95/6.3
 def eyes(f,T):   # 배고픈 눈에 번지는 붉은 빛
@@ -56,6 +58,6 @@ if __name__=='__main__':
             f=frame(t); cv2.imwrite('/tmp/_s.png',f); subprocess.run(['ffmpeg','-loglevel','error','-y','-i','/tmp/_s.png','-vf',f'setpts=PTS+{t}/TB,ass={R}/open.ass',f'/tmp/c3_{t:.1f}.jpg'],check=True)
     else:
         X='-c:v libx264 -preset slow -b:v 6250k -maxrate 14M -bufsize 20M -profile:v high -level 4.0 -pix_fmt yuv420p -g 60 -video_track_timescale 15360'.split()
-        p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-vf',f'ass={R}/open.ass','-c:v','libx264','-preset','veryfast','-crf','8','-pix_fmt','yuv420p',f'{R}/open_v.mp4'],stdin=subprocess.PIPE)
+        p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-vf',f'ass={R}/open.ass','-c:v','libx264','-preset','veryfast','-crf',os.environ.get('CRF','8'),'-pix_fmt','yuv420p',f'{R}/open_v.mp4'],stdin=subprocess.PIPE)
         for n in range(int(TOTAL*F)): p.stdin.write(frame(n/F).tobytes())
         p.stdin.close(); p.wait(); print('done',flush=True)
