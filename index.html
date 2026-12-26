@@ -23555,7 +23555,7 @@ const INTRO_URL = 'intro/lastguardian_intro.mp4';
 const IV_PARTS = ['562d15f6a0942982597f653a66ac7ab4', 'a1b33d698ebb4a2be4af08c3b4a9c332', '976f9ca03f5211bfafb0c50733b00f55', 'ad524334cfe5e7d82b4d7f69e3f907bf', '5026253801e882f47d62707a5d7583bb', 'f00184d49c1bea48142d274ff75124f2', '999464c146d8725a93a15be8465b6c0f', 'df2dfb6803caa4e13e0a74335959e697', '7bc4ce707ad0f1f0a35c971c0c570154', '5665323869e33dbb58d47e9173e7a501'];
 const IV_SRC = { intro: { url: INTRO_URL, parts: IV_PARTS },   // 장 영상은 여기에 더한다 (2026-12-24)
   ch1: { url: 'intro/ch1_open.mp4', parts: ['780d0df0a10b54c1557150fb67bcc6bc', '9762a39d6e672ae84af6cf182037c0d3', '670373dfbb2d1a2778511ef15edacd14', '960e3d00a3bb4e4b676b74042781941b'], name: '1장 영상' }, jade: { url: 'intro/ch1_truth.mp4', parts: ['6f4faf5ba078b5d3645e0cf7aaf853f3', 'e44660295bca1fca1c2c8fbe8da4e162', '84d5451b13fae577cf5b2e4c731243cf', '6d6fbec5ebcd070e99959cc29a655e6a', '8625a4e2855f3f5013205bac19bca97e', 'b3be7088fa232c06c3a98fc0e0d2c3c9', '48718241db18836aca558ccf3ecb33ff'], name: '비취가 담은 진실' },
-  ch2: { url: 'intro/ch2_open.mp4', parts: ['5346f620968e78ef8dd65b6a59d36f3a', 'd8f839400c3fdd9a850b937621edc54d', '007e32fcc00a623e7a299ab06511c51f', 'd63cb0ce6d9b324127006b12e0e65462', 'ccb58db69f8101411bdfe17528432e0f', 'bfda204d5d71bd666dd8ad9d2cefaf3e'], name: '2장 영상' },
+  ch2: { url: 'intro/ch2_open.mp4', cut: [73728, 230400], parts: ['f6f08115d79bf2c0043e6e3703ba3071', 'd8f839400c3fdd9a850b937621edc54d', '007e32fcc00a623e7a299ab06511c51f', 'd63cb0ce6d9b324127006b12e0e65462', 'ccb58db69f8101411bdfe17528432e0f', 'bfda204d5d71bd666dd8ad9d2cefaf3e'], name: '2장 영상' },
   amber: { url: 'intro/ch2_truth.mp4', parts: ['4392aadefb6be787534fe3d7238fd591', 'c08ae5f004285efc45228526a059732a', '1ea5fd8492f4c703914bb7fe7da91514', '8276ae5fd0c79b70ee10316ee0e1ee70', '3ae51539f62afa999ef1991aa7576a97', 'b5b3381cedea566508e0b08732d39485', '512993ec8641fbb0ea36724af469135c', '585aceb5a138400113d471fa91a86b1a', '489631cc5ef14727b845389350c0a738'], name: '땅의 호박이 담은 진실' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
@@ -23563,7 +23563,13 @@ const ivPartUrl = (i, key) => window.__ivTest ? 'iv/' + (key === 'intro' ? 'v' :
 function ivUnwrap(buf) {   // wasm 껍데기(사용자 정의 구역) 안의 영상 조각을 꺼낸다
   const u = new Uint8Array(buf); let i = 9; const leb = () => { let r = 0, s = 0, b; do { b = u[i++]; r += (b & 127) * Math.pow(2, s); s += 7; } while (b & 128); return r; };
   leb(); const nl = leb(); i += nl; return u.subarray(i); }
-function ivFetch(i, sig, key) { return fetch(ivPartUrl(i, key), (window.AbortSignal && sig instanceof AbortSignal) ? { signal: sig } : {}).then(r => { if (!r.ok) throw new Error('part ' + i); return r.arrayBuffer(); }).then(ivUnwrap); }
+function ivFetch(i, sig, key) { return fetch(ivPartUrl(i, key), (window.AbortSignal && sig instanceof AbortSignal) ? { signal: sig } : {}).then(r => { if (!r.ok) throw new Error('part ' + i); return r.arrayBuffer(); }).then(ivUnwrap).then(u => i && IV_SRC[key].cut ? ivShift(u, IV_SRC[key].cut) : u); }
+function ivShift(u, cut) {   // 앞 장면을 덜어 낸 영상: 뒤 조각들의 시각(tfdt)을 그만큼 당긴다. cut = [그림 칸 시각, 소리 칸 시각] (2026-12-26)
+  const d = new DataView(u.buffer, u.byteOffset, u.byteLength), T = p => d.getUint32(p + 4), M = 0x6d6f6f66, F = 0x74726166, H = 0x74666864, D = 0x74666474;
+  const walk = (a, b, f) => { while (a + 8 <= b) { const n = d.getUint32(a); if (n < 8) break; f(T(a), a, a + n); a += n; } };
+  walk(0, u.byteLength, (t, a, b) => { if (t === M) walk(a + 8, b, (t2, a2, b2) => { if (t2 !== F) return; let id = 1; walk(a2 + 8, b2, (t3, a3) => { if (t3 === H) id = d.getUint32(a3 + 12); else if (t3 === D) {
+    if (u[a3 + 8]) { const v = d.getUint32(a3 + 12) * 4294967296 + d.getUint32(a3 + 16) - cut[id - 1]; d.setUint32(a3 + 12, Math.floor(v / 4294967296)); d.setUint32(a3 + 16, v % 4294967296); } else d.setUint32(a3 + 12, d.getUint32(a3 + 12) - cut[id - 1]); } }); }); });
+  return u; }
 function ivAttach(v, sig, onProg, onFail, key) {   // 조각을 받아 이어 붙인다: MediaSource가 되면 받는 즉시 재생, 안 되면 다 받은 뒤 재생
   const N = IV_SRC[key].parts.length, got = []; let done = 0; const prog = () => onProg(done / N);
   const want = i => got[i] || (got[i] = ivFetch(i, sig, key).then(b => { done++; prog(); return b; }));
