@@ -28,7 +28,7 @@ def s12():
     line=(hz-8+10*np.sin(x/170)); s=np.clip((y-line)/5,0,1)[...,None]   # 모래 언덕 능선
     sky=cv2.GaussianBlur(bg,(1,0) if 0 else (0,0),14); sand=bg.copy(); top=bg[hz+70:hz+90].mean((0),keepdims=True); 
     fill=np.clip((hz+80-y)/70,0,1)[...,None]; sand=sand*(1-fill)+top*fill; skyc=bg[int(hz*.75)-10:int(hz*.75)].mean(0,keepdims=True); f2=np.clip((y-hz*.7)/40,0,1)[...,None]; sk=bg*(1-f2)+skyc*f2; bg=sk*(1-s)+sand*s
-    p=comp(a,bg,area,4); cv2.imwrite('/tmp/p12.jpg',p); return glass(a,p,m,1.0,bright=.70,rimk=.7,det_k=.62,own=.34,dark=14)
+    p=comp(a,bg,area,4); cv2.imwrite(D+'fx/p12.png',np.clip(p,0,255).astype(np.uint8)); return glass(a,p,m,1.0,bright=.70,rimk=.7,det_k=.62,own=.34,dark=14)
 def s13():
     a=rd('img2/13B.webp').astype(np.float32); o=rd('img/13a.webp').astype(np.float32); m=M('13B'); br=ell(441,238,13,17,20); eo=ell(int(972-1300+1300)*0+1,1,1,1)
     fb=ell((972-652-648)/640*900 if 0 else (972-1300-0)/640*900 if 0 else 455,285,28,22); o=comp(o,cv2.inpaint(o.astype(np.uint8),(fb>0).astype(np.uint8),5,cv2.INPAINT_TELEA).astype(np.float32),fb,2); mb=ell(451,155,20,13); o=comp(o,cv2.inpaint(o.astype(np.uint8),(mb>0).astype(np.uint8),5,cv2.INPAINT_TELEA).astype(np.float32),mb,1.5)

@@ -17,7 +17,7 @@ def amb(f,a,L,out,t,db,fa=.4,fb=.5,mute=()):
 i=src.index('t4=np.arange'); exec(src[i:src.index("town=rd(")])
 g=rd('/home/claude/gemfx/out/gem.wav')[::-1]; add(fx,fade(g[:int(2.6*SR)],.1,.6),0,.22); add(fx,whoosh(2.7),.35,.34); add(fx,boom(96,26,1.0),2.95,.38); add(fx,pad([55,82.4,87.3],4.6,1.6,1.8),.2,.16)
 for a in(('2',0,8.95,13.2,3.1,-33),('3n',0,7.95,8.8,15.9,-28),('4n',0,9.95,11.8,24.2,-33),('5',0,8.95,9.8,35.6,-33),('6',0,7.9,8.1,45.1,-34),('7n',0,7.95,8.4,55.2,-30),('9tn',0,5.95,6.2,72.2,-26),('9pn',0,5.95,7.4,78.1,-31),('10',0,7.95,8.6,85.2,-30),('11n',0,6.95,7.8,93.4,-33),('12n',0,7.95,8.6,100.8,-30),('13n',0,6.95,8.6,109.0,-31),('14n',0,7.95,9.6,117.2,-35),('16',0,6.95,8.4,131.3,-36)): amb(*a)
-amb('8n',3.6,4.3,5.9,67.3,-36); amb('2',2,3.4,4.0,63.2,-37)
+amb('8n',4.25,3.6,4.7,68.3,-36); amb('2',2,4.6,5.6,63.2,-37)
 rng2=np.random.default_rng(7)
 def noise(d,lo,hi): m=int(d*SR); x=rng2.standard_normal((m,2)).astype(np.float32); return sosfiltfilt(butter(2,[lo,hi],'bp',fs=SR,output='sos'),x,axis=0).astype(np.float32)
 wn=noise(22,120,700); add(fx,wn*np.interp(np.arange(len(wn))/SR,[0,2,20,22],[0,.07,.06,0])[:,None].astype(np.float32),24)

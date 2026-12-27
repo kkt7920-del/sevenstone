@@ -19648,7 +19648,7 @@ let C3_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'rakan' && zoneId === 'c3fort' && Q.stage === 11) C3_LAST = 1; return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'ruby' && C3_LAST)) return sg.apply(this, arguments); C3_LAST = 0;
-    DLG_MODE = 'npc'; showDialog('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼. 품속에서 딱딱하게 굳은 빵 하나가 보인다.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>동생이 하나 있었다. 우리는 늘 배가 고팠고, 아무도 우리를 돌아보지 않았지. 그때 회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 너희를 지켜 주지 않은 자들이 죄인이다." 이걸 쥐자 몸이 사라졌어. 그날 밤, 처음으로 빵을 훔쳤다. 그 아이에게 주려고.</p><p>그런데 그 아이도… 나를 보지 못하더군. 그 뒤로는 갖고 싶은 건 다 빼앗았다. 그런데도 이상하지. 아무리 먹어도… 배가 고팠다.</p><p>호박은… 저 상자에 있다. 가져가라. 이 빵은… 두고 가라. 줄 사람이… 있다.</p>`,
+    DLG_MODE = 'npc'; showDialog('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼. 품속에서 딱딱하게 굳은 빵 하나가 보인다.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>동생이 하나 있었다. 우리는 늘 배가 고팠고, 아무도 우리를 돌아보지 않았지. 그때 회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 너희를 지켜 주지 않은 자들이 죄인이다." 이걸 쥐자 몸이 사라졌어. 그날 밤, 처음으로 빵을 훔쳤다. 그 아이에게 주려고.</p><p>그런데 그 아이도… 나를 보지 못하더군. 더 부자가 되면 그 아이를 다시 만날 줄 알았지. 그래서 다 빼앗았다. 그런데도 이상하지. 아무리 먹어도… 배가 고팠다.</p><p>호박은… 저 상자에 있다. 가져가라. 이 빵은… 두고 가라. 줄 사람이… 있다.</p>`,
       [{ label: '…', fn: () => { closeDialog(); toast('라칸이 숨을 거두었습니다 · 상자에서 땅의 호박을 되찾았습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 // after 라칸 the next step is 하이람 in 카르세드, not 오르나
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c3fort') msg = '카르세드의 세공사 하이람에게 돌아가세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
@@ -23567,7 +23567,7 @@ const IV_SRC = { intro: { url: INTRO_URL, av: 1, parts: IV_PARTS },   // 장 영
   ch2: { url: 'intro/ch2_open.mp4', av: 1, grain: 1, parts: ['fd77bc84830e2324d8f91fc8c3e76b91', '66ea43c8529dd80cd1173fe9289060be'], name: '2장 영상' },
   amber: { url: 'intro/ch2_truth.mp4', av: 1, grain: 1, parts: ['aaf99a32aaf24d9543ff4adfe8d429d7', '1d54f661d865a77de38096ecacaf02c1', '3ffdc6007a214d00fcf6c370783f6693'], name: '땅의 호박이 담은 진실' },
   ch3: { url: 'intro/ch3_open.mp4', av: 1, grain: 1, parts: ['af55b1fb042add97b46f06e3f91610d4', '83e3c4ce7e964f54760dfaaf6c36c222'], name: '3장 영상' },
-  ruby: { url: 'intro/ch3_truth.mp4', av: 1, grain: 1, parts: ['493fcdf0fa45d018f4b0d9ee180ee234', '50fbecb1178f587463a1ff3e24a6a7b4', '9870d0870be11ad49308a333183e550e'], name: '루비가 담은 진실' } };
+  ruby: { url: 'intro/ch3_truth.mp4', av: 1, grain: 1, parts: ['934a54c41ba84c3653f61a7e32a21ae4', '944b743299402a711aff4322aabb15b6', '5d260b5abdc6700d527c6a720b47b033'], name: '루비가 담은 진실' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"', IV_AV = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"';   // av: AV1로 줄인 영상 (용량 약 1/4, 2026-12-26)
 const ivMime = key => IV_SRC[key].av ? IV_AV : IV_MIME;
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
