@@ -5,7 +5,7 @@ R='/home/claude/ch4v'; W,H,F=1920,1080,30; TOTAL=75.6
 class C(B.Clip):
     def __init__(s,n,a,L,out,mi=True):
         super().__init__(f'{R}/'+('vid2' if n in '89' else 'vid')+f'/{n}.mp4',a,L,out,mi); s.q=f'{R}/tmp/{n}_{a:.2f}_{out:.2f}.mp4'
-S=[(0,.1,C('1',0,7.2,8.6)),(8.0,.6,C('2',0,7.9,9.0)),(16.3,.7,C('3',0,7.95,8.8)),(24.4,.7,C('4',0,7.95,8.7)),(32.3,.8,C('5',0,7.9,9.3)),(40.9,.7,C('6',0,7.2,8.0)),(48.2,.7,C('7',0,7.2,8.0)),(55.6,.6,C('8',0,9.35,9.6)),(64.5,.7,C('9',0,9.3,11.2))]
+S=[(0,.1,C('1h',1.75,2.75,3.2)),(3.0,.2,C('1',2.64,2.2,2.8)),(5.6,.2,C('1s',1.0,2.8,3.1)),(8.0,.6,C('2',0,7.9,9.0)),(16.3,.7,C('3',0,7.95,8.8)),(24.4,.7,C('4',0,7.95,8.7)),(32.3,.8,C('5',0,7.9,9.3)),(40.9,.7,C('6',0,7.2,8.0)),(48.2,.7,C('7',0,7.2,8.0)),(55.6,.6,C('8',0,9.35,9.6)),(64.5,.7,C('9',0,9.3,11.2))]
 V=[('orna',0,3.62,1.6),('orna',4.17,5.9,9.1),('orna',6.08,9.85,11.05),('orna',10.33,14.85,18.0),('orna',15.58,19.75,26.0),('orna',20.2,24.42,34.3),('orna',24.95,28.95,42.4),('orna',29.43,32.7,49.8),('orna',33.2,33.78,57.1),('orna',33.88,35.95,58.5),('orna',36.5,39.25,66.2)]
 SUB=[(1.5,5.4,'라칸으로 인해, 서로 빼앗고 빼앗기던 도시.'),(9.0,10.95,'그 가운데서 아벨은,'),(11.0,15.2,'곡식 창고를 열어 사람들에게 나누어 주던 사람이었다.'),(17.9,22.9,'그는 엘을 섬기며, 다른 이들에게 모범이 되는 사람이었다.'),(25.9,30.6,'그러던 어느 날, 먼 곳에서 도움을 청하는 편지가 왔다.'),(34.2,38.9,'편지를 읽은 그는, 그 길로 조용히 도시를 떠났다.'),
      (42.3,46.8,'석 달이 지나도록, 그에게서는 아무 소식도 없었다.'),(49.7,53.5,'그런데 어느 날, 뜻밖의 소문이 들려왔다.'),(57.0,61.0,'그가… 신이 되어 있다는 소식이었다.'),(66.1,69.3,'그 소문의 진실은, 무엇일까.')]
@@ -36,6 +36,6 @@ if __name__=='__main__':
         for t in B.ONLY:
             f=frame(t); cv2.imwrite('/tmp/_s.png',f); subprocess.run(['ffmpeg','-loglevel','error','-y','-i','/tmp/_s.png','-vf',f'setpts=PTS+{t}/TB,ass={R}/open.ass',f'/tmp/c4_{t:.1f}.jpg'],check=True)
     else:
-        p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-vf',f'ass={R}/open.ass','-c:v','libsvtav1','-preset','5','-crf','36','-g','90','-svtav1-params','tune=0:enable-overlays=1:scd=1','-pix_fmt','yuv420p','-video_track_timescale','15360',f'{R}/open_av.mp4'],stdin=subprocess.PIPE)
-        for n in range(int(round(TOTAL*F))): p.stdin.write(frame(n/F).tobytes())
+        p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r','30','-i','-','-vf',f'ass={R}/open.ass','-c:v','libsvtav1','-preset','5','-crf','36','-g','90','-svtav1-params','tune=0:enable-overlays=1:scd=1','-pix_fmt','yuv420p','-video_track_timescale','15360',os.environ.get('OUT',f'{R}/open_av.mp4')],stdin=subprocess.PIPE)
+        for n in range(int(os.environ.get('F0',0)),int(os.environ.get('F1',round(TOTAL*F)))): p.stdin.write(frame(n/F).tobytes())
         p.stdin.close(); p.wait(); print('done',flush=True)
