@@ -17,3 +17,5 @@
 13b.webp https://storage.googleapis.com/ludo-assets/api/4af3560bc2661579bff1b1b1199bbc15.webp
 14.webp https://storage.googleapis.com/ludo-assets/api/5a4447643df2d5ab38c8dd0a293b434f.webp
 9b.webp https://storage.googleapis.com/ludo-assets/api/c1cee631448e79984a654f78f684ebe1.webp
+10n.webp https://storage.googleapis.com/ludo-assets/api/f8ef8c57107df640c8700669c46c9029.webp
+11n.webp https://storage.googleapis.com/ludo-assets/api/ea7cbb69be113205e726dbed27fca58e.webp
