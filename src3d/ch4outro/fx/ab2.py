@@ -10,5 +10,6 @@ def mk(o,f,a,b,gaps,tail=.0):
     subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar',str(SR),'-i','-','-c:a','libmp3lame','-b:a','256k',R+o+'.mp3'],input=y.tobytes(),check=True); print(o,round(len(y)/SR,2))
 mk('n3','1a',.1,2.5,[(1.0,.15)])
 mk('n8a','2a',.15,2.45,[(.9,.45)])
-mk('n8b','3a',.1,1.8,[(.8,.65)])
+mk('n8b','3a',.1,1.8,[(.8,.35)])
+mk('n12','5e',.0,2.25,[(.98,.3)])
 mk('n11','4a',.1,3.1,[(.95,.85)])

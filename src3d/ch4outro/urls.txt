@@ -56,3 +56,7 @@ vid/L12M.mp4 https://storage.googleapis.com/ludo-assets/api/40c3c8be233573a1854f
 vid/L12A.mp4 https://storage.googleapis.com/ludo-assets/api/2278dccee430e1b421574586f0961eee.mp4
 vid/8b.mp4 https://storage.googleapis.com/ludo-assets/api/bfeeb87d26741522d01d49dc2f318e18.mp4
 vid/8g2.mp4 https://storage.googleapis.com/ludo-assets/api/45aef6ceb0b3718d2077b0079a79099b.mp4
+vid/2n.mp4 https://storage.googleapis.com/ludo-assets/api/fa25152c44c58e77dae7f16592a745e0.mp4
+vid/M3A.mp4 https://storage.googleapis.com/ludo-assets/api/fffce18345ade6c7e39508b7f78fbac3.mp4
+vid/M8.mp4 https://storage.googleapis.com/ludo-assets/api/3945dd33fda874f4e58872fa011a4499.mp4
+vid/M11A.mp4 https://storage.googleapis.com/ludo-assets/api/653ce0629c41bccb85844849de97f821.mp4
