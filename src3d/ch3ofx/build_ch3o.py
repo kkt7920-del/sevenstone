@@ -8,17 +8,15 @@ class C(B.Clip):
 src=open('/home/claude/ch1/build_ch1.py').read(); src=src[src.index('class Dive:'):src.index("if MODE=='open':")]
 for a,b in(("s.g=C('gemrev',4.2,1.28,3.8)","s.g=cv2.imread(R+'/fx/ruby_full.png')"),('g=s.g.get(0,min(t,3.7))','g=s.g.copy()'),('[148,242,87]','[96,110,255]'),('[56,107,25]','[22,18,120]'),('[120,215,150]','[110,130,240]'),('[150,205,165]','[150,165,225]'),('[.42,.10,.55]','[.55,.45,.02]'),('(s.yy-549)/330','(s.yy-546)/337')): assert src.count(a)==1,a; src=src.replace(a,b)
 exec(src)
-class Van:   # 6: 손끝부터 번지던 투명함이 온몸을 덮고, 루비만 남는다
+class Van:   # 6: 손끝부터 번지던 투명함이 온몸을 덮고, 투명한 형체로 남는다
     T1=8.0
     def __init__(s): s.c=C('6',0,7.9,8.1); s.q=s.c.q; s.k=None
     def prep(s): s.c.prep()
     def get(s,u,t):
         if t<=s.T1: return s.c.get(u,t)
         if s.k is None:
-            up=lambda n,m=1:cv2.resize(cv2.imread(f'{R}/fx/{n}.png',m),(W,H),interpolation=cv2.INTER_CUBIC); s.k=s.c.get(u,s.T1).astype(np.float32); s.p=up('plate').astype(np.float32); m=(up('m0',0)>127).astype(np.uint8); s.d=cv2.GaussianBlur(cv2.distanceTransform(m,cv2.DIST_L2,5),(0,0),2)
-            e=cv2.morphologyEx(cv2.GaussianBlur(m*255,(0,0),2),cv2.MORPH_GRADIENT,np.ones((3,3),np.uint8)).astype(np.float32); s.e=cv2.GaussianBlur(e,(0,0),1.6); s.e=(s.e/s.e.max())[...,None]*np.float32([255,225,190]); s.r=(up('rubym',0)/255.).astype(np.float32)[...,None]
-            y,x=np.mgrid[0:H,0:W].astype(np.float32); q=np.hypot(x-980,y-903); s.o=q/q.max(); g=np.exp(-(q/230)**2)[...,None]; s.g=g*np.float32([22,18,120])
-        a=np.clip((t-s.T1)/1.9*1.35-s.o*.35-.0,0,1); a=(a*a*(3-2*a))[...,None]; f=s.k*(1-a)+s.p*a; f=f+s.e*(4*a*(1-a))*.42+s.e*a*.10*(1-B.sm(1.4,2.4,t-s.T1)); b=1+.12*np.sin((t-s.T1)*4)*B.sm(.8,1.4,t-s.T1); f=f*(1-s.r)+s.k*s.r*b+s.g*a*(.55+.12*np.sin((t-s.T1)*4))
+            sys.path.insert(0,R+'/fx'); import glass; k=s.c.get(u,s.T1); s.k=k.astype(np.float32); s.p=glass.make(k); y,x=np.mgrid[0:H,0:W].astype(np.float32); q=np.hypot(x-980,y-903); s.o=q/q.max(); s.r=(cv2.resize(cv2.imread(R+'/fx/rubym.png',0),(W,H))/255.).astype(np.float32)[...,None]
+        a=np.clip((t-s.T1)/1.6*1.35-s.o*.35,0,1); a=(a*a*(3-2*a))[...,None]; e=(4*a*(1-a))*np.float32([26,20,14]); f=s.k*(1-a)+s.p*a+e*(1-s.r); f=f*(1+s.r*.12*np.sin((t-s.T1)*4)*B.sm(.8,1.4,t-s.T1))
         return np.clip(f,0,255).astype(np.uint8)
 S=[(0,.1,Dive()),(3.1,.5,C('2',0,8.95,13.4)),(15.9,.6,C('3',0,7.95,9.0)),(24.2,.7,C('4',0,9.95,12.0)),(35.6,.6,C('5',0,8.95,10.1)),(45.1,.6,Van()),(55.2,.7,C('7',0,7.95,8.6)),(63.2,.6,C('8',0,7.95,9.4)),(72.2,.7,C('9',0,6.85,9.1)),(80.7,.7,C('10',0,7.95,8.8)),
    (88.9,.6,C('11',0,6.95,7.4)),(95.7,.6,C('12',0,6.95,8.1)),(103.2,.6,C('13',0,6.95,8.7)),(111.2,.7,C('14',0,7.95,9.7)),(120.0,1.0,C('15',0,4.95,5.45)),(124.6,1.0,C('16',0,6.95,8.4))]
