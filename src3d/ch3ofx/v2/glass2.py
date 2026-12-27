@@ -13,11 +13,9 @@ def glass(a,p,m,k=1.0,bright=1.06,rimk=1.0,det_k=.42,own=.10,dark=0):   # a 원�
 M=lambda k:(cv2.imread(f'{D}fx/m_{k}.png',0)>127).astype(np.uint8)
 def dil(m,n): return cv2.dilate(m,np.ones((n,n),np.uint8))
 def s11():
-    a=rd('img2/11A.webp').astype(np.float32); o=rd('img/11a.webp').astype(np.float32); m=M('11A')
-    # 예전 그림의 모래에서 발자국만 지운다
-    fp=poly([(395,215),(470,215),(480,300),(510,514),(350,514),(370,300)]); sm=cv2.GaussianBlur(o,(0,0),26); o=comp(o,sm+ (a-cv2.GaussianBlur(a,(0,0),6))*0 +np.random.default_rng(2).normal(0,5,(H,W,1)),fp,9)
-    area=dil(np.maximum(m,poly([(266,170),(300,165),(300,440),(280,440),(266,300)])),13); p=comp(a,o,area,3.5)
-    bread=np.clip(ell(505,262,17,16)-0,0,1); bm=((a[...,2]>150)&(a[...,2]-a[...,0]>45)).astype(np.float32)*bread; bm=cv2.GaussianBlur(cv2.morphologyEx(bm,cv2.MORPH_CLOSE,np.ones((5,5))),(0,0),1)[...,None]
+    a=rd('img2/11S2.png').astype(np.float32); o=rd('img/11a.webp').astype(np.float32); m=M('11A'); sh=(cv2.imread(D+'fx/shoe_a.png',0)/255.).astype(np.float32); m=np.where((sh>.5)&(m==0),0,m).astype(np.uint8)
+    fp=poly([(395,215),(470,215),(480,300),(510,514),(350,514),(370,300)]); sm=cv2.GaussianBlur(o,(0,0),26); o=comp(o,sm+np.random.default_rng(2).normal(0,5,(H,W,1)),fp,9)
+    area=dil(np.maximum(np.maximum(m,poly([(266,170),(300,165),(300,440),(280,440),(266,300)])),poly([(450,222),(556,222),(556,330),(450,330)])),13); p=comp(a,o,area,3.5); bm=sh[...,None]
     f=glass(a,p,m,1.0,bright=.74,own=.42,det_k=.34); return f*(1-bm)+a*bm
 def s12():
     a=rd('img2/12B.webp').astype(np.float32); m=M('12B'); area=dil(np.maximum(m,poly([(28,175),(120,175),(60,300),(40,440),(28,440)])),17); p=a.copy()
