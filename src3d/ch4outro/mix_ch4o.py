@@ -4,7 +4,7 @@ from scipy.signal import butter,sosfiltfilt
 src=open('/home/claude/ch1/mix3_ch1.py').read(); SR=48000; n=int(TOTAL*SR)
 exec(src[src.index('def rd('):src.index('VT={k')]); exec(src[src.index('def lev('):src.index('voc=lev')])
 def env(p): t=np.arange(n)/SR; return np.interp(t,[a for a,_ in p],[b for _,b in p]).astype(np.float32)[:,None]
-G=dict(orna='orna',bel='bel',jo3='jo',jo11='jo',n3='ab',n8c='ab',n8b='ab',n11='abk',n12='abk',mi12='mi',cr4='cr'); VT={k:np.zeros((n,2),np.float32) for k in set(G.values())}
+G=dict(orna='orna',orn2='orna',bel='bel',jo3='jo',jo11='jo',n3='ab',n8c='ab',n8b='ab',n11='abk',n12='abk',mi12='mi',cr4='cr'); VT={k:np.zeros((n,2),np.float32) for k in set(G.values())}
 for k,a,b,t in V:
     x=fade(rd(f'{R}/vo/{k}.mp3',a,b)); q=x[np.abs(x[:,0])>.01]; add(VT[G[k]],x*min(3.0,(.12/np.sqrt((q**2).mean()))**.85)*(1.2 if t==75.3 else 1.15 if t in(123.6,160.6) else 1),t)
 voc=lev(VT['orna'],.135); voc=voc+rev(voc,R1)*.10
