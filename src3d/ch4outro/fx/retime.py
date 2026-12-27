@@ -30,7 +30,7 @@ def go(src,lip,new,out,lead=.4,N=97):
     for x in m: i=int(x*24); O.append(mid(F[i],F[i+1],x*24-i))
     wr(f'{R}/vid/{out}.mp4',O); return O
 if __name__=='__main__':
-    A=go('L8','L8','n8b','N8')
+    A=go('r5','L8','n8b','N8r')
     z=[]
     for O,(x0,y0,x1,y1),al in ((A,(.44,.50,.62,.74),1.6),):
         h,w=O[0].shape[:2]; k=range(6,86,2); L=[cv2.convertScaleAbs(cv2.resize(O[i][int(y0*h):int(y1*h),int(x0*w):int(x1*w)],(180,140)),alpha=al) for i in k]
