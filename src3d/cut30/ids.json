@@ -72,5 +72,35 @@
   "topaz": [
    "d6625dec548c25006c15ee2b2af2d855"
   ]
+ },
+ "now": {
+  "intro": [
+   "c75195d5f91676d729fc705824b36b1a",
+   "257c6f1f67c40a6b2afd9bb945e53fed"
+  ],
+  "ch1": [
+   "5df248a641c62fdfd1561bad78ed42fe"
+  ],
+  "jade": [
+   "68a5c2b601ec29f0ca7efc9faa4019b2"
+  ],
+  "ch2": [
+   "494c033affa7aeb1476d1902208de137"
+  ],
+  "amber": [
+   "de8f37a035b270c72accac280638b35f"
+  ],
+  "ch3": [
+   "f35528e3793a32935f67685406db8497"
+  ],
+  "ruby": [
+   "0245a032c69e6e921654e52c7079ddfe"
+  ],
+  "ch4": [
+   "ec046da7e0e977c1cf9fc09e14d11c4b"
+  ],
+  "topaz": [
+   "c18c1e4bd3cf73d4ae9e59fd14616201"
+  ]
  }
 }
