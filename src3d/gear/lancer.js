@@ -67,6 +67,6 @@ window.poseLan=(nm,t,mR,mL)=>{ const T=THREE,Q=LNP[nm],V=(...a)=>new T.Vector3(.
 GP.lrun={duty:.36,S:1.06,h:.93,bob:-.065,ph:.18,lift:.44,roll:1.05,toe:-.05,lean:.56,wx:.40,ball:.20,sway:.016,twist:.12,sh:.10,kick:.52,lag:1.24};
 // 달리기: 창을 옆구리에 끼고 창끝을 앞으로. 걷기: 한 손에 세워 들고 왼팔을 흔든다
 window.gaitLan=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e;
- if(kind==='run'){ poseGait('lrun',t); yaw('Spine1',-.12); yaw('Spine2',-.14); yaw('Neck',.10); yaw('Head',.14); e=armsSpear(mR,mL,[-.40,-.56+.04*q,.10+.07*c],[.20+.02*c,.10+.035*q,.97],.27,1,[.5,-.4,.5]); }
+ if(kind==='run'){ poseGait('lrun',t); yaw('Spine1',-.12); yaw('Spine2',-.14); yaw('Neck',.10); yaw('Head',.14); e=armsSpear(mR,mL,[-.46,-.72+.03*q,.06+.07*c],[.16+.02*c,.16+.03*q,.97],.27,1,[.5,-.4,.5],[-.30,-.45,-.84],[.42,-.72,-.55]); }
  else { poseGait('walk',t); e=armsSpear(mR,mL,[-.60,-.52+.015*q,.46+.05*c],[.03,1,.10+.05*c],.24,0,[.50+.02*c,-.99+.03*q,.12-.26*c]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };

@@ -28,8 +28,8 @@ window.poseSix=(c,nm,t,mR,mL)=>{ const Q=SXP[c][nm]; if(Q.k==='S'){ LNP.__=Q; re
 GP.mgrun={duty:.36,S:1.02,h:.94,bob:-.05,ph:.18,lift:.38,roll:1.0,toe:-.05,lean:.30,wx:.42,ball:.20,sway:.014,twist:.13,sh:-.06,kick:.50,lag:1.24};
 // 2026-12-28 달리기: 매지션은 지팡이 팔이 굳어 있고 팔꿈치가 들려 있었다 → 다리와 엇갈려 흔들고, 지팡이는 허리 옆에서 팔을 따라 가볍게 오르내린다
 GP.mgrun2={...GP.mgrun,lean:.20,plv:.14,nk:.06,wx:.55,twist:.15,sh:-.10};
-window.MRUN={F:[.26,-.24,.54],B:[.52,-.68,-.16],R0:[-.60,-.70,-.06],R1:[-.50,-.56,.34],D0:[-.01,.54,.84],D1:[.04,.68,.73],PR:[-.40,-.42,-.82],PL:[.34,-.46,-.82]};
-window.FRUN6={tam:{Y:[[0,.46,.88],[0,.56,.83]]},mec:{Y:[[0,.46,.88],[0,.56,.83]]},elm:{L:[.34,-.44,.42,-.25,1,-.15]},ibo:{dx:.04}};
+window.MRUN={F:[.28,-.54,.42],B:[.52,-.88,-.10],R0:[-.58,-.84,-.06],R1:[-.50,-.72,.28],D0:[-.01,.54,.84],D1:[.04,.68,.73],PR:[-.40,-.42,-.82],PL:[.34,-.46,-.82]};
+window.FRUN6={tam:{Y:[[0,.46,.88],[0,.56,.83]]},mec:{Y:[[0,.46,.88],[0,.56,.83]]},elm:{L:[.34,-.52,.40,-.25,1,-.15]},ibo:{dx:.04}};
 window.gaitSix=(c,kind,t,mR,mL)=>{ if(c==='mag'&&kind==='run'){ const w=2*Math.PI,Z=MRUN,q=Math.cos(2*w*(t-.2)); poseGait('mgrun2',t); yaw('Spine1',.07*Math.cos(w*t)); if(t<=0) armStart();
   const e=x=>{const f=(x+1)/2; return f*.5+.5*f*f*(3-2*f)},mx=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k),r=e(Math.cos(w*(t-.03))),l=1-r,L=mx(Z.B,Z.F,l),R=mx(Z.R0,Z.R1,r); L[1]+=.018*q-.07*Math.sin(Math.PI*l); R[1]+=.022*q-.03*Math.sin(Math.PI*r);
   const g=armsSpear(mR,mL,R,mx(Z.D0,Z.D1,e(Math.cos(w*(t-.07)))),.24,0,L,Z.PR,Z.PL); root.updateMatrixWorld(true); return {miss:+g[0].toFixed(3),left:+g[1].toFixed(3)}; }
@@ -41,7 +41,7 @@ window.gaitSix=(c,kind,t,mR,mL)=>{ if(c==='mag'&&kind==='run'){ const w=2*Math.P
  if(c==='mag'){ if(kind==='run'){ poseGait('mgrun',t); e=armsSpear(mR,mL,[-.56,-.52+.04*q,.30+.10*cs],[.06,.80+.05*q,.60],.24,0,[.44,-.52+.06*q,.18-.44*cs]); } else { poseGait('walk',t); e=armsSpear(mR,mL,[-.60,-.44+.015*q,.44+.05*cs],[.03,1,.10+.05*cs],.24,0,[.50+.02*cs,-.96+.03*q,.12-.24*cs]); } }
 else {   // 두 팔을 흔들며: 채찍·스패너는 앞으로, 마도서는 가슴 앞에
   poseGait(kind==='run'?'frun':'walk',t); if(t<=0) armStart(); const c_=cs, R=kind==='run'?[-.42+.14*-c_,-.34-.28*c_+.02*q,.06-.46*c_]:[-.46,-.84-.02*c_,.10-.26*c_], L=kind==='run'?[.42-.14*c_,-.34+.28*c_+.02*q,.06+.46*c_]:[.44,-.86+.02*c_,.10+.26*c_], u=s=>kind==='run'?[.95-.1*s,.35-.75*s]:[.4,.9];
-  let r=[...R,.12,...(c==='tam'||c==='mec'?(kind==='run'?[.62+.25*c_,.80]:[.32,.95]):u(-c_))], l=[...L,-.12,...u(c_)]; if(c==='elm') l=[.30,-.30+.02*q,.46+.03*c_,-.25,1,-.15]; if(c==='dru'){ const w=kind==='run'?1.25:1; r=[-.66,-.60-.10*c_,.24-.42*w*c_,.8,.2,.5]; l=[.66,-.60+.10*c_,.24+.42*w*c_,-.8,.2,.5]; } if(c==='ibo'&&kind==='walk'){ r=[-.50,-.50-.02*c_,.20-.20*c_,.1,.5,.8]; l=[.50,-.50+.02*c_,.20+.20*c_,-.1,.5,.8]; }
+  let r=[...R,.12,...(c==='tam'||c==='mec'?(kind==='run'?[.62+.25*c_,.80]:[.32,.95]):u(-c_))], l=[...L,-.12,...u(c_)]; if(c==='elm') l=[.30,-.30+.02*q,.46+.03*c_,-.25,1,-.15]; if(c==='dru'){ const w=kind==='run'?1.25:1; r=[-.66,-.60-.10*c_,.24-.42*w*c_,.8,.2,.5]; l=[.66,-.60+.10*c_,.24+.42*w*c_,-.8,.2,.5]; if(kind==='run'){ r=[-.68,-.78+.10*c_+.02*q,.08+.40*c_,.8,.2,.5]; l=[.68,-.78-.10*c_+.02*q,.08-.40*c_,-.8,.2,.5]; } } if(c==='ibo'&&kind==='walk'){ r=[-.50,-.50-.02*c_,.20-.20*c_,.1,.5,.8]; l=[.50,-.50+.02*c_,.20+.20*c_,-.1,.5,.8]; }
   e=armsDag(mR,mL,r,l,kind==='run'?[.30,-.62,-.72]:[.62,-.74,-.22]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }

@@ -95,7 +95,7 @@ GP.dgrun={duty:.35,S:1.06,h:.93,bob:-.04,ph:.18,lift:.40,roll:1.05,toe:-.03,lean
 window.slantRog=(mR,mL,d=.020)=>{ window.SLK={}; const T=THREE; for(const [s,m] of [['R',mR],['L',mL]]){ const g=q=>B[q].getWorldPosition(new T.Vector3()),f=g(s+'_Wrist').sub(g(s+'_Elbow')).normalize(),wm=B[s+'_Wrist'].matrixWorld,ax=k=>new T.Vector3(m[k],m[4+k],m[8+k]).transformDirection(wm),th=Math.atan2(ax(0).dot(f),ax(1).dot(f)),G=new T.Matrix4().set(...m,0,0,0,1); SLK[s+'_Wrist']=G.clone().multiply(new T.Matrix4().makeRotationZ(-th)).multiply(new T.Matrix4().makeTranslation(0,d,0)).multiply(G.clone().invert()); } };
 window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun':'walk',t); if(t<=0) armStart();
  // 달리기: 상체를 숙이고 두 팔을 뒤로 쭉 뻗는다. 팔은 흔들지 않고 발걸음에 맞춰 살짝 출렁이기만 하며, 칼은 날개처럼 뒤로 흐른다
- if(kind==='run'){ const a=(sg,s)=>[sg*(.60+.01*q),-.22+.035*q+.015*s,-1.24,sg*.12,-.20,-.95]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.45,.88,-.10],1,56); slantRog(mR,mL); }
+ if(kind==='run'){ const a=(sg,s)=>[sg*(.62+.01*q),-.74+.03*q+.05*s,-.72+.10*s,sg*.10,-.62,-.78]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.40,.30,-.86],1,56); slantRog(mR,mL); }
  else { window.SLK=null; const a=(sg,s)=>[sg*(.70-.05*s),-1.03+.04*s+.01*q,.08+.28*s,sg*(.10-.08*s),-.42+.20*s,.90]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.16,-.30,-.94]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }

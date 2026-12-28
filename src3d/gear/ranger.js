@@ -53,7 +53,7 @@ window.poseRng=(nm,t0,mR,mL)=>{ const T=THREE,Q=RNP[nm],V=(...a)=>new T.Vector3(
 GP.rrun={duty:.36,S:1.08,h:.94,bob:-.065,ph:.18,lift:.46,roll:1.05,toe:-.05,lean:.46,wx:.42,ball:.20,sway:.016,twist:.22,sh:-.10,kick:.54,lag:1.24};
 window.gaitRng=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='walk'?'walk':'rrun',t);
  if(kind==='runb') e=armsGun(mR,mL,[-.28,-.18+.04*q,1.06-.05*c,.05,.02+.03*q,1],[.28,-.18+.04*q,1.06+.05*c,-.05,.02+.03*q,1]);
- else if(kind==='run'){ const a=(sg,s)=>[sg*(.50-.07*s),-.47+.12*s+.03*q,.48+.23*s,sg*(-.10*s+.02),-.24+.16*s,1]; e=armsGun(mR,mL,a(-1,c),a(1,-c),[.22,-.75,-.62]); }
+ else if(kind==='run'){ const a=(sg,s)=>[sg*(.50-.06*s),-.68+.11*s+.02*q,.32+.24*s,sg*(-.10*s+.02),-.34+.18*s,1]; e=armsGun(mR,mL,a(-1,c),a(1,-c),[.22,-.75,-.62]); }
  else { const a=(sg,s)=>[sg*(.56-.04*s),-.76+.09*s+.02*q,.35+.21*s,sg*(-.05*s),-.62+.20*s,.78]; e=armsGun(mR,mL,a(-1,c),a(1,-c),[.22,-.75,-.62]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }
