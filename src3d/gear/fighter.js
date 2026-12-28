@@ -87,7 +87,14 @@ window.poseFit=(nm,t,mR,mL)=>{ const Q=FTP[nm]; let k=c=>kcur(Q.K,t,c); if(Q.idl
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+Math.max(e[1],lm*0).toFixed(3)}; };
 // 달리기·걷기: 주먹을 쥐고 팔꿈치를 굽혀 힘차게 흔든다
 GP.frun={duty:.36,S:1.04,h:.94,bob:-.045,ph:.19,lift:.40,roll:1.0,toe:-.04,lean:.16,plv:.18,sp2:.08,nk:.14,wx:.42,ball:.20,sway:.012,twist:.16,sh:-.16,kick:.55,lag:1.24};
-window.gaitFit=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'frun':'walk',t); if(t<=0) armStart();
+// 2026-12-28 달리기: 팔꿈치가 어깨 높이로 벌어져 퍼덕이던 것을 고침. 팔꿈치는 늘 몸 옆에서 뒤아래를 향하고, 주먹은 허리 옆에서 가슴 앞까지 앞뒤로만 오간다
+GP.frun2={...GP.frun,plv:.17,lean:.13,sp2:.02,nk:.11,lift:.42,twist:.15,wx:.58,h:.955,kick:.50};
+window.FRUN={F:[.24,-.20,.56],B:[.50,-.66,-.16],yF:[-.10,.92,-.38],yB:[-.10,.86,.50],P:[.16,-.52,-.84]};
+window.gaitFit=(kind,t,mR,mL)=>{ if(kind==='run'){ const w=2*Math.PI,Z=FRUN,q=Math.cos(2*w*(t-.2)); poseGait('frun2',t); yaw('Spine1',.08*Math.cos(w*t)); if(t<=0) armStart();
+  const e=x=>{const f=(x+1)/2; return f*.5+.5*f*f*(3-2*f)},mx=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k),a=(sg,s)=>{ const p=mx(Z.B,Z.F,s),y=mx(Z.yB,Z.yF,s); p[1]+=.018*q-.07*Math.sin(Math.PI*s); return [sg*p[0],p[1],p[2],sg*y[0],y[1],y[2]]; },s=e(Math.cos(w*(t-.03)));
+  const r=armsDag(mR,mL,a(-1,s),a(1,1-s),Z.P); root.updateMatrixWorld(true); return {miss:+r[0].toFixed(3),left:+r[1].toFixed(3)}; }
+ return gaitFit0(kind,t,mR,mL); };
+window.gaitFit0=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'frun':'walk',t); if(t<=0) armStart();
  if(kind==='run'){ const a=(sg,s)=>[sg*(.42-.14*s),-.34+.28*s+.02*q,.06+.46*s,sg*(-.10-.20*s),.95-.1*s,.35-.75*s]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.30,-.62,-.72]); }
  else { const a=(sg,s)=>[sg*.26,.02+.03*s+.01*q,.50+.08*s,sg*-.25,1,-.35]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.62,-.74,-.22]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
