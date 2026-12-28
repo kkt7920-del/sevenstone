@@ -1,0 +1,76 @@
+{
+ "note": "2026-12-28 짧은 판(시작 30초, 마무리 1분)으로 바꾸기 전 긴 영상 조각",
+ "old": {
+  "intro": [
+   "12fd139ef09762b2200c3f389eb01d04",
+   "a0b7a89b6ca71b997f2efef0d60c918d",
+   "dc7efb8616407a824652489914e6f749"
+  ],
+  "ch1": [
+   "6d618fb6edcba8e93ff6893c4d76314b",
+   "a4a752d33c516e61293fa44813d7c6d8"
+  ],
+  "jade": [
+   "b61c90d3a8e2bffabc6cbb4a0f443820",
+   "746a70802bec6a6f393ea5f1bd3a8666"
+  ],
+  "ch2": [
+   "fd77bc84830e2324d8f91fc8c3e76b91",
+   "66ea43c8529dd80cd1173fe9289060be"
+  ],
+  "amber": [
+   "aaf99a32aaf24d9543ff4adfe8d429d7",
+   "1d54f661d865a77de38096ecacaf02c1",
+   "3ffdc6007a214d00fcf6c370783f6693"
+  ],
+  "ch3": [
+   "af55b1fb042add97b46f06e3f91610d4",
+   "83e3c4ce7e964f54760dfaaf6c36c222"
+  ],
+  "ruby": [
+   "934a54c41ba84c3653f61a7e32a21ae4",
+   "944b743299402a711aff4322aabb15b6",
+   "5d260b5abdc6700d527c6a720b47b033"
+  ],
+  "ch4": [
+   "b89d9b0588d6221b122f5e9ec6e0d823",
+   "2f5956320d27f08ddbc28a645cc532d2"
+  ],
+  "topaz": [
+   "ba4500292d29c2bd75d9da09f0e471dd",
+   "5e9a584e2354d2e2e8110b281735fa39",
+   "0786073f39bc989406423e242aacd65f",
+   "817de64323c0a9a70220d57c5633afad"
+  ]
+ },
+ "new": {
+  "intro": [
+   "b21cdd64c4020d0415775db94ebacbd2",
+   "ec2268df0a7ae15561d0b2fdec90dcd8"
+  ],
+  "ch1": [
+   "5df248a641c62fdfd1561bad78ed42fe"
+  ],
+  "jade": [
+   "225566521793595b1a55f7f777a3282f"
+  ],
+  "ch2": [
+   "7be0d70cd130d2e0b6303feaf83c3bdf"
+  ],
+  "amber": [
+   "659508dd4999005287cc01b279b18c2e"
+  ],
+  "ch3": [
+   "a843c7610cf70c3f8b756c7adf1addca"
+  ],
+  "ruby": [
+   "6880dc86e9687e4e58eba162fbba30f6"
+  ],
+  "ch4": [
+   "21b1af6a7a39ccda8518a991f67c0e54"
+  ],
+  "topaz": [
+   "d6625dec548c25006c15ee2b2af2d855"
+  ]
+ }
+}
