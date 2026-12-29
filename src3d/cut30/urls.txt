@@ -1,2 +1,5 @@
 ch3o/vo/end3.mp3 https://storage.googleapis.com/ludo-assets/api/6b0e492313f28ccfd50eeb03-b8ac444daf037d027d3101ae280aac6b.mp3
 ch4o/vid/N12b_src.mp4 https://storage.googleapis.com/ludo-assets/api/1c673b1992a922fa4536911a307b1c13.mp4
+ch3o/vid/soul_src.mp4 https://storage.googleapis.com/ludo-assets/api/1309c8f39cc65648aeac82c776bd1580.mp4
+ch3o/img2/soulA.webp https://storage.googleapis.com/ludo-assets/api/1c6dcd9e00ede5b7f46f84ba9bd51667.webp
+ch4o/vo/deny.mp3 https://storage.googleapis.com/ludo-assets/api/6b0e492313f28ccfd50eeb03-fd4c458d316b91a7a263b807763dd9a1.mp3

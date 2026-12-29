@@ -23573,9 +23573,9 @@ const IV_SRC = { intro: { url: INTRO_URL, av: 1, parts: IV_PARTS },   // 장 영
   ch2: { url: 'intro/ch2_open.mp4', av: 1, grain: 1, parts: ['494c033affa7aeb1476d1902208de137'], name: '2장 영상' },
   amber: { url: 'intro/ch2_truth.mp4', av: 1, grain: 1, parts: ['de8f37a035b270c72accac280638b35f'], name: '땅의 호박이 담은 진실' },
   ch3: { url: 'intro/ch3_open.mp4', av: 1, grain: 1, parts: ['f35528e3793a32935f67685406db8497'], name: '3장 영상' },
-  ruby: { url: 'intro/ch3_truth.mp4', av: 1, grain: 1, parts: ['0245a032c69e6e921654e52c7079ddfe'], name: '루비가 담은 진실' },
+  ruby: { url: 'intro/ch3_truth.mp4', av: 1, grain: 1, parts: ['33fa8f6e9e8a18cb55adc190d876c44b'], name: '루비가 담은 진실' },
   ch4: { url: 'intro/ch4_open.mp4', av: 1, grain: 1, parts: ['ec046da7e0e977c1cf9fc09e14d11c4b'], name: '4장 영상' },
-  topaz: { url: 'intro/ch4_truth.mp4', av: 1, grain: 1, parts: ['iv/topaz_1229.wasm'], name: '황옥이 담은 진실' } };
+  topaz: { url: 'intro/ch4_truth.mp4', av: 1, grain: 1, parts: ['77b0091295aea6f94194a4082edf6448'], name: '황옥이 담은 진실' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"', IV_AV = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"';   // av: AV1로 줄인 영상 (용량 약 1/4, 2026-12-26)
 const ivMime = key => IV_SRC[key].av ? IV_AV : IV_MIME;
 const ivUseParts = () => !!window.__ivTest || !/github\.io$|^127\.|^localhost$/.test(location.hostname);
