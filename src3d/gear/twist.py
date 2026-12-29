@@ -17,3 +17,13 @@ if __name__=='__main__':
                 t=measure(S,s); m=np.abs(t[2]).max(); big.append((round(float(m)),cl+s,int(np.abs(t[2]).argmax())))
                 if cl in('idle','run') : o.append(f"{cl}{s} 어깨{t[0].mean():.0f} 팔꿈치{t[1].mean():.0f} 손목{t[2].mean():.0f}")
         big.sort(reverse=True); print(k.split('/')[-1],'|',' · '.join(o),'\n    손목 비틀림 큰 것',big[:7])
+# 팔 살 중심선 보정 (게임의 grArmF 와 같은 셈)
+def armline(body,P,J,W,grip=None):
+    import json as _j; t=_j.load(open('/home/claude/gear3d/out/armline.json')).get(body); P=np.array(P,float); g={k:list(v) for k,v in grip.items()} if grip else None
+    if not t: return P,g
+    for s in 'RL':
+        T=np.array(t[s])/1000; sh,el,wr=[JP[s+x] for x in('_Shoulder','_Elbow','_Wrist')]; w=lambda x:np.where(J==IX[s+x],W,0).sum(1); a=w('_Shoulder')+w('_Elbow')+w('_Wrist'); fu=el-sh; Lu=np.linalg.norm(fu); fu=fu/Lu; ff=wr-el; Lf=np.linalg.norm(ff); ff=ff/Lf
+        u=(P-el)@ff/Lf; v=(P-sh)@fu/Lu; x=np.where(u>0,u,v-1); X=[-.75,-.5,-.25,0,.25,.5,.75,.88,1.12]; Y=np.r_[[np.zeros(3)],T[:7],T[7:8]]; o=np.stack([np.interp(x,X,Y[:,k]) for k in range(3)],1); P=P-o*a[:,None]
+        if g: 
+            for i in range(3): g[s][i*4+3]-=T[7][i]
+    return P,g

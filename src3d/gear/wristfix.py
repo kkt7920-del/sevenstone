@@ -32,5 +32,5 @@ def main(body,clips,out,sides,only='*',sl='32,180'):
         V={'skin':S,'Head':H,'R_Wrist':WR['R'],'L_Wrist':WR['L']}; q=max(np.abs(x).max() for x in V.values())/32767
         for kk,x in V.items(): c[f'{cl}.{kk}']=np.round(x/q).astype('<i2').tobytes()
         C['s']=float(q); print(cl,*rep,end=' | ')
-    print(); c['man']=json.dumps(M).encode(); write_bin('/tmp/t.bin',c); bin_to_wasm('/tmp/t.bin',out); os.remove('/tmp/t.bin')
+    print(); c['man']=json.dumps(M).encode(); write_bin('/tmp/t%d.bin'%os.getpid(),c); bin_to_wasm('/tmp/t%d.bin'%os.getpid(),out); os.remove('/tmp/t%d.bin'%os.getpid())
 if __name__=='__main__': main(*sys.argv[1:])

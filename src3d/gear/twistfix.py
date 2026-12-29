@@ -38,5 +38,5 @@ def main(src,out):
         for kk,x in V.items(): c[f'{cl}.{kk}']=np.round(x/q).astype('<i2').tobytes()
         C['s']=float(q)
     f=lambda w:' '.join(f'{b}:{a:.0f}' for a,b in sorted(w,reverse=True)[:4]); print(os.path.basename(src),'손목',f(w0),'→',f(w1),'| 팔꿈치',f(w2),'| 장면 사이',f(jp),flush=True)
-    c['man']=json.dumps(M).encode(); write_bin('/tmp/t.bin',c); bin_to_wasm('/tmp/t.bin',out); os.remove('/tmp/t.bin')
+    c['man']=json.dumps(M).encode(); write_bin('/tmp/t%d.bin'%os.getpid(),c); bin_to_wasm('/tmp/t%d.bin'%os.getpid(),out); os.remove('/tmp/t%d.bin'%os.getpid())
 if __name__=='__main__': main(*sys.argv[1:])
