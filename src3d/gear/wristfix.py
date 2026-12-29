@@ -4,7 +4,7 @@
 import sys,json,os,numpy as np
 sys.path.insert(0,'/home/claude/deploy3'); from bundle import read_wasm,write_bin,bin_to_wasm
 D='/home/claude/deploy2/anim/gear/'; A=np.array; BJ=json.load(open('/home/claude/gear3d/out/bind_war.json')); JP={n:-A(BJ['b'][n][12:15]) for n in BJ['o']}; IX={n:i for i,n in enumerate(BJ['o'])}
-LO,HI=28.,45.
+LO,HI=[float(x) for x in os.environ.get('LIM','28,45').split(',')]
 def soft(a): return np.where(a<LO,a,LO+(HI-LO)*np.tanh((a-LO)/(HI-LO)*.8))
 def rot(v):   # 축·각 벡터 → 행렬
     t=np.linalg.norm(v,axis=-1); k=v/np.maximum(t,1e-9)[...,None]; K=np.zeros(v.shape[:-1]+(3,3)); K[...,0,1]=-k[...,2]; K[...,0,2]=k[...,1]; K[...,1,0]=k[...,2]; K[...,1,2]=-k[...,0]; K[...,2,0]=-k[...,1]; K[...,2,1]=k[...,0]
