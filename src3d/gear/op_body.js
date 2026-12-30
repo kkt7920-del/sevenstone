@@ -11,3 +11,14 @@ function opFree() { const G = {}, now = performance.now(); let sum = 0;
 { const L0 = loadZone; loadZone = function (id) { try { if (id !== zoneId) opFree(); } catch (_) { } return L0.apply(this, arguments); }; }
 /* 지금 있는 지역의 지도 그림은 미리 받아 둔다(지도를 열 때 바로 보이게) */
 { const L1 = loadZone; loadZone = function (id) { const r = L1.apply(this, arguments); setTimeout(() => { try { const th = zoneId === id && WM_THUMB[id]; if (th) wmIm(th); } catch (_) { } }, 2500); return r; }; }
+/* ===== 덜 그리기 (2026-12-29): 보이는 것은 그대로, 헛일만 뺀다 =====
+   1) 창(가방·대화·지도)이 열려 게임이 멈춘 동안에는 뒤 화면이 그대로이므로 1초에 12번만 그린다
+   2) 첫 화면(영상)이 덮고 있을 때는 뒤의 게임 땅을 그리지 않는다
+   3) 120Hz 휴대폰은 1초에 120번 그리느라 뜨거워지고 느려졌다 → 60번으로 고르게. PC는 120번을 못 따라갈 때만 60번으로 맞춘다 */
+const OPR = { last: 0, prev: 0, ri: 16, cap: 0, n: 0, slow: 0, skip: 0, draw: 0 };
+{ const R0 = render; render = function () { const now = performance.now(); try {
+      if (!started) { const m = $('flMain'); if (m && !m.hidden && m.offsetWidth >= innerWidth - 2 && now - OPR.prev < 1000) { OPR.skip++; return; } }
+      else if (paused() && !LD.up && !(typeof CS === 'object' && CS && CS.on) && now - OPR.prev < 80) { OPR.skip++; return; } } catch (_) { } OPR.prev = now; OPR.draw++; return R0.apply(this, arguments); }; }
+{ const F0 = frameStep; let raw = 0; frameStep = function (now) { const d = now - raw; raw = now; if (d > 2 && d < 60) { OPR.ri += (Math.min(d, OPR.ri * 1.6) - OPR.ri) * .04; }
+    const fast = OPR.ri < 9.6; if (fast && (OPR.cap || A8_MOB()) && now - OPR.last < 12) return; OPR.last = now; const t = performance.now(), r = F0.apply(this, arguments); OPR.w = (OPR.w || 0) * .95 + (performance.now() - t) * .05;
+    if (!OPR.cap && OPR.w > 7 && OPR.ri < 15) { if (++OPR.slow > 240) OPR.cap = 1; } else if (OPR.slow > 0) OPR.slow--; return r; }; }

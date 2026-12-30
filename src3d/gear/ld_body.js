@@ -27,14 +27,14 @@ heroVeil = function () { LD.hero = 1; LD.up = 1; LD.t0 = LD.chg = performance.no
 function ldVeil() { if (LD.up || !started || !P) return; LD.hero = 0; LD.up = 1; LD.t0 = LD.chg = performance.now(); LD.look = LD.t0; LD.fr = LD.pct = 0; LD.g0 = LD.g.slice(); LD.a8.clear(); LD.sig = ''; ldMsg('길을 여는 중…'); ldTick(); }
 function ldMsg(t) { const o = $('ldov'); o.hidden = false; LD.txt = t; $('ldTxt').textContent = t; $('ldFill').style.transform = 'scaleX(0)'; if (!$('ldRe')) { const b = document.createElement('button'); b.id = 'ldRe'; b.textContent = '다시 받기'; b.hidden = true; $('ldFill').parentNode.after(b); b.onclick = () => { GRX.err = ''; GRX.tries = 0; GRX.again = 0; LD.chg = performance.now(); b.hidden = true; for (const e of LD.wait) LD.set.call(e.im, e.v); }; } $('ldRe').hidden = true; }
 function ldLook() { if (!LD.hero) return true; const c = grMine(); if (!c) return false; if (!ld3d()) { const b = `char_${P.cls}_${P.form || 0}`; ldReal(b); const ks = Object.keys(A8_MAN).filter(k => k.startsWith(b) && /_(idle|walk|move)_[A-Z]+$/.test(k)); return ks.every(k => A8_ST[k] >= 2); }
-  const k = grWorn(c).map(x => x || '').join('_'); return !!(GRX.base && GRX.cls === c && GRX.cur && GRX.key === k); }
+  const k = grWorn(c).map(x => x || '').join('_'); return !!(GRX.base && GRX.cls === c && GRX.cur && GRX.key === k && (!GRJ.cur || !grLzN(GRJ.cur))); }
 function ldTick() { clearTimeout(LD.tm); if (!LD.up) return; const now = performance.now(); if (!P) { LD.up = 0; $('ldov').hidden = true; return; }
   LD.tm = setTimeout(ldTick, 100); let look = false; try { look = started && ldLook(); } catch (e) { console.warn('ld', e); look = now - LD.t0 > 20000; }
   if (GRX.err && ld3d() && LD.hero && (GRX.tries || 0) >= 6) { if (/fetch|network|load|\b[45]\d\d$/i.test(GRX.err)) { GRX.tries = 3; GRX.again = 0; } else { GRX.no3d = 1; LD.g0 = LD.g.slice(); } }   // 끝내 3D를 못 쓰는 기기만 예전 그림으로
   if (look && !LD.look) LD.look = now;
   const ak = []; for (const p of LD.a8) if (!/^char_/.test(p)) for (const k in A8_MAN) if (k.startsWith(p) && /_SE$/.test(k) && /_(idle|move|walk)_/.test(k)) ak.push(k); const ad = ak.filter(k => A8_ST[k] >= 2).length;
   const gd = LD.g[0] - LD.g0[0], gn = Math.max(LD.hero ? 9 : 0, LD.g[1] - LD.g0[1]), w = LD.wait.size; LD.wm = Math.max(LD.wm || 0, w); if (!w && LD.fr < 2) LD.wm = 0;
-  const vo = !LD.hero || !LD.vo || LD.vo === 2 || (LD.look && now - LD.look > 6000), bk = !LD.hero ? 0 : look ? 16 : GRX.busy ? Math.min(15, GRX.bk || 0) : 0, tot = gn + ak.length + LD.wm + (LD.hero ? 16 : 0), fin = Math.min(gn, look ? gn : gd) + ad + (LD.wm - w) + bk, pc = Math.min(.99, fin / Math.max(1, tot)); LD.pct = Math.max(LD.pct, pc);
+  const vo = !LD.hero || !LD.vo || LD.vo === 2 || (LD.look && now - LD.look > 6000), bk = !LD.hero ? 0 : look ? 16 : GRX.busy || GRJ.fill ? Math.min(15, GRX.bk || 0) : 0, tot = gn + ak.length + LD.wm + (LD.hero ? 16 : 0), fin = Math.min(gn, look ? gn : gd) + ad + (LD.wm - w) + bk, pc = Math.min(.99, fin / Math.max(1, tot)); LD.pct = Math.max(LD.pct, pc);
   const sig = [gd, ad, w, look, bk].join(); if (sig !== LD.sig) { LD.sig = sig; LD.chg = now; $('ldRe').hidden = true; }
   $('ldFill').style.transform = `scaleX(${LD.pct})`; const idle = now - LD.chg; $('ldTxt').textContent = idle > 12000 ? '연결이 느려 조금 더 걸립니다…' : `${LD.txt} ${Math.round(LD.pct * 100)}%`; if (idle > 20000) $('ldRe').hidden = false;
   const rest = LD.fr >= 3 && now - LD.t0 > 350 && !w && ad >= ak.length && SPR.icons && !(ZONE.big && BM.left) && !(H3.on && H3.left) && !(typeof groundDirty === 'number' && groundDirty);
@@ -64,5 +64,6 @@ function ldVoice(first) { const L = P && Q && STORY[Q.stage]; if (!L) { LD.vo = 
   Promise.all(ps.map(p => p.catch(() => 0))).then(() => { LD.vo = 2; }); }
 setInterval(() => { try { if (started && P && Q && !LD.up) ldVoice(); if (A8_PAR() < 10) { const k = Object.keys(NV_BUF); if (k.length > 5) for (const h of k.slice(0, k.length - 4)) if (!(NV_CUR && NV_CUR.h === h)) delete NV_BUF[h]; } } catch (_) { } }, 1000);   // 풀어 놓은 소리는 최근 것만 남긴다
 const LD_ZA = __LDZA__;
-// 들어간 뒤 한가할 때 다른 형태의 몸도 받아 둔다 (형태를 바꿀 때 덜 기다리게)
-setInterval(() => { try { if (!started || !P || LD.up || GRX.busy || !ld3d() || !LD.look || performance.now() - LD.look < 12000 || LD.pf === P.cls) return; LD.pf = P.cls; const q = GR_CLS.find(z => z[2] === `char_${P.cls}_${1 - (P.form || 0)}`); if (q) grBody(q[1]).catch(() => { }); } catch (_) { } }, 3000);
+// 들어간 뒤 한가할 때 다른 형태의 모습까지 준비해 둔다 (형태를 바꾸는 순간 바로 보이게)
+setInterval(() => { try { if (!started || !P || !P.alive || LD.up || GRX.busy || GRX.pan || GRJ.fill || !ld3d() || !LD.look || performance.now() - LD.look < 3000 || (LD.pf || 0) > 4) return; const w = grOther(); if (w) grPrep(...w); } catch (_) { LD.pf = (LD.pf || 0) + 1; } }, 1500);
+
