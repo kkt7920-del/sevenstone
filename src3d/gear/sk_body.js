@@ -45,6 +45,7 @@ drawMonSprite = function (c, m, x, y, ld, fl) {
   const ak = m._skAlt && A8_MAN[k + '_atk2_S'] ? 'atk2' : 'atk'; if (ak === 'atk2' && !A8[k + '_atk2_S']) a8Want(k + '_atk2_');
   const AK = A8[k + '_' + ak + '_S'] ? ak : 'atk', AD = a8Dur(k + '_' + AK + '_S');
   if (A8[k + '_' + AK + '_S'] && at < AD) return drawA8(c, k, AK, at / AD * A8[k + '_' + AK + '_S'].n, x, y, sdx, sdy, opt);
+  if (m.mv > 0 && qdMove(c, m, x, y, sdx, sdy, opt)) return true;
   if (m.mv > 0) return drawA8(c, k, 'move', (m.mph != null ? m.mph : t) * 1000 / A8[k + '_move_S'].ms + m.seed * 7, x, y, sdx, sdy, opt);
   return mlIdle(c, m, k, x, y, sdx, sdy, opt);   // 서 있을 때 (standF: 무기가 잘 보이는 칸을 몬스터마다 고를 수 있다): 찌르기 첫 칸(창을 쥔 기본 자세)
 };

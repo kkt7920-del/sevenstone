@@ -23,10 +23,10 @@ function mlPick(m) {
   const d = m.def, R = d.boss ? 2.5 : m.leash ? 1 : Math.min(6.2, (m.pack ? (m.pack.r || 2.6) : 1.6) + 2.6);
   for (let k = 0; k < 7; k++) { const a = rnd() * TAU, r = R * Math.sqrt(rnd()), x = m.hx + Math.cos(a) * r, y = m.hy + Math.sin(a) * r, l = dxy(m.x, m.y, x, y); if (l < (m.leash ? .4 : 1.1) || l > 5.5 || !canStand(x, y, true)) continue;
     let ok = 1; for (let q = .4; q < l; q += .4) if (!canStand(m.x + (x - m.x) * q / l, m.y + (y - m.y) * q / l, true)) { ok = 0; break; } if (!ok) continue;
-    m.wx = x; m.wy = y; m.go = 1; m.wt = l / Math.max(.2, d.spd * .4) + 1.2; return; }
+    m.wx = x; m.wy = y; m.go = 1; m.wt = l / Math.max(.12, d.spd * .4 * (m.pace || 1)) + 1.2; return; }
   m.wt = 1 + rnd() * 2; }
 function mlRoam(m, dt, d, slow) { if (!(d.spd > 0)) return;
-  if (m.go == null) { m.go = 0; m.wt = rnd() * 4.5; m.pace = .85 + rnd() * .35; }
+  if (m.go == null) { m.go = 0; m.wt = rnd() * 4.5; m.pace = (.85 + rnd() * .35) * qdPace(m); }
   if (m.leash && dxy(m.x, m.y, m.hx, m.hy) > 1.2) { m.wx = m.hx; m.wy = m.hy; m.go = 1; m.wt = Math.max(m.wt, .5); }
   m.wt -= dt; if (!m.go) { if (m.wt <= 0) mlPick(m); return; }
   if (m.wt <= 0 || dxy(m.x, m.y, m.wx, m.wy) < .15 || !stepToward(m, m.wx, m.wy, d.spd * .4 * (m.pace || 1) * slow * dt)) { m.go = 0; m.wt = 3.2 + rnd() * 8; } }
