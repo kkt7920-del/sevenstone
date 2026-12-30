@@ -19,7 +19,7 @@ const AP = { last: -9, T: 1, pre: [], preK: '', preI: 0 };
 const AP_USED = [];
 function apPre() {
   const L = GRX.lv; if (!L || L.dead || !P || !P.alive || (P.skT ?? 99) < .9 || (P.actT ?? 99) < .6) return; const W = GR_WS; if (W.clip && AP_USED[0] !== W.clip) { const i = AP_USED.indexOf(W.clip); if (i >= 0) AP_USED.splice(i, 1); AP_USED.unshift(W.clip); AP_USED.length = Math.min(3, AP_USED.length); }
-  const pd = pickDir(GRX.base, 'walk', P.fdx - P.fdy, (P.fdx + P.fdy) * .5); if (!pd) return; const yi = GR_DIR[pd[0]], q = L.ms > 24 ? 3 : L.ms > 12 ? 2 : 1, key = GRX.key + yi + q + AP_USED.join();
+  const pd = pickDir(GRX.base, 'walk', P.fdx - P.fdy, (P.fdx + P.fdy) * .5); if (!pd) return; const yi = GR_DIR[pd[0]], q = L.ms > 14 ? 3 : L.ms > 7 ? 2 : 1, key = GRX.key + yi + q + AP_USED.join();
   if (key !== AP.preK) { AP.preK = key; AP.pre = []; AP.preI = 0; const seen = new Set(); for (const k of [...AP_USED, 'atk']) { const C = L.D.clip[k], T = C && !seen.has(k) && (AP_ST[k] && GRX.cls === 'app' ? AP_ST[k].map(t => [t[0], t[1]]) : grTrW(k, L.p)); if (!T) continue; seen.add(k); for (const [a, b] of T) for (let f = Math.max(0, Math.floor(a) - 6); f <= Math.min(C.n - 1, b + 5); f += q) AP.pre.push([k, f]); } AP.pre.length = Math.min(AP.pre.length, 90); }
   if (AP.preI < AP.pre.length) { const [k, f] = AP.pre[AP.preI++]; try { grLvGet(L, k, f, yi, 8); } catch (_) { AP.preI = 1e9; } } }
 { const D0 = drawPlayer; let sk = 0; drawPlayer = function () { const r = D0.apply(this, arguments); try { if (grWarOn() && ++sk % 2 === 0) apPre(); } catch (_) { } return r; }; }
