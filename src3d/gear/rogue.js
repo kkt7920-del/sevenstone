@@ -93,11 +93,9 @@ window.poseRog=(nm,t,mR,mL)=>{ const T=THREE,Q=RGP[nm],V=(...a)=>new T.Vector3(.
 GP.dgrun={duty:.35,S:1.06,h:.93,bob:-.04,ph:.18,lift:.40,roll:1.05,toe:-.03,lean:.30,plv:.58,sp2:.24,nk:.54,wx:.36,ball:.20,sway:.010,twist:.06,sh:-.40,kick:.55,lag:1.24};
 // 달릴 때는 손목을 꺾지 않고 주먹 안에서 단검을 눕혀 쥐어 칼날이 팔과 한 줄이 된다. SLK = 무기에만 더하는 행렬 (내보낼 때 손목 자료에 곱한다)
 window.slantRog=(mR,mL,d=.020,kk=1)=>{ window.SLK={}; const T=THREE; for(const [s,m] of [['R',mR],['L',mL]]){ const g=q=>B[q].getWorldPosition(new T.Vector3()),f=g(s+'_Wrist').sub(g(s+'_Elbow')).normalize(),wm=B[s+'_Wrist'].matrixWorld,ax=k=>new T.Vector3(m[k],m[4+k],m[8+k]).transformDirection(wm),th=Math.atan2(ax(0).dot(f),ax(1).dot(f)),G=new T.Matrix4().set(...m,0,0,0,1); SLK[s+'_Wrist']=G.clone().multiply(new T.Matrix4().makeRotationZ(-th*kk)).multiply(new T.Matrix4().makeTranslation(0,d,0)).multiply(G.clone().invert()); } };
-GP.dgrun2={...GP.dgrun,h:.95,lean:.17,plv:.24,sp2:.07,nk:.20,wx:.50,twist:.14,lift:.42,kick:.52,sh:-.22};
-window.DRUN={F:[.36,-.70,.36],B:[.60,-.98,-.22],yF:[-.10,.80,.55],yB:[-.02,.15,.99],P:[.22,-.52,-.82],k:.45};
-window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun2':'walk',t); if(t<=0) armStart();
- // 2026-12-30 달리기: 상체는 조금만 숙이고, 팔꿈치를 굽혀 몸 옆에서 앞뒤로 흔든다. 단검은 주먹 안에서 반쯤 눕혀 칼끝이 앞을 본다
- if(kind==='run'){ const w=2*Math.PI,Z=DRUN,ez=x=>{const f=(x+1)/2; return f*.5+.5*f*f*(3-2*f)},mx=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k),a=(sg,s)=>{ const p=mx(Z.B,Z.F,s),y=mx(Z.yB,Z.yF,s); p[1]+=.016*q-.06*Math.sin(Math.PI*s); return [sg*p[0],p[1],p[2],sg*y[0],y[1],y[2]]; },s=ez(Math.cos(w*(t-.03))); yaw('Spine1',.07*Math.cos(w*t)); e=armsDag(mR,mL,a(-1,s),a(1,1-s),Z.P); slantRog(mR,mL,.020,Z.k); }
+window.gaitRog=(kind,t,mR,mL)=>{ const c=Math.cos(2*Math.PI*t),q=Math.cos(4*Math.PI*(t-.2)); let e; poseGait(kind==='run'?'dgrun':'walk',t); if(t<=0) armStart();
+ // 달리기 = 나루토 달리기 (규디 확인 2026-12-30): 상체를 깊이 숙이고 두 팔을 뒤로 쭉 뻗어 칼날이 팔과 한 줄로 뒤로 흐른다. 다른 직업의 팔 규칙을 여기에 적용하지 말 것
+ if(kind==='run'){ const a=(sg,s)=>[sg*(.54+.01*q),-.43+.03*q+.015*s,-1.15,sg*.09,-.36,-.92]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.45,.88,-.10],1,56); slantRog(mR,mL); }
  else { window.SLK=null; const a=(sg,s)=>[sg*(.70-.05*s),-1.03+.04*s+.01*q,.08+.28*s,sg*(.10-.08*s),-.42+.20*s,.90]; e=armsDag(mR,mL,a(-1,c),a(1,-c),[.16,-.30,-.94]); }
  root.updateMatrixWorld(true); return {miss:+e[0].toFixed(3),left:+e[1].toFixed(3)}; };
 }

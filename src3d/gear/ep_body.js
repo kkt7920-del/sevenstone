@@ -31,7 +31,7 @@ function epicMake(m) {
     const A = src && src.ep && !inner ? src.ep : null; const before = P ? P.hp : 0;
     hp0.apply(this, arguments);
     if (!A || !P || !P.alive) return; const dealt = Math.max(0, before - P.hp);
-    if (A.k === 'bolt') { later(.18, () => { if (!P.alive || !src.alive) return; inner = true; hurtPlayer(src.dmg * .45, null); inner = false; sparks(P.x, P.y, A.col, 10, 30); ring(P.x, P.y, .8, `rgba(${A.rgb},.9)`, .25, 3); floater(P.x, P.y, '번개', A.col, 13, 70); }); }
+    if (A.k === 'bolt') { later(.18, () => { if (!P.alive || !src.alive) return; inner = true; hurtPlayer(src.dmg * .45, null); inner = false; if (typeof mtThunder === 'function') mtThunder(P.x, P.y, .6); else sparks(P.x, P.y, A.col, 10, 30); floater(P.x, P.y, '번개', A.col, 13, 70); }); }
     else if (A.k === 'vamp' && dealt > 0 && src.alive) { const h = Math.round(dealt * .6); src.hp = Math.min(src.maxhp, src.hp + h); floater(src.x, src.y, '+' + h, A.col, 13, 60); }
     else if (A.k === 'fire') { P._epBurn = { until: time + 4, dps: Math.max(1, src.dmg * .12), acc: 0 }; floater(P.x, P.y, '화상', A.col, 13, 70); }
     else if (A.k === 'frost') { P._epSlow = time + 2.2; floater(P.x, P.y, '둔화', A.col, 13, 70); }
