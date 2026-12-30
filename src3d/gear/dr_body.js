@@ -386,6 +386,7 @@ function drTear(a, m, mult, o = {}) {   // teeth in, then a wrench back: the pre
   if (!m.def.boss && canStand(m.x + ux * .08, m.y + uy * .08, m)) { m.x += ux * .08; m.y += uy * .08; }
   for (let i = 0; i < 7; i++) { const sp = 2 + rnd() * 3, j = (rnd() - .5) * 1.6; particle({ x: m.x, y: m.y, z: m.def.h * (.35 + rnd() * .3), vx: (ux + -uy * j) * sp, vy: (uy + ux * j) * sp * .6, vz: 20 + rnd() * 60, grav: 340, life: .3 + rnd() * .25, size: 1.6 + rnd() * 2, color: rnd() < .6 ? '#8a0e0e' : rnd() < .5 ? '#c42020' : '#6a5a4a' }); }
   const [X, Y] = drS(m.x, m.y), zz = m.def.h * .5; pfx({ x: m.x, y: m.y, dur: .22, ux, uy, top: (c, q) => { const k = q.t / q.dur, [X2, Y2] = drS(q.x, q.y); c.save(); c.globalAlpha *= 1 - k; c.strokeStyle = '#7a0c0c'; c.lineCap = 'round'; for (let j = -1; j <= 1; j++) { c.lineWidth = 2.2 - Math.abs(j) * .6; c.beginPath(); const sx = (q.ux - q.uy) * 1, sy = (q.ux + q.uy) * .5, L = Math.hypot(sx, sy) || 1; c.moveTo(X2 + j * 4, Y2 - zz + j * 3); c.lineTo(X2 + j * 4 + sx / L * (10 + 14 * k), Y2 - zz + j * 3 + sy / L * (10 + 14 * k)); c.stroke(); } c.restore(); } });
+  if (bteIm()) { bteWound(m, .85); bteSpray(m, ux - uy * (rnd() - .5), uy + ux * (rnd() - .5), .7); return; }
   if (rnd() < .5) drFx('bl_burst', m.x, m.y, { z: zz, size: 46, cap: 6 });
   drBite(m, .65); }
 // 덮치기: crouch, spring, fly at the prey and crash onto it; the leap's height is in the sheet itself, so the body stays on the ground line
@@ -662,7 +663,7 @@ function drGore(m, n = 10, toX, toY) {   // blood and torn fur flung off a wound
   for (let i = 0; i < n; i++) { const an = rnd() * TAU, sp = 1.5 + rnd() * 3; particle({ x: m.x, y: m.y, z: m.def.h * (.3 + rnd() * .4), vx: Math.cos(an) * sp + ax / al * 2, vy: (Math.sin(an) * sp + ay / al * 2) * .6, vz: 30 + rnd() * 90, grav: 360, life: .35 + rnd() * .3, size: 1.8 + rnd() * 2.4, color: rnd() < .65 ? '#8a0c0c' : rnd() < .5 ? '#c82020' : '#5a4a3a' }); }
   drFx('bl_burst', m.x, m.y, { z: m.def.h * .5, size: 70, cap: 8 }); }
 function drBleed(m, mult, dur = 4) { if (!m || !m.alive) return; applyO(m, { burn: P.power * mult }); m.drBleedT = time + dur; floater(m.x, m.y, '출혈', '#ff6a5a', 12, m.def.h + 12); }
-function drBite(m, big = 1) {   // what a bite leaves: two crescents of deep tooth punctures welling up dark red, blood running down from them
+function drBite(m, big = 1) { if (typeof bteIm === 'function' && bteIm()) { bteWound(m, Math.max(.8, Math.min(1.35, big * 1.05))); return; }   // what a bite leaves: two crescents of deep tooth punctures welling up dark red, blood running down from them
   const sgn = rnd() < .5 ? 1 : -1, P0 = []; for (const row of [-1, 1]) for (let j = -3; j <= 3; j++) P0.push([j * 3.6 * big, row * (4.5 + Math.abs(j) * .5) * big, (Math.abs(j) === 2 ? 2.2 : 1.5) * big]);
   pfx({ x: m.x, y: m.y, dur: 1.1, mon: m, P0, upd: (e) => { if (e.t < .5 && rnd() < .5 && e.mon.alive) particle({ x: e.mon.x + (rnd() - .5) * .15, y: e.mon.y, z: e.mon.def.h * .5, vx: (rnd() - .5) * .3, vy: 0, vz: -10, grav: 200, life: .5, size: 1.4 + rnd(), color: '#7a0a0a' }); return e.t >= e.dur; },
     top: (c, q) => { const mm = q.mon; if (!mm.alive) return; const [X, Y] = drS(mm.x, mm.y), cy = Y - mm.def.h * .55, al = q.t < .7 ? 1 : 1 - (q.t - .7) / .4, g = Math.min(1, q.t / .06);
@@ -675,7 +676,7 @@ function drMaul(a, lv) { const T = drFrontFoe(); P.drMove = { kind: 'maul', t: 0
 function drMaulTick(M, dt) { P.walk = 0; const T = M.m && M.m.alive ? M.m : null;
   if (T && M.t > .3 && M.t < 1.2) { drPull(T, .85, dt); T.stun = Math.max(T.stun || 0, .3); }
   const at = [.58, .78, .98]; if (M.n < 3 && M.t >= at[M.n]) { const i = M.n++;
-    if (T) { drHit(T, 1.1, { color: '#ff8a7a', fxk: '-' }); drJaw(T, 1.25); drGore(T, 12, P.x, P.y); stopFrame(.05); drShake(4, .12); if (!T.def.boss) { const s = i % 2 ? 1 : -1; T.x += -P.fdy * .12 * s; T.y += P.fdx * .12 * s; } } }
+    if (T) { drHit(T, 1.1, { color: '#ff8a7a', fxk: '-' }); bteTear(T, P.x - T.x, P.y - T.y, i % 2 ? -1 : 1, 1.3); if (!bteIm()) { drJaw(T, 1.25); drGore(T, 12, P.x, P.y); } stopFrame(.05); drShake(4, .12); if (!T.def.boss) { const s = i % 2 ? 1 : -1; T.x += -P.fdy * .12 * s; T.y += P.fdx * .12 * s; } } }
   if (!M.done && M.t >= 1.12) { M.done = 1; if (T) { drBleed(T, 1.6, 5); drGore(T, 16, P.x, P.y); } }
   if (M.t >= M.D) drEnd(); return true; }
 // 처형: grab it in both forepaws, lift it, and tear it apart; the blood bursts over everything round it
