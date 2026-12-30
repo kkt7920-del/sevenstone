@@ -53,10 +53,10 @@ function swChopFx(x, y, big, side = 0) {
     for (const pts of cr) { c.lineWidth = 2; c.beginPath(); c.moveTo(isoX(gx, gy), isoY(gx, gy)); for (const [px, py] of pts) c.lineTo(isoX(px, py), isoY(px, py)); c.stroke(); }
     const ka = Math.min(1, e.t / .3); if (ka >= 1) return; const fade = 1 - ka;
     c.globalCompositeOperation = 'lighter';
-    const P0 = -.4, P1 = 1.98, n = 24;
+    const P0 = -.4, P1 = 1.98, n = 24; if (!grWarOn()) {   // 3D 칼이면 칼끝이 지나간 길에 빛을 그린다 (bld_body)
     for (let i = 0; i < n; i++) { const w = i / n, [x1, y1] = at(P0 + (P1 - P0) * w), [x2, y2] = at(P0 + (P1 - P0) * (i + 1) / n);
       c.strokeStyle = `rgba(255,${226 + 26 * w | 0},${190 + 55 * w | 0},${fade * (.06 + .5 * w * w)})`; c.lineWidth = (big ? 3 : 2) + (big ? 11 : 8) * w * (1 - ka * .6); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
-    c.strokeStyle = `rgba(255,255,255,${.85 * fade})`; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i <= 10; i++) { const [px, py] = at(P1 - .9 + .9 * i / 10); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+    c.strokeStyle = `rgba(255,255,255,${.85 * fade})`; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i <= 10; i++) { const [px, py] = at(P1 - .9 + .9 * i / 10); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
     // flash where the blade bites the ground
     const X = isoX(gx, gy), Y = isoY(gx, gy) - 4, g = c.createRadialGradient(X, Y, 0, X, Y, big ? 46 : 34); g.addColorStop(0, `rgba(255,240,200,${.7 * fade})`); g.addColorStop(1, 'rgba(255,200,140,0)');
     c.fillStyle = g; c.beginPath(); c.ellipse(X, Y, big ? 46 : 34, (big ? 46 : 34) * .5, 0, 0, TAU); c.fill(); } });
@@ -178,7 +178,7 @@ const BAq = basicAttack; basicAttack = function (t) { if (P && P.cls === 'sword'
 function swUpFx(x, y) {
   const dx = P.fdx, dy = P.fdy, x0 = P.x, y0 = P.y, h = 1.25, gx = x0 + dx * h, gy = y0 + dy * h;
   const at = ph => { const r = Math.sin(ph) * h; return [isoX(x0 + dx * r, y0 + dy * r), isoY(x0 + dx * r, y0 + dy * r) - Math.max(3, 36 + Math.cos(ph) * 74)]; };
-  pfx({ x: gx, y: gy, dur: .4, top: (c, e) => { const ka = Math.min(1, e.t / .3); if (ka >= 1) return; const fade = 1 - ka;
+  pfx({ x: gx, y: gy, dur: .4, top: (c, e) => { const ka = Math.min(1, e.t / .3); if (ka >= 1 || grWarOn()) return; const fade = 1 - ka;
     c.globalCompositeOperation = 'lighter'; const P0 = 2.05, P1 = -.15, n = 24;
     for (let i = 0; i < n; i++) { const w = i / n, [x1, y1] = at(P0 + (P1 - P0) * w), [x2, y2] = at(P0 + (P1 - P0) * (i + 1) / n);
       c.strokeStyle = `rgba(255,${200 + 50 * w | 0},${170 + 80 * w | 0},${fade * (.06 + .55 * w * w)})`; c.lineWidth = 3 + 11 * w * (1 - ka * .6); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
@@ -367,7 +367,7 @@ function swHurricane(a) {
 
 // painted weapon effects (used by 허리케인 딜러): a motion-blur trail of the blade, a blast of air from a thrust, a flying wind blade, sparks and dust
 // swoosh: the texture is a 150-degree fan of blurred steel with its leading edge at the bottom; 'flat' lays it on the ground, 'chop' and 'up' stand it up facing the swing
-function swSwoosh(x, y, dx, dy, mode, R, dur = .3, tilt = 0, glow = 0, fl = 0) { const flip = fl || (rnd() < .5 ? 1 : -1);
+function swSwoosh(x, y, dx, dy, mode, R, dur = .3, tilt = 0, glow = 0, fl = 0) { const flip = fl || -1; if (mode === 'side') mode = 'flat';   // 옆으로 베는 빛은 눕혀서, 칼이 도는 쪽(오른쪽 → 왼쪽)으로
   pfx({ x, y, dur, top: (c, e) => { const im = swBloodImg('swoosh'); if (!im) return; const k = e.t / e.dur; if (k >= 1) return; const al = k < .12 ? k / .12 : Math.pow(1 - (k - .12) / .88, 1.4);
       c.save(); c.globalAlpha = al * .95; c.globalCompositeOperation = 'source-over';
       if (mode === 'flat') { const sc = R / 192, sx = -dy * flip, sy = dx * flip; c.translate(isoX(x, y), isoY(x, y) - 26);
@@ -557,7 +557,7 @@ function swTornado(c, e, fade, row) { if (!swTornadoImg) { swTornadoImg = new Im
 // 견습기사 기본 베기 FX: the blade comes down from over the right shoulder — a painted steel trail falling diagonally through the target, a hot flash where it bites, sparks and a little dust; no sideways slash sprite
 let swBasic0At = -9;
 function swSlash0(x, y) { const dx = P.fdx, dy = P.fdy;
-  swSwoosh(P.x + dx * .2, P.y + dy * .2, dx, dy, 'chop', 1.3, .28, -.45, 1);
+  if (!grWarOn()) swSwoosh(P.x + dx * .2, P.y + dy * .2, dx, dy, 'chop', 1.3, .28, -.45, 1);
   pfx({ x, y, dur: .18, top: (c, e) => { const k = e.t / e.dur; if (k >= 1) return; const X = isoX(x, y), Y = isoY(x, y) - 30, R = 14 + 26 * k, g = c.createRadialGradient(X, Y, 0, X, Y, R);
       g.addColorStop(0, `rgba(255,248,225,${.75 * (1 - k)})`); g.addColorStop(.5, `rgba(255,210,150,${.35 * (1 - k)})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, TAU); c.fill(); c.restore(); } });
   swSparks(x, y, 10); swDust(x, y, 3, .4); }

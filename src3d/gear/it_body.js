@@ -198,7 +198,7 @@ function makeMythSetPiece(slot, ilvl, cls, f, i) {
     if (it.bu) { const U = BU[it.bu]; add += `<div class="sec" style="color:#ffcf6a">&lt;고유 장비 · ${U.who}&gt;</div><ul><li style="color:#ffd98a">${U.tx}</li></ul><div class="mute" style="font-style:italic">${U.lore}</div>`; }
     if (it.lg && LEG_BY[it.lg]) { const { T, e } = LEG_BY[it.lg]; add += `<div class="sec" style="color:#ffb050">&lt;전설 · ${T.n} (Lv${T.lv})&gt;</div><ul><li style="color:#ffc880">${e[3]}</li></ul><div class="mute" style="font-style:italic">${e[4]}</div>`; }
     if (it.enh) add += `<div class="sec" style="color:#9fd0ff">&lt;강화 +${it.enh}&gt;</div><ul><li style="color:#bfe0ff">기본 능력치 +${Math.round(ENH_MUL[it.enh] * 100)}%</li></ul>`;
-    if (it.sock) { const gs = it.gems || []; add += `<div class="sec" style="color:#c8a8ff">&lt;소켓 ${gs.filter(Boolean).length}/${it.sock}&gt;</div><ul>${Array.from({ length: it.sock }, (_, i) => gs[i] ? `<li style="color:rgb(${GEMS[gs[i][0]].col})">${GEM_SH[gs[i][0]].f} ${gemName(gs[i][0], gs[i][1])} · ${gemTxt(gs[i][0], gs[i][1])}</li>` : `<li class="mute">${sockShape(it).o} 빈 ${sockShape(it).n} 소켓 · ${sockShape(it).fit} 보석만 맞아요 · 가방에서 끌어다 놓으면 박혀요</li>`).join('')}</ul>`; }
+    if (it.sock) { const gs = it.gems || []; add += `<div class="skRow" aria-label="소켓">${Array.from({ length: it.sock }, (_, i) => gs[i] ? `<i style="color:rgb(${GEMS[gs[i][0]].col});text-shadow:0 0 7px rgba(${GEMS[gs[i][0]].col},.8)">${GEM_SH[gs[i][0]].f}</i>` : `<i class="e">${sockShape(it).o}</i>`).join('')}</div>`; /* 2026-12-30 소켓은 모양만 */ }
     if (it.lock) add += `<ul><li style="color:#ffd36a">🔒 잠금 · 팔거나 분해할 수 없어요</li></ul>`;
     const at = h.indexOf('<div class="sec">&lt;설명&gt;'); return at >= 0 ? h.slice(0, at) + add + h.slice(at) : h + add; }; }
 { const ch = cellHtml; cellHtml = function (it) { let h = ch.apply(this, arguments); if (!it || !GEAR_OK(it)) return h;
@@ -311,3 +311,5 @@ function IT_ACT(a, it, sel) {
 setTimeout(() => { const st = document.createElement('style');
   st.textContent = '.rscell .itEnh{position:absolute;left:2px;top:1px;font:700 10px/1 sans-serif;color:#9fd0ff;text-shadow:0 1px 2px #000}.rscell .itLk{position:absolute;right:1px;top:0;font-size:9px}.rscell .itUq{position:absolute;right:2px;bottom:12px;font-size:9px;color:#ffcf6a;text-shadow:0 0 3px #000}.rscell .itSk{position:absolute;left:2px;bottom:1px;font-size:7px;letter-spacing:-1px;color:#d8c0ff;text-shadow:0 1px 2px #000}';
   document.head.appendChild(st); });
+
+{ const s = document.createElement('style'); s.textContent = '.skRow{display:flex;gap:9px;margin:9px 0 3px;font-size:21px;line-height:1}.skRow i{font-style:normal}.skRow .e{color:#8a7a60}'; document.head.appendChild(s); }
