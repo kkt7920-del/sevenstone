@@ -5,7 +5,7 @@
 const CT_MAN = __CTMAN__;
 setTimeout(() => { Object.assign(A8_MAN, CT_MAN); for (const k in CT_MAN) if (!A8_LAZY.includes(k)) A8_LAZY.push(k); }, 0);
 Object.assign(ALLY, { cartw: { name: '아인샘의 마차', fixed: 1, solid: 1, r: 1.1, h: 150, range: 0, cd: 1e9, mult: 0, kind: 'none', color: '#d9c9a6' }, cartx: { name: '산양소', fixed: 1, range: 0, cd: 1e9, mult: 0, kind: 'none', color: '#d9c9a6' } });
-const CT_FR = __CTFR__, CT_OXM = { def: { spr: 'yk5', h: 78 }, seed: .4, stun: 0 };   // 앞 끌채·멍에 그림 [기준 x, y, 너비, 높이, 그림]
+const CT_FR = __CTFR__, CT_OXM = { def: { spr: 'qyk', h: 78 }, seed: .4, stun: 0 };   // 앞 끌채·멍에 그림 [기준 x, y, 너비, 높이, 그림]
 const CT = { st: 0, key: '', gen: -1, a: null, ox: null, mobs: [], wave: 0, t: 0, ck: null }, CT_U = 73 / 45.25, CT_WHO = '마부 요람';
 const CT_MODE = {
   hold: { n: 4, types: [['c3hyena', 'c3knife'], ['c3knife', 'c3xbow'], ['c3axe', 'c3hyena', 'c3xbow'], ['c3axe', 'c3knife', 'c3xbow']], lv: 26, cnt: [5, 6, 7, 8], gold: 1800, xp: 4200,
@@ -40,7 +40,7 @@ function ctPut(x, y) { const hp = CT.a && !CT.a.dead && CT.a.maxhp > 1 && CT.sca
   CT.a = addAlly('cartw', x, y, { t: 1e12, cd: 1e12, maxhp: mx, hp: hp || mx }); CT.ox = addAlly('cartx', x, y, { t: 1e12, cd: 1e12 });
   Object.defineProperty(CT.a, 'taunt', { get: () => CT_CUR && CT_CUR._ct ? 1e15 : 0, set() { } }); Object.defineProperty(CT.a, 'solid', { get: () => CT.st === 1 && (!CT_CUR || !!CT_CUR._ctw), set() { } });   // 습격한 적만 마차를 때린다
   ctOx(); }
-function ctOx() { const a = CT.a, o = CT.ox, h = CT.h; o.x = a.x + h.ux * 2.02 * CT_U; o.y = a.y + h.uy * 2.02 * CT_U; for (const q of [a, o]) { q.sdx = h.sdx; q.sdy = h.sdy; } }
+function ctOx() { a8Want('mon_qyk_'); const a = CT.a, o = CT.ox, h = CT.h; o.x = a.x + h.ux * 2.02 * CT_U; o.y = a.y + h.uy * 2.02 * CT_U; for (const q of [a, o]) { q.sdx = h.sdx; q.sdy = h.sdy; } }
 const ctLeave = () => { for (const m of CT.mobs) if (m.alive) m.alive = false; CT.mobs = []; allies = allies.filter(a => a.kind !== 'cartw' && a.kind !== 'cartx'); CT.a = CT.ox = null; CT.st = 0; CT.gen = -1; };
 function ctWave() {
   const M = CT.M, k = CT.wave++, T = M.types[k], a = CT.a; floater(a.x, a.y, `습격 ${CT.wave} / ${M.n} · 마차를 지켜라!`, '#ffb090', 18, 170); toast(`습격 ${CT.wave} / ${M.n} · 마차로 몰려옵니다`, 'red'); shake(4); try { sfx('boom'); } catch (_) { }
@@ -90,7 +90,7 @@ function ctTick(dt) {
     if (CT.mv) CT.mvT = time; const go = time - (CT.mvT ?? -9) < .14, bob = go ? Math.sin(time * 9) * .8 : 0;
     const soft = (l0, l1, w, al) => { c.save(); c.translate(X, Y); c.transform((h.ux - h.uy) * HW * CT_U, (h.ux + h.uy) * HH * CT_U, -(h.uy + h.ux) * HW * CT_U, (h.ux - h.uy) * HH * CT_U, 0, 0); c.translate((l0 + l1) / 2, 0); c.scale((l1 - l0) / 2, w); opSoft(c, '0,0,0', .72, .62, 0, 0, 1, 1, al); c.restore(); };
     if (a.kind === 'cartx') { const dg = Math.abs(a.sdy) < .05 ? 0 : Math.abs(a.sdx) < .05 ? 2 : 1; soft(-.92, .86, .46, .5);   // 소: 네 발이 끌채 사이 땅에 닿게 (그림의 기준점이 가장 아래 발끝이라 방향마다 그만큼 내린다)
-      const OY = Y + (dg === 1 ? (a.sdy > 0 ? 9 : 11) : [10, 0, 17][dg]); if (go) { CT.oxf = (CT.oxf || 0) + Math.min(.1, Math.max(0, time - (CT.oxt || time))) * 1000 / 54; drawA8(c, 'mon_yk5', 'move', CT.oxf, X, OY + bob * .5, a.sdx, a.sdy, { scale: 2.05 }); } else mlIdle(c, CT_OXM, 'mon_yk5', X, OY, a.sdx, a.sdy, { scale: 2.05 }); CT.oxt = time;
+      const K = 'mon_qyk', OZ = QD.qyk, z2 = 2.35; a8Want(K + '_'); if (go) { const ds = CT.oxp ? Math.min(.6, dxy(a.x, a.y, CT.oxp[0], CT.oxp[1])) : 0; CT.oxf = (CT.oxf || 0) + ds / (OZ[0] * z2) * 11.5; if (A8[K + '_walk_S']) drawA8(c, K, 'walk', CT.oxf, X, Y + bob * .3, a.sdx, a.sdy, { scale: z2 }); } else if (A8[K + '_atk_S']) mlIdle(c, CT_OXM, K, X, Y, a.sdx, a.sdy, { scale: z2 }); CT.oxp = [a.x, a.y];
       // 앞쪽 끌채와 멍에를 소 위에 얹는다
       if (CT.a) { const k = (a.sdy < -.05 ? 'N' : a.sdy > .05 ? 'S' : '') + (Math.abs(a.sdx) > .05 ? 'E' : ''), F = CT_FR[k], im = F && (F.im || (F.im = Object.assign(new Image(), { src: F[4] }))); if (im && im.complete && im.naturalWidth) { const z = .6667; c.save(); c.translate(isoX(CT.a.x, CT.a.y), isoY(CT.a.x, CT.a.y) + bob); if (a.sdx < -.05) c.scale(-1, 1); c.drawImage(im, -F[0] * z, -F[1] * z, F[2] * z, F[3] * z); c.restore(); } }
       c.restore(); return; }

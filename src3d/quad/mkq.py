@@ -16,7 +16,7 @@ async def main():
     for k in sys.argv[1].split(','):
       old,key=S[k][:2]; await g.evaluate("()=>{window.POSE=null;window.WPN=null}"); await g.evaluate("k=>init('glb/'+k+'.glb',{})",k); await g.evaluate("k=>beast(k)",k)
       oi=np.array(Image.open(OUT+f'mon_{old}_atk_E.webp').convert('RGBA')); M=oldman(f'mon_{old}_atk_E'); f0=oi[:M['fh'],:M['fw']]; x0,y0,x1,y1=bb(f0[:,:,3]); q=M.get('ds',.6667)/.6667; ow,oh=(x1-x0)*q,(y1-y0)*q
-      t=dec(await g.evaluate("a=>shot(...a)",['atk',0,np.pi/2,200,700,560,400,{}])); X0,Y0,X1,Y1=bb(t[:,:,3]); px={'hound':166,'boar':158}.get(k) or 200*np.sqrt(ow/(X1-X0)*oh/(Y1-Y0)); 
+      t=dec(await g.evaluate("a=>shot(...a)",['atk',0,np.pi/2,200,700,560,400,{}])); X0,Y0,X1,Y1=bb(t[:,:,3]); px={'hound':166,'boar':158,'ddog':182}.get(k) or 200*np.sqrt(ow/(X1-X0)*oh/(Y1-Y0)); 
       c0=f0[f0[:,:,3]>200][:,:3].astype(float).mean(0); c1=t[t[:,:,3]>200][:,2::-1].astype(float).mean(0); print(k,'너비',round(ow),round((X1-X0)*px/200),'높이',round(oh),round((Y1-Y0)*px/200),'px',round(px,1),'색',c0.round(),c1.round(),flush=True)
       # 밝기 곡선: 평균 밝기를 예전 그림에 맞춘다
       L0,L1=c0.mean()/255,c1.mean()/255; tt=t[t[:,:,3]>200][:,:3].astype(float)/255; lo,hi=.4,4.
@@ -24,7 +24,7 @@ async def main():
         md=(lo+hi)/2; 
         if (1-(1-tt)**md).mean()<L0: lo=md
         else: hi=md
-      lift=md; tc=(1-(1-tt)**lift).mean(0)[::-1]*255; gain=np.clip(c0/tc,.86,1.16)
+      lift=min(md,{'wolf':1.75,'dog':1.6,'ddog':1.45}.get(k,9)); tc=(1-(1-tt)**lift).mean(0)[::-1]*255; gain=np.clip(c0/tc,.86,1.16)
       wl=np.array([.114,.587,.299],np.float32); o_=f0[f0[:,:,3]>200][:,2::-1].astype(np.float32)/255; n_=np.clip((1-(1-tt)**lift)*gain[::-1],0,1).astype(np.float32); lo_,ln_=o_@wl,n_@wl; so_=np.abs(o_-lo_[:,None]).mean(); sn_=np.abs(n_-ln_[:,None]).mean(); CT=float(np.clip(lo_.std()/ln_.std(),1,1.45)); SA=float(np.clip(so_/max(1e-4,sn_*CT),.95,1.4)); mu=float(ln_.mean()); print('  대비',round(CT,2),'채도',round(SA,2),flush=True)
       def grade(f):
         a=f[:,:,3:]; z=(1-(1-np.clip(f[:,:,:3].astype(np.float32)/255,0,1))**lift)*gain[::-1].astype(np.float32); l_=(z@wl)[:,:,None]; z=mu+(l_-mu)*CT+(z-l_)*CT*SA; return np.dstack([(np.clip(z,0,1)*255).astype(np.uint8),a])
