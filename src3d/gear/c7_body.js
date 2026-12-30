@@ -56,7 +56,7 @@ const C7_CT = { 0: '#34303c', 1: '#302c38', 9: '#2c2834', 4: '#0a080e', 3: '#171
   lord('c7sum', 'c5golem', { name: '어둠의 소환체', hp: 275000, dmg: 470, spd: 1.15, range: 2.4, cd: 1.15, xp: 7200, r: 1.1, sb: 'c7sum', scale: 1.9, h: 205, armor: .2, tint: '#0a0510', tintA: .86, aura: '130,70,220' });
   lord('c7great', 'c5golem', { name: '깨어난 큰 소환체', hp: 430000, dmg: 510, spd: 1.2, range: 2.9, cd: 1.05, xp: 16000, r: 1.35, sb: 'c7great', scale: 2.55, h: 275, armor: .25, tint: '#0a0510', tintA: .88, aura: '170,80,255', deadT: 3 });
 })();
-Object.assign(BOSS_BAL, { c7sum: [.13, .11], lostg: [.14, .11], c7great: [.12, .115] });   // 6장 끝 보스와 같은 기준: 한 대에 체력의 4분의 1 남짓, 두세 분
+Object.assign(BOSS_BAL, { c7sum: [0.299, 0.187], lostg: [0.336, 0.187], c7great: [0.52, 0.242] });   // 6장 끝 보스와 같은 기준: 한 대에 체력의 4분의 1 남짓, 두세 분
   Object.assign(C1X_LORD, { c7cave: { type: 'c7sum', x: 64, y: 54, lv: 78 }, c7stone: { type: 'lostg', x: 64, y: 52, lv: 79 } });
 
 /* ---------- 지형 테마 ---------- */
