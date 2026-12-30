@@ -645,7 +645,7 @@ qaDraw = function (c) {
   c.globalAlpha = QA.a; c.fillStyle = gr; c.strokeStyle = `rgba(255,248,226,${.7 + .3 * pulse})`; c.lineWidth = 1.3;
   c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(bl[0], bl[1]); c.lineTo(nk[0], nk[1]); c.lineTo(br[0], br[1]); c.closePath(); c.fill(); c.stroke();
   const ridge = Wp(A0, 1.12); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ridge[0], ridge[1]); c.lineTo(tip[0], tip[1]); c.stroke();
-  c.globalCompositeOperation = 'lighter'; c.globalAlpha = QA.a * (.16 + .16 * pulse); c.shadowColor = '#ffd98a'; c.shadowBlur = 12; c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(bl[0], bl[1]); c.lineTo(nk[0], nk[1]); c.lineTo(br[0], br[1]); c.closePath(); c.fill();
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = QA.a * (.16 + .16 * pulse); c.fillStyle = '#ffd98a'; c.strokeStyle = 'rgba(255,217,138,.3)'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(tip[0], tip[1]); c.lineTo(bl[0], bl[1]); c.lineTo(nk[0], nk[1]); c.lineTo(br[0], br[1]); c.closePath(); c.fill(); for (const lw of [4, 9, 14]) { c.lineWidth = lw; c.stroke(); }
   c.restore();
 };
 

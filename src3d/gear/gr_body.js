@@ -253,17 +253,24 @@ async function grPrep(...a) { const key = a.map(x => x || '').join('_'); if (GRJ
   try { const S = await grMake(a, key); if (!S) return; if (J.stop) grDrop(S); else grPark(S); } catch (e) { LD.pf = (LD.pf || 0) + 1; console.warn('gear prep', e); }
   finally { if (GRJ.job === J) { GRJ.job = null; const q = GRX.next; GRX.next = null; if (q) grSet(...q); } } }
 // 빈 묶음 채우기: 보고 있는 방향부터, 한 번에 하나씩. 막이 쳐져 있으면 쉬지 않고, 놀고 있을 때는 장면 사이에 틈을 둔다
-async function grFill() { if (GRJ.fill) return; GRJ.fill = 1; try { if (!(typeof LD === 'object' && LD.up)) await new Promise(r => setTimeout(r, 350)); for (;;) { const S = GRJ.cur; if (!S || S.off || S.live.dead || GRX.pan) break; const L = []; const pd = P && typeof P.fdx === 'number' ? rgDir(P.fdx, P.fdy) : null; for (const a of ['idle_', 'walk_']) for (const d in GR_DIR) { const o = A8[S.base + '_' + a + d]; if (!o || o.lz) L.push(a + d); }
-      if (!L.length) { S.live.G.cv.width = S.live.G.cv.height = 1; break; } const now = S.look, k = L.sort((x, y) => (y.slice(5) === now) - (x.slice(5) === now))[0], t = performance.now(); grFill1(S, k); GRX.bk = 16 - L.length + 1; const w = performance.now() - t, up = typeof LD === 'object' && LD.up; await new Promise(r => up ? requestAnimationFrame(r) : setTimeout(r, Math.min(260, 40 + w * 3))); } } catch (e) { console.warn('gear fill', e); } GRJ.fill = null; }
-function grFill1(S, k) { const [act, d] = k.split('_'), A = act === 'idle' ? GR_ACTS[0] : GR_ACTS[1], { G, D } = S.live, { cv, g } = G, clip = A[1], N = GR_DEN, Q = GR_LVS(), CW = 152, CH = 144, AX = 76, AY = 117, bx = A[8], by = A[9], cw = CW * N, ch = CH * N, bn = bx * by, n = D.clip[clip].n, W = cw * Q * bx, H = ch * Q * by, Z = GR_LZ;
-  if (!Z.st) { Z.st = document.createElement('canvas'); Z.sm = document.createElement('canvas'); Z.sm.width = CW; Z.sm.height = CH; Z.mg = Z.sm.getContext('2d', { willReadFrequently: true }); Z.fc = document.createElement('canvas'); } const { st, mg, fc } = Z, sh = ch * Math.ceil(n / 4); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } if (st.width !== cw * 4 || st.height !== sh) { st.width = cw * 4; st.height = sh; } const sg = st.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.clearRect(0, 0, st.width, st.height); mg.clearRect(0, 0, CW, CH); const yaw = GR_DIR[d] * Math.PI / 4;
-  for (let b = 0; b < n; b += bn) { g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); const J = [], e = Math.min(n, b + bn); for (let i = b; i < e; i++) { const j = i - b; J.push({ f: i, yaw, x: j % bx * cw * Q, y: (by - 1 - (j / bx | 0)) * ch * Q, w: cw * Q, h: ch * Q, px: GR_PX * N * Q, ax: AX * N * Q, ay: AY * N * Q }); } S.live.draw(clip, J); for (let i = b; i < e; i++) { const j = i - b; sg.drawImage(cv, j % bx * cw * Q, (j / bx | 0) * ch * Q, cw * Q, ch * Q, i % 4 * cw, (i >> 2) * ch, cw, ch); } }
-  if (g.isContextLost()) { S.live.dead = 1; throw new Error('그래픽 메모리가 부족합니다'); }
-  for (let i = 0; i < n; i++) mg.drawImage(st, i % 4 * cw, (i >> 2) * ch, cw, ch, 0, 0, CW, CH); const px = mg.getImageData(0, 0, CW, CH).data; let x0 = CW, y0 = CH, x1 = 0, y1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (px[(y * CW + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; } else { x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(CW, x1 + 2); y1 = Math.min(CH, y1 + 2); }
-  const fw = (x1 - x0) * N, fh = (y1 - y0) * N, im = document.createElement('canvas'); im.width = fw * 4; im.height = fh * Math.ceil(n / 4); const f2 = im.getContext('2d'); for (let i = 0; i < n; i++) f2.drawImage(st, i % 4 * cw + x0 * N, (i >> 2) * ch + y0 * N, fw, fh, i % 4 * fw, (i >> 2) * fh, fw, fh);
-  if (!S.off) A8[S.base + '_' + k] = { ax: (AX - x0) * N, ay: (AY + 2 - y0) * N, fw, fh, n, ms: A[2], cols: 4, px: im.width * im.height, img: im }; }
+async function grFill() { if (GRJ.fill) return; GRJ.fill = 1; try { if (!(typeof LD === 'object' && LD.up)) await new Promise(r => setTimeout(r, 350)); for (;;) { const S = GRJ.cur; if (!S || S.off || S.live.dead || GRX.pan) break; const L = []; for (const a of ['idle_', 'walk_']) for (const d in GR_DIR) { const o = A8[S.base + '_' + a + d]; if (!o || o.lz) L.push(a + d); }
+      if (!L.length) break; const now = S.look, k = L.sort((x, y) => (y.slice(5) === now) - (x.slice(5) === now))[0]; GRX.bk = 16 - L.length + 1; if (!await grFill1(S, k)) break; } } catch (e) { console.warn('gear fill', e); } GRJ.fill = null; if (GRJ.cur && GRJ.fillS !== GRJ.cur && !GRJ.cur.off && !GRX.pan && grLzN(GRJ.cur)) { GRJ.fillS = GRJ.cur; setTimeout(grFill, 50); } }
+// 한 묶음을 화면 사이사이에 두 장면씩 나눠 그린다 (2026-12-31: 한 번에 다 그리고 되읽느라 마을에서 뚝뚝 끊기던 것). 싸우는 중에는 쉰다.
+// 가장자리는 뼈대로 미리 계산하므로 그림을 되읽지 않는다
+const grUp = () => typeof LD === 'object' && LD.up, grCalm = () => !P || !P.alive || ((P.skT ?? 99) > .9 && (P.actT ?? 99) > .6 && !P.dash && !P.leap);
+async function grFill1(S, k) { const [act, d] = k.split('_'), A = act === 'idle' ? GR_ACTS[0] : GR_ACTS[1], L = S.live, { G, D } = L, { cv, g } = G, clip = A[1], N = L.wN || GR_DEN, Q = GR_LVS(), n = D.clip[clip].n, yaw = GR_DIR[d] * Math.PI / 4; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, t0 = performance.now();
+  const next = async lim => { if (performance.now() - t0 < lim) return; do { await new Promise(r => requestAnimationFrame(r)); if (S.off || L.dead || GRJ.cur !== S) return; } while (!grUp() && !grCalm()); t0 = performance.now(); };
+  for (let i = 0; i < n; i++) { const B = grLvBox(L, clip, i, yaw); if (B[0] < x0) x0 = B[0]; if (B[1] < y0) y0 = B[1]; if (B[2] > x1) x1 = B[2]; if (B[3] > y1) y1 = B[3]; await next(grUp() ? 10 : 3); if (S.off || L.dead || GRJ.cur !== S) return 0; }
+  const fw = Math.ceil((x1 - x0) * N), fh = Math.ceil((y1 - y0) * N), W = Math.ceil(fw * Q), H = Math.ceil(fh * Q), im = document.createElement('canvas'); im.width = fw * 4; im.height = fh * Math.ceil(n / 4); const f2 = im.getContext('2d'); f2.imageSmoothingQuality = 'high';
+  for (let i = 0; i < n; i++) { if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, 512, Math.ceil(W / 128) * 128); cv.height = Math.max(cv.height, 512, Math.ceil(H / 128) * 128); }
+    g.enable(g.SCISSOR_TEST); g.scissor(0, 0, W, H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); L.draw(clip, [{ f: i, yaw, x: 0, y: 0, w: W, h: H, px: GR_PX * N * Q, ax: -x0 * N * Q, ay: -y0 * N * Q }]); g.disable(g.SCISSOR_TEST); f2.drawImage(cv, 0, cv.height - H, W, H, i % 4 * fw, (i >> 2) * fh, fw, fh);
+    if (grUp()) await next(10); else if (i % 2) { t0 = -1e9; await next(0); } if (S.off || L.dead || GRJ.cur !== S) { im.width = im.height = 1; return S.off || L.dead ? 0 : 0; } }
+  if (g.isContextLost()) { L.dead = 1; throw new Error('그래픽 메모리가 부족합니다'); }
+  A8[S.base + '_' + k] = { ax: -x0 * N, ay: (2 - y0) * N, fw, fh, n, ms: A[2], cols: 4, px: im.width * im.height, img: im, ds: GR_DEN / N, den: N }; return 1; }
 // 아직 안 채운 묶음을 그려야 하면 그 장면만 즉석에서
-{ const D9 = drawA8; drawA8 = function (c, base, act, f, x, y, sdx, sdy, o) { const S = GRJ.cur; if (!S || base !== S.base) return D9.apply(this, arguments); const pd = pickDir(base, act, sdx, sdy), A = pd && A8[`${base}_${act}_${pd[0]}`]; if (pd) S.look = pd[0]; if (!A || !A.lz) return D9.apply(this, arguments);
+{ const D9 = drawA8; drawA8 = function (c, base, act, f, x, y, sdx, sdy, o) { const S = GRJ.cur; if (!S || base !== S.base) return D9.apply(this, arguments); const pd = pickDir(base, act, sdx, sdy), A = pd && A8[`${base}_${act}_${pd[0]}`]; if (pd) S.look = pd[0]; const sc = ((o && o.scale) || 1) * GR_DEN / 2;
+    if (A && !A.lz) { if (!A.den || A.den >= GR_DEN || grNeed(c, sc) <= A.den * 1.02) return D9.apply(this, arguments); if (GR_PL && grQN(grNeed(c, sc)) > A.den) { S.live.wN = grQN(grNeed(c, sc)); const im = A.img; grLzSet(S, `${act}_${pd[0]}`); setTimeout(() => { im.width = im.height = 1; }, 500); grFill(); } }   // 화면을 당겨 더 크게 보일 때만 더 촘촘히 다시 그린다
+    if (!A) return D9.apply(this, arguments);
     return grLvDraw(c, act === 'walk' ? 'run' : 'idle', ((Math.floor(f) % A.n) + A.n) % A.n, GR_DIR[pd[0]], 8, x, y, Object.assign({}, o, { scale: ((o && o.scale) || 1) * GR_DEN / 2 })); }; }
 /* 장착한 아이템 → 모습. 투구: 없음 기본 머리 · 노말/희귀 강철 · 에픽 붉은 깃 · 전설/세트 검투사 · 신화 황금 뿔.
    이단심판관 무기: 노말~에픽은 아이템 레벨대, 전설·신화·세트는 아이템마다 정해진 모양 */
@@ -328,7 +335,9 @@ function grDrawR(c, base, act, f, x, y, sdx, sdy, o) { const pd = pickDir(base, 
 /* ===== 전사 공격·스킬 바로 그리기 (2026-12-22) =====
    스킬까지 미리 그려 두면 그림이 200MB를 넘는다. 그래서 화면에 필요한 장면만 그 순간 3D로 그려 작은 보관함(쪽 단위, 오래된 쪽부터 비움)에 담아 다시 쓴다.
    동작 자료는 g_wsk.wasm(뼈 움직임만). 원래 스킬 그림의 장 번호(f)를 3D 동작의 장 번호로 옮기는 표(warp)로 효과·타격 시각과 맞춘다 */
-const GR_WPG = 1024, GR_LVS = () => A8_MOB() ? 1.5 : 2, GR_LVP = () => A8_MOB() ? 8 : 12;
+// 그림 촘촘함: 화면에 실제로 보이는 크기의 1.2배까지만 (예전에는 늘 세 배로 그려, 휴대폰에서는 보이지도 않는 점을 그리느라 저장 칸이 넘치고 칼을 휘두를 때마다 다시 그렸다)
+const grNeed = (c, sc) => { let k = 1; try { const m = c.getTransform(); k = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); } catch (_) { return GR_DEN; } return sc * k; }, grQN = v => Math.min(GR_DEN, Math.max(1.25, Math.ceil(v * 1.2 * 4) / 4));
+const GR_WPG = 1024, GR_LVS = () => A8_MOB() ? 1.5 : 2, GR_LVP = () => A8_MOB() ? 14 : 18;
 const GRW = {   // 스킬 이름(또는 원래 그림 이름) → [동작, [[원래 장, 3D 장]…]]
   atk: ['atk', [[0, 3], [5.6, 19], [16, 31]]], hsweep: ['sweep', [[0, 2], [7.2, 14], [17, 30]]], skill2: ['sweep', [[0, 4], [3.6, 14], [8, 27], [12, 32]]], diag: ['combo', [[0, 1], [5.2, 8], [15, 15]]], upper: ['upper', [[0, 1], [5.8, 11.5], [10, 19]]],
   thrust: ['thrust', [[0, 0], [3.5, 9], [13, 28]]], flip: ['flip', [[0, 0], [3, 9], [10.5, 27], [14, 34], [22, 43]]], chop2: ['chop2', [[0, 2], [4, 14], [5.5, 18], [10, 32.5], [14, 40]]], skill: ['roar', [[0, 0], [4, 13], [12, 31]]],
@@ -358,17 +367,17 @@ function grLvBox(L, clip, f, yaw) { const { p, D } = L, C = (L.haft && D.clip[cl
   return [Math.floor(x0) - 5, Math.floor(y0) - 5, Math.ceil(x1) + 5, Math.ceil(y1) + 5]; }
 function grLvNew(G, draw, p) { const D = p.D, L = { G, draw, p, D, haft: /^(ax|mc)/.test(p.w || '') && !!p.W, bodies: [D, D.hdm, ...(p.Z || []), ...(p.X || []), ...(p.SK || [])].filter(Boolean).filter((m, i, a) => a.indexOf(m) === i), pages: [], map: new Map(), n: 0, use: performance.now(), dead: 0 }; G.cv.width = G.cv.height = 1; G.cv.addEventListener('webglcontextlost', () => { L.dead = 1; }); return L; }
 function grLvEnd(L) { if (!L) return; L.dead = 1; const x = L.G.g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); for (const q of L.pages) q.cv.width = q.cv.height = 1; L.pages.length = 0; L.map.clear(); }
-function grLvGet(L, clip, f, yi, yn) { const n = L.D.clip[clip].n; { const q = L.ms > 24 ? 3 : L.ms > 12 ? 2 : 1; f = Math.max(0, Math.min(n - 1, Math.round(f / q) * q)); }   // 느린 기기는 두세 장에 한 장만 새로 그린다
-  const tm0 = performance.now(), key = clip + f + '_' + yi + '_' + yn, hit = L.map.get(key); if (hit) { hit.pg.use = ++L.n; return hit; }
-  const yaw = yi * 2 * Math.PI / yn, B = grLvBox(L, clip, f, yaw), N = GR_DEN, S = GR_LVS(), w = Math.min(GR_WPG, (B[2] - B[0]) * N), h = Math.min(GR_WPG, (B[3] - B[1]) * N), W = Math.ceil(w * S), H = Math.ceil(h * S), { cv, g } = L.G;
-  if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, Math.ceil(W / 128) * 128); cv.height = Math.max(cv.height, Math.ceil(H / 128) * 128); }
+function grLvGet(L, clip, f, yi, yn, N) { N = N || L.wN || GR_DEN; const n = L.D.clip[clip].n; { const q = L.ms > 24 ? 3 : L.ms > 12 ? 2 : 1; f = Math.max(0, Math.min(n - 1, Math.round(f / q) * q)); }   // 느린 기기는 두세 장에 한 장만 새로 그린다
+  const tm0 = performance.now(), key = clip + f + '_' + yi + '_' + yn + '_' + N, hit = L.map.get(key); if (hit) { hit.pg.use = ++L.n; return hit; }
+  const yaw = yi * 2 * Math.PI / yn, B = grLvBox(L, clip, f, yaw), S = GR_LVS(), w = Math.min(GR_WPG, Math.ceil((B[2] - B[0]) * N)), h = Math.min(GR_WPG, Math.ceil((B[3] - B[1]) * N)), W = Math.ceil(w * S), H = Math.ceil(h * S), { cv, g } = L.G;
+  if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, 512, Math.ceil(W / 128) * 128); cv.height = Math.max(cv.height, 512, Math.ceil(H / 128) * 128); }   // 조금씩 여러 번 늘리지 않는다
   g.enable(g.SCISSOR_TEST); g.scissor(0, 0, W, H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); L.draw(clip, [{ f, yaw, x: 0, y: 0, w: W, h: H, px: GR_PX * N * S, ax: -B[0] * N * S, ay: -B[1] * N * S }]); g.disable(g.SCISSOR_TEST); if (g.isContextLost()) { L.dead = 1; return null; }
   // 빈자리를 찾고, 없으면 새 쪽을 열거나 가장 오래 안 쓴 쪽을 비운다
   let pg = L.pages[L.pages.length - 1] && L.cur; const fit = q => { if (q.x + w > GR_WPG) { q.x = 0; q.y += q.h; q.h = 0; } return q.y + h <= GR_WPG; };
   if (!pg || !fit(pg)) { if (L.pages.length < GR_LVP()) { const k = document.createElement('canvas'); k.width = k.height = GR_WPG; pg = { cv: k, c: k.getContext('2d') }; pg.c.imageSmoothingQuality = 'high'; L.pages.push(pg); } else { pg = L.pages.reduce((a, b) => b.use < a.use ? b : a); for (const [k, v] of L.map) if (v.pg === pg) L.map.delete(k); pg.c.clearRect(0, 0, GR_WPG, GR_WPG); } pg.x = pg.y = pg.h = 0; L.cur = pg; }
-  pg.c.drawImage(cv, 0, cv.height - H, W, H, pg.x, pg.y, w, h); const e = { pg, x: pg.x, y: pg.y, w, h, ax: -B[0], ay: -B[1] }; pg.x += w; pg.h = Math.max(pg.h, h); pg.use = ++L.n; L.map.set(key, e); L.made = (L.made || 0) + 1; if (L.made > 3) L.ms = (L.ms || 0) * .85 + (performance.now() - tm0) * .15; return e; }
+  pg.c.drawImage(cv, 0, cv.height - H, W, H, pg.x, pg.y, w, h); const e = { pg, x: pg.x, y: pg.y, w, h, ax: -B[0], ay: -B[1], N }; pg.x += w; pg.h = Math.max(pg.h, h); pg.use = ++L.n; L.map.set(key, e); L.made = (L.made || 0) + 1; if (L.made > 3) L.ms = (L.ms || 0) * .85 + (performance.now() - tm0) * .15; return e; }
 let GR_TC = null;
-function grLvDraw(c, clip, f, yi, yn, x, y, o = {}) { const L = GRX.lv; if (!L || L.dead) return false; const e = grLvGet(L, clip, f, yi, yn); if (!e) return false; L.use = performance.now(); const s = (o.scale || 1) / GR_DEN, X = -e.ax * GR_DEN * s, Y = -(e.ay + 2) * GR_DEN * s;
+function grLvDraw(c, clip, f, yi, yn, x, y, o = {}) { const L = GRX.lv; if (!L || L.dead) return false; const nd = grQN(grNeed(c, o.scale || 1)); if (GR_PL) L.wN = nd; else f = Math.round(f / 2) * 2; const e = grLvGet(L, clip, f, yi, yn, nd); if (!e) return false; L.use = performance.now(); const s = (o.scale || 1) / e.N, X = -e.ax * e.N * s, Y = -(e.ay + 2) * e.N * s;
   c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.sx || 1, o.sy || 1); if (o.alpha != null) c.globalAlpha *= o.alpha; c.drawImage(e.pg.cv, e.x, e.y, e.w, e.h, X + (o.ox || 0), Y + (o.oy || 0), e.w * s, e.h * s);
   if (o.tints) { const k = GR_TC || (GR_TC = document.createElement('canvas')), g = c.globalAlpha; if (k.width < e.w || k.height < e.h) { k.width = Math.max(k.width, e.w); k.height = Math.max(k.height, e.h); } const t = k.getContext('2d'); for (const [col, al] of o.tints) { t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, k.width, k.height); t.drawImage(e.pg.cv, e.x, e.y, e.w, e.h, 0, 0, e.w, e.h); t.globalCompositeOperation = 'source-atop'; t.fillStyle = col; t.fillRect(0, 0, e.w, e.h); c.globalAlpha = g * al; c.drawImage(k, 0, 0, e.w, e.h, X + (o.ox || 0), Y + (o.oy || 0), e.w * s, e.h * s); } }
   c.restore(); return true; }
@@ -465,7 +474,7 @@ function spDraw(c, act0, x, y, sdx, sdy, o) { const act = spCl(act0), W = GR_WS,
   if (act === 'walk') { W.sp = null; return time - Math.max(W.ba, W.rt || -9) < 3.5 ? out('runb', grStep() % 16) : null; }
   if (act !== 'idle' && act0 === CUR_SKA && CUR_SKT < D && C[act]) { const K = C[act], cf = Math.min(K.n - 1, CUR_SKT / D * K.n); W.sp = { a: act, cf, t: time }; W.rt = time; return out(act, cf); }
   if (P.actT < .88 && time - P.actT > (N ? N.t : -9)) { const f = P.actT / a8Dur('char_gun_1_atk_SE', (CHAR_OPT.char_gun_1 || {}).fast) * C.atk.n; if (f < C.atk.n - 1) return out('atk', f); return null; }
-  if (N) { const f = N.cf + (time - N.t) * 50; if (f < C[N.a].n - 1) return out(N.a, f); W.sp = null; }
+  if (N) { const f = N.cf + (time - N.t) * 50; if (C[N.a] && f < C[N.a].n - 1) return out(N.a, f); W.sp = null; }
   return null; }
 const spCl = a => a === 'throw' ? 'toss' : a;   // 창술사의 '창 던지기'와 이름이 겹치지 않게
 const spOn = () => GRX.cls === 'spr' && grWarOn();
@@ -578,7 +587,7 @@ function n6Draw(c, act0, x, y, sdx, sdy, o) { const N6 = GR_N6[GRX.cls], act = (
   if (N6.loop === act0 && act0 === CUR_SKA && CUR_SKT < .9 && P.dash) { W.sp = null; return out(act, CUR_SKT * 42 % C[act].n); }
   if (act0 !== 'idle' && act0 === CUR_SKA && CUR_SKT < skDur(N6.b + '_' + act0 + '_SE') && C[act]) { const cf = Math.min(C[act].n - 1, N6.norm ? CUR_SKT / skDur(N6.b + '_' + act0 + '_SE') * C[act].n : CUR_SKT * r); W.sp = { a: act, cf, t: time, r }; return out(act, cf); }
   if (P.actT < .88 && time - P.actT > (N ? N.t : -9)) { const a = N6.ba ? N6.ba() : 'atk', f = P.actT * 50 * ((N6.r || {}).atk || 1); if (f < C[a].n - 1) return out(a, f); return null; }
-  if (N) { const f = N.cf + (time - N.t) * N.r; if (f < C[N.a].n - 1) return out(N.a, f); W.sp = null; }
+  if (N) { const f = N.cf + (time - N.t) * N.r; if (C[N.a] && f < C[N.a].n - 1) return out(N.a, f); W.sp = null; }
   return null; }
 for (const k in GR_N6) GR_ST[k] = GR_N6[k].st;
 const n6On = c => GRX.cls === c && grWarOn();

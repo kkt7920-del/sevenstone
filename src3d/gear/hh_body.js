@@ -115,13 +115,13 @@ function hhFly(m, dt) {
 // dust above everything, cracks and rings on the ground
 { const t0 = window.btTop; window.btTop = c => { if (t0) t0(c); try {
     for (const d of HHD.dust) { const k = d.t / d.d, x = isoX(d.x + d.vx * d.t, d.y + d.vy * d.t), y = isoY(d.x + d.vx * d.t, d.y + d.vy * d.t) - d.z - d.vz * d.t, r = d.r * (1 + k * 1.1), al = (1 - k) * (1 - k) * .7;
-      const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${d.col},${al})`); g.addColorStop(.6, `rgba(${d.col},${al * .45})`); g.addColorStop(1, `rgba(${d.col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+      opSoft(c, d.col, .45, .6, x, y, r, 1, al); }
   } catch (e) { } }; }
 { const g0 = window.btGround; window.btGround = c => { if (g0) g0(c); try {
     for (const m of HHD.marks) { const x = isoX(m.x, m.y), y = isoY(m.x, m.y), k = m.t / m.d;
       if (m.k === 'ring') { const r = m.r * HW * (.4 + k * .9); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${m.col},${(1 - k) * .75})`; c.lineWidth = 3 * (1 - k) + 1; c.beginPath(); c.ellipse(x, y, r, r * .5, 0, 0, TAU); c.stroke(); c.restore(); continue; }
       const al = Math.min(1, (1 - k) * 2.2) * .55, R = m.r * HW, R0 = mulberry32((m.seed * 1000) | 0);
-      c.save(); const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(28,20,14,${al})`); g.addColorStop(1, 'rgba(28,20,14,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, R, R * .5, 0, 0, TAU); c.fill();
+      c.save(); opSoft(c, '28,20,14', 1, 0, x, y, R, .5, al);
       c.strokeStyle = `rgba(20,14,10,${al * 1.3})`; c.lineWidth = 1.4; c.beginPath();
       for (let i = 0; i < 6; i++) { let a = R0() * TAU, px = x, py = y; c.moveTo(px, py); for (let s = 0; s < 3; s++) { a += (R0() - .5) * .9; const L = R * (.25 + R0() * .3); px += Math.cos(a) * L; py += Math.sin(a) * L * .5; c.lineTo(px, py); } }
       c.stroke(); c.restore(); }

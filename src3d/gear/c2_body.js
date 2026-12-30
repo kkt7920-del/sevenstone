@@ -372,11 +372,10 @@ function drawBuildShadows(c) {
 { const lg = drawLampGlow; drawLampGlow = function (c) {
     try { if (ZONE && ZONE.big && !ZONE.cave && !ZONE.dark) {
       const W = c.canvas.width, H = c.canvas.height, desert = !!ZONE.ch2; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-      c.globalCompositeOperation = 'soft-light'; c.globalAlpha = desert ? .22 : .16; c.fillStyle = desert ? '#d09a62' : '#6e6656'; c.fillRect(0, 0, W, H);
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      // 2026-12-31: 화면 전체를 다시 읽어 섞던 '은은한 빛' 겹은 휴대폰에서 무거워, 같은 색감을 아래 판에 함께 구워 한 번에 덮는다
       // 2026-12-22 최적화: 위쪽 먼지빛 + 가장자리 어둑함은 화면 크기가 같으면 늘 같으므로 한 장에 미리 그려 두고 한 번에 덮는다
       const key = W + 'x' + H + (desert ? 'd' : ''); let A = window.__airCv; if (!A || A.key !== key) { A = window.__airCv = document.createElement('canvas'); A.width = W; A.height = H; A.key = key; const q = A.getContext('2d');
-        const hz = q.createLinearGradient(0, 0, 0, H * .55); hz.addColorStop(0, desert ? 'rgba(230,190,140,.12)' : 'rgba(150,150,140,.08)'); hz.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = hz; q.fillRect(0, 0, W, H);
+        q.fillStyle = desert ? 'rgba(226,150,64,.05)' : 'rgba(40,30,16,.03)'; q.fillRect(0, 0, W, H); const hz = q.createLinearGradient(0, 0, 0, H * .55); hz.addColorStop(0, desert ? 'rgba(230,190,140,.12)' : 'rgba(150,150,140,.08)'); hz.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = hz; q.fillRect(0, 0, W, H);
         const vg = q.createRadialGradient(W / 2, H * .46, Math.min(W, H) * .42, W / 2, H * .46, Math.max(W, H) * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, desert ? 'rgba(40,22,8,.34)' : 'rgba(10,12,10,.38)'); q.fillStyle = vg; q.fillRect(0, 0, W, H); }
       c.drawImage(A, 0, 0);
       c.restore(); } } catch (_) { }

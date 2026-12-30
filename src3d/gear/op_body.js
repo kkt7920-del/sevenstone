@@ -22,3 +22,39 @@ const OPR = { last: 0, prev: 0, ri: 16, cap: 0, n: 0, slow: 0, skip: 0, draw: 0 
 { const F0 = frameStep; let raw = 0; frameStep = function (now) { const d = now - raw; raw = now; if (d > 2 && d < 60) { OPR.ri += (Math.min(d, OPR.ri * 1.6) - OPR.ri) * .04; }
     const fast = OPR.ri < 9.6; if (fast && (OPR.cap || A8_MOB()) && now - OPR.last < 12) return; OPR.last = now; const t = performance.now(), r = F0.apply(this, arguments); OPR.w = (OPR.w || 0) * .95 + (performance.now() - t) * .05;
     if (!OPR.cap && OPR.w > 7 && OPR.ri < 15) { if (++OPR.slow > 240) OPR.cap = 1; } else if (OPR.slow > 0) OPR.slow--; return r; }; }
+
+/* ===== 화면 전체를 덮는 겹 줄이기 (2026-12-31) =====
+   안개와 가장자리 어둠은 부드러운 번짐이라 작은 판에 한 번 그려 두고 한 장으로 덮는다. 땅이 화면을 다 가리는 곳에서는 그 밑의 바탕 무늬를 그리지 않는다. */
+const OPV = { cv: null, key: '' };
+function opVeil(c, px, py, mist) {
+  const S = 6, W = Math.ceil(VW / S) + 1, H = Math.ceil(VH / S) + 1, X = mist < 0 ? 0 : Math.round(px / 6) * 6, Y = mist < 0 ? 0 : Math.round(py / 6) * 6, M = mist < 0 ? -1 : Math.round(mist * 60) / 60, key = [W, H, X, Y, M, Math.round(VW), Math.round(VH)].join();
+  if (OPV.key !== key) { const o = OPV.cv || (OPV.cv = document.createElement('canvas')); if (o.width !== W || o.height !== H) { o.width = W; o.height = H; } const g = o.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(1 / S, 0, 0, 1 / S, 0, 0);
+    if (M > 0) { const q = g.createRadialGradient(X, Y, Math.min(VW, VH) * .22, X, Y, Math.max(VW, VH) * .62); q.addColorStop(0, 'rgba(150,164,184,0)'); q.addColorStop(.55, `rgba(150,164,184,${M * .5})`); q.addColorStop(1, `rgba(120,134,156,${M * .95})`); g.fillStyle = q; g.fillRect(0, 0, W * S, H * S); }
+    const v = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .4, VW / 2, VH / 2, Math.max(VW, VH) * .75); v.addColorStop(0, 'rgba(5,8,12,0)'); v.addColorStop(1, 'rgba(5,8,12,.55)'); g.fillStyle = v; g.fillRect(0, 0, W * S, H * S); OPV.key = key; }
+  c.imageSmoothingEnabled = true; c.drawImage(OPV.cv, 0, 0, W * S, H * S); }
+let OPP = null;
+function opPuff(c, x, y, r, a) { if (a <= .004) return; if (!OPP) { OPP = document.createElement('canvas'); OPP.width = OPP.height = 128; const g = OPP.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(176,188,204,1)'); q.addColorStop(1, 'rgba(176,188,204,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
+  const o = c.globalAlpha; c.globalAlpha = o * a; c.drawImage(OPP, x - r, y - r, r * 2, r * 2); c.globalAlpha = o; }
+function opFull() { if (!ZONE.big || !BM.cache || BM.key !== zoneId + ':' + N) return false; for (const [X, Y] of [[0, 0], [VW, 0], [0, VH], [VW, VH]]) { const wx = X - camOX, wy = Y - camOY, tx = (wx / HW + wy / HH) / 2, ty = (wy / HH - wx / HW) / 2; if (tx < 1 || ty < 1 || tx > N - 1 || ty > N - 1) return false; } return true; }
+
+// 번지는 점(먼지·그을음·발밑 그림자): 색마다 한 번만 그려 두고 크기·진하기만 바꿔 찍는다 (예전에는 하나하나 매 프레임 새로 계산했다)
+const OPS = new Map();
+function opSoft(c, col, mid, at, x, y, r, sq, al) { if (al <= .004 || r <= 0) return; const k = col + mid + '_' + at; let o = OPS.get(k); if (!o) { if (OPS.size > 90) OPS.clear(); o = document.createElement('canvas'); o.width = o.height = 96; const g = o.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48); q.addColorStop(0, `rgba(${col},1)`); if (at > 0) q.addColorStop(at, `rgba(${col},${mid})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(0, 0, 96, 96); OPS.set(k, o); }
+  const a = c.globalAlpha; c.globalAlpha = a * Math.min(1, al); c.drawImage(o, x - r, y - r * sq, r * 2, r * 2 * sq); c.globalAlpha = a; }
+// 이름표: 글자가 같으면 한 번 그린 것을 다시 쓴다
+const OPL = new Map(); let OPL_K = 0;
+{ const S0 = signPlate; signPlate = function (c, text, x, y) { if (c !== ctx || typeof text !== 'string') return S0.apply(this, arguments); const K = Math.max(1, Math.ceil(DPR * ZOOM * 2) / 2); if (K !== OPL_K) { OPL.clear(); OPL_K = K; } let o = OPL.get(text);
+    if (!o) { if (OPL.size > 80) OPL.clear(); if (document.fonts && document.fonts.status === 'loading') return S0.apply(this, arguments); c.save(); c.font = '700 11px "IBM Plex Sans KR", sans-serif'; const w = Math.ceil(c.measureText(text).width) + 24; c.restore(); o = document.createElement('canvas'); o.width = Math.ceil(w * K); o.height = Math.ceil(26 * K); o.lw = w; const g = o.getContext('2d'); g.scale(K, K); S0(g, text, w / 2, 12); OPL.set(text, o); }
+    c.drawImage(o, x - o.lw / 2, y - 12, o.width / K, o.height / K); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; }; }
+// 피해 숫자: 튀어 오르는 동안 글자 크기가 프레임마다 달라져 글꼴을 매번 새로 만들던 것 → 한 크기로 한 번 그려 두고 늘였다 줄인다
+const OPF = new Map(); let OPF_K = 0;
+function opFloat(c, text, size, color, x, y, pop, al) { if (al <= .01) return; const K = Math.max(1, Math.ceil(DPR * ZOOM * 1.25 * 2) / 2); if (K !== OPF_K) { OPF.clear(); OPF_K = K; } text = String(text); const big = size > 16, sz = Math.round(size), num = /^[0-9,.+\-!%]+$/.test(text), a0 = c.globalAlpha; c.globalAlpha = a0 * al;
+  const get = t => { const k = t + '|' + sz + '|' + color; let o = OPF.get(k); if (o) { if (!num) { OPF.delete(k); OPF.set(k, o); } return o; } if (OPF.size > 260) { let n = 0; for (const q of OPF.keys()) { OPF.delete(q); if (++n > 90) break; } }
+    const f = `800 ${sz}px "IBM Plex Sans KR", sans-serif`; c.save(); c.font = f; const w = c.measureText(t).width; c.restore(); o = document.createElement('canvas'); o.width = Math.ceil((w + 10) * K); o.height = Math.ceil((sz * 1.5 + 8) * K); o.w = w; const g = o.getContext('2d'); g.scale(K, K); g.font = f; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const by = sz * 1.1 + 4;
+    if (big) { g.lineWidth = 3; g.strokeStyle = 'rgba(80,30,0,.85)'; g.strokeText(t, 5, by); } g.fillStyle = 'rgba(0,0,0,.7)'; g.fillText(t, 6, by + 1.5); g.fillStyle = color; g.fillText(t, 5, by); OPF.set(k, o); return o; };
+  const L = num ? [...text].map(get) : [get(text)], W = L.reduce((s, o) => s + o.w, 0), by = sz * 1.1 + 4; let X = x - W * pop / 2; for (const o of L) { c.drawImage(o, X - 5 * pop, y - by * pop, o.width / K * pop, o.height / K * pop); X += o.w * pop; } c.globalAlpha = a0; }
+// 용의 몸통: 토막마다 새 판을 만들지 않고, 몸통 띠 하나를 통째로 떼어 두고 쓴다
+{ let S = null; const I0 = iconDraw; iconDraw = function (c, sx, sy, sw, sh, dx, dy, dw, dh) { const R = typeof DRG_RECTS === 'object' && DRG_RECTS.strip; if (R && arguments.length === 9 && sy >= R[1] && sy + sh <= R[1] + R[3] + 1 && sx >= R[0] - 1 && sx < R[0] + R[2] && sw < R[2]) { if (!S) { const im = SPR.icons && SPR.icons.img; if (!im || im.complete === false) return I0.apply(this, arguments); S = document.createElement('canvas'); S.width = R[2]; S.height = R[3]; S.getContext('2d').drawImage(im, R[0], R[1], R[2], R[3], 0, 0, R[2], R[3]); }
+      const x = Math.max(0, sx - R[0]), w = Math.min(sw, R[2] - x); return c.drawImage(S, x, sy - R[1], w, Math.min(sh, R[3]), dx, dy, dw * w / sw, dh); } return I0.apply(this, arguments); }; }
+// 무기 빛 테두리는 몸에만: 발밑 그림자까지 번지게 하던 것을 뺀다 (번짐 계산은 휴대폰에서 가장 비싼 일이다)
+{ const E0 = ell; ell = function (c) { if (GR_PL && c.shadowBlur > 0) { const b = c.shadowBlur; c.shadowBlur = 0; try { return E0.apply(this, arguments); } finally { c.shadowBlur = b; } } return E0.apply(this, arguments); }; }

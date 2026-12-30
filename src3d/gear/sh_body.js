@@ -3,10 +3,7 @@
    발밑에 부드럽게 퍼지는 진한 그림자(가운데 진하고 가장자리로 사라짐)를 한 겹 더 깐다. 오르나·미로처럼 따로 그리는 NPC도. */
 function npcShadow(c, n, R) {
   const x = isoX(n.x, n.y), y = isoY(n.x, n.y) + 1.5;
-  c.save(); c.translate(x, y); c.scale(1, .42);
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, R);
-  g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.45, 'rgba(0,0,0,.36)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.restore();
+  opSoft(c, '0,0,0', .36 / .55, .45, x, y, R, .42, .55);
 }
 for (const [fn, R] of [['drawNpc', 24], ['drawOrna', 22], ['drawMiro', 25]]) {
   const f0 = window[fn]; if (typeof f0 !== 'function') continue;
