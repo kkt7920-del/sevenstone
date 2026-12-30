@@ -178,7 +178,7 @@ function psxKillUp(q) { const W = psxSt(q.S); if (W.on) return; W.need = q.ez ? 
 
 /* ===== 세트 별자리 (스킬 웹, 규디 그림을 따라) =====
    세트 2개: 공격·방어·속도 중 첫 별 → 고른 별에서만 가지 둘이 나타남 (3개부터 찍을 수 있음) → 이웃한 가지를 둘 다 찍으면 합성 별 (4개부터).
-   별은 2·3·4개에 하나씩, 세트를 입고 사냥해 오르는 숙련 2~5단계에 하나씩 더. 언제든 거저 다시 고른다 */
+   별은 2·3·4개에 하나씩, 세트를 입고 사냥해 오르는 숙련 2~5단계에 하나씩 더. 찍은 별은 별의 돌로만 초기화한다 */
 const PSX_LV = [0, 40, 130, 300, 600];
 const PSX_N = {   // 자리 [x, y], 줄, 부모, 이름, 설명
   atk: [17, 79, 1, [], '공격', S => `세트 스킬의 피해가 20% 더 오름`], def: [50, 75, 1, [], '방어', S => `세트 스킬을 쓰면 3초 동안 받는 피해 25% 감소`], spd: [83, 79, 1, [], '속도', S => `세트 스킬의 재사용 대기 20% 감소`],
@@ -233,9 +233,9 @@ function psxHtml() { const cf = `${P.cls}:${P.form || 0}`, SS = ['a', 'b'].map(k
   <div id="psxw"><svg viewBox="0 0 100 112" preserveAspectRatio="none"><defs><filter id="pg" x="-50%" y="-50%" width="200%" height="200%" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation=".7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${bg}${L}</svg>${B}</div>
   <div class="psxinf">${inf}</div><div class="psxbar">세트 숙련 ${l}단계${nx ? ` · 다음 별까지 ${nx - w.xp}마리` : ' · 최고'}<i><u style="width:${nx ? clamp((w.xp - pv) / (nx - pv), 0, 1) * 100 : 100}%"></u></i></div>`; }
 function openWeb(tab) { if (!P) return; if (tab) { PSX_TAB = tab; PSX_SEL = null; } else if (!tab && PSX_SEL == null) { const cf = `${P.cls}:${P.form || 0}`; if (psxCnt(PSX_SETS[cf + ':b']) > psxCnt(PSX_SETS[cf + ':a'])) PSX_TAB = 'b'; }
-  const S = PSX_SETS[`${P.cls}:${P.form || 0}:${PSX_TAB}`]; if (!S) return; const w = psxWeb(S); showDialog('세트 별자리', '세트를 모을수록 가지가 뻗고, 입고 사냥할수록 별이 늘어납니다', psxHtml(), [{ label: '닫기', ghost: true, fn: closeDialog }, ...(w.on.length ? [{ label: '다시 고르기', ghost: true, fn: () => { w.on = []; PSX_SEL = null; recalc(); persist(); openWeb(); } }] : [])]);
+  const S = PSX_SETS[`${P.cls}:${P.form || 0}:${PSX_TAB}`]; if (!S) return; const w = psxWeb(S); showDialog('세트 별자리', '세트를 모을수록 가지가 뻗고, 입고 사냥할수록 별이 늘어납니다', psxHtml(), [{ label: '닫기', ghost: true, fn: closeDialog }, ...(w.on.length ? [{ label: `초기화 · 별의 돌 ${MATS().star || 0}개`, ghost: true, fn: () => starAsk(`「${S.n}」 세트의 별`, w.on.length, () => { w.on = []; PSX_SEL = null; recalc(); }, () => openWeb()) }] : [])]);
   const B = $('dlgBody'); B.querySelectorAll('[data-pxt]').forEach(b => b.onclick = () => openWeb(b.dataset.pxt)); const pick = () => { const N = PSX_N[PSX_SEL], T = psxStates(S); if (!N || !T.O[PSX_SEL].can) return; w.on.push(PSX_SEL); sfx('level'); recalc(); persist(); openWeb(); };
-  B.querySelectorAll('[data-px]').forEach(b => { b.onclick = () => { PSX_SEL = b.dataset.px === 'star' ? null : b.dataset.px; sfx('ui'); openWeb(); }; b.ondblclick = pick; }); const on = B.querySelector('[data-pxon]'); if (on) on.onclick = pick; }
+  B.querySelectorAll('[data-px]').forEach(b => { b.onclick = () => { PSX_SEL = b.dataset.px === 'star' ? null : b.dataset.px; sfx('ui'); openWeb(); }; }); const on = B.querySelector('[data-pxon]'); if (on) on.onclick = pick; }
 // 여는 곳: 스킬 창 맨 위 · 가방 창 아래 단추. 처음 두 개를 입으면 저절로 알려 준다
 { const S0 = openSkills; openSkills = function () { const r = S0.apply(this, arguments); try { const B = $('dlgBody'); if (P && B && !B.querySelector('.psxopen')) { const A = psxActive(), lf = A.reduce((s, q) => s + Math.max(0, psxPts(q.S, q.n) - psxWeb(q.S).on.length), 0), b = document.createElement('button'); b.className = 'psxopen'; b.innerHTML = `✦ 세트 별자리<em>${A.length ? A.map(q => `${q.S.n} ${q.n}/4`).join(' · ') + (lf ? ` · 별 ${lf}` : '') : '세트 두 개부터 열림'}</em>`; b.onclick = () => openWeb(); B.prepend(b); } } catch (e) { console.warn('pr bar', e); } return r; }; }
 let PSX_SEEN = ''; setInterval(() => { try { if (!P || !P.alive || !started) return; const A = psxActive(), k = P.cls + (P.form || 0) + A.map(q => q.S.id + q.n).join(); if (k === PSX_SEEN) return; const up = PSX_SEEN.startsWith(P.cls); PSX_SEEN = k; for (const q of A) { const lf = psxPts(q.S, q.n) - psxWeb(q.S).on.length; if (lf > 0) { toast(`「${q.S.n}」 세트 ${q.n}/4 · 별자리에서 별 ${lf}개를 고를 수 있습니다 (스킬 창 맨 위)`, 'gold'); break; } } } catch (_) { } }, 1500);
