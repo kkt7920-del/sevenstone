@@ -115,3 +115,16 @@ b_mika https://storage.googleapis.com/ludo-assets/api/8de16bd96933bc54d30e5648ce
 b_fall https://storage.googleapis.com/ludo-assets/api/7bbf8eaa9359b9c61c74fe24d3a622a7.mp4
 b_pass https://storage.googleapis.com/ludo-assets/api/351f726aab0801d8e999903a713ccb01.mp4
 b_pass3 https://storage.googleapis.com/ludo-assets/api/9b9973b279ae18a84fc9a8ba998c5405.mp4
+c_raft https://storage.googleapis.com/ludo-assets/api/889f4ffa4386ea4e2a3a55e6f0277d58.webp
+c_swept https://storage.googleapis.com/ludo-assets/api/72c912c8e921d430dfbce66aa794cad3.webp
+c_build https://storage.googleapis.com/ludo-assets/api/d7aefbdec549339159c197cda59e8f79.webp
+c_stele https://storage.googleapis.com/ludo-assets/api/408c4e268a50a1ac53d8289d80dd7d58.webp
+c_stop https://storage.googleapis.com/ludo-assets/api/e54cf98da50fbfa6e30baf87a275a950.webp
+c_altar https://storage.googleapis.com/ludo-assets/api/0f57681ee40177ee7e90448f044ae6ca.webp
+c_nim https://storage.googleapis.com/ludo-assets/api/6b0e492313f28ccfd50eeb03-473d4351562a2abad91ac17f291e7cb3.mp3
+c_cart https://storage.googleapis.com/ludo-assets/api/6b0e492313f28ccfd50eeb03-bcf7a1842c6c1ca4522489aef63c826b.mp3
+c_nar https://storage.googleapis.com/ludo-assets/api/6b0e492313f28ccfd50eeb03-5c598ed08ea1041af6c68263711eb981.mp3
+c_nim7 https://storage.googleapis.com/ludo-assets/api/5051e413820d0cd00cf867b1a49b20c4.webp
+c_bow https://storage.googleapis.com/ludo-assets/api/19acf5ff69f2d2eed418dc490b71e142.webp
+c_drop https://storage.googleapis.com/ludo-assets/api/2466de17e044aad9418260a1e902f859.webp
+c_cart2 https://storage.googleapis.com/ludo-assets/api/6b0e492313f28ccfd50eeb03-b59f5caec9ebeb1acf3221d3627a63e6.mp3
