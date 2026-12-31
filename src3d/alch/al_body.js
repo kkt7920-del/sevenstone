@@ -1,7 +1,7 @@
 /* ===================== 연금술사 · 모래 기술 (2026-12-31 규디) =====================
    가시 장벽 · 모래 공 · 모래 늪. (소용돌이는 기존 스킬과 겹쳐 뺌, 그 그림은 모래 공 바닥에만 씀) 그림은 alch/sand.py로 직접 계산해 그린 3D 모래 */
-const AL_SH = { spike: [300, 440, 5, 5], ball: [280, 280, 5, 20], vortex: [440, 334, 4, 24], swamp: [440, 334, 4, 20], burst: [560, 520, 6, 22], steel: [300, 440, 6, 6], hammer: [2040, 1195, 1, 1], hand: [240, 200, 8, 32], blade: [120, 300, 8, 8], saw: [320, 320, 1, 1] }, AL_IM = {};
-const alIm = k => { let i = AL_IM[k]; if (!i) { i = AL_IM[k] = new Image(); i.src = 'art/al_' + k + '.webp?a3'; } return i.complete && i.naturalWidth ? i : null; };
+const AL_SH = { spike: [300, 440, 5, 5], ball: [280, 280, 5, 20], vortex: [440, 334, 4, 24], swamp: [440, 334, 4, 20], burst: [560, 520, 6, 22], steel: [300, 440, 6, 6], hammer: [2040, 1195, 1, 1], hand: [240, 200, 8, 32], shard: [120, 300, 8, 8], poison: [480, 280, 4, 24], pstain: [480, 280, 1, 1], fume: [150, 220, 10, 20], saw: [320, 320, 1, 1] }, AL_IM = {};
+const alIm = k => { let i = AL_IM[k]; if (!i) { i = AL_IM[k] = new Image(); i.src = 'art/al_' + k + '.webp?a4'; } return i.complete && i.naturalWidth ? i : null; };
 const alLoad = () => { for (const k in AL_SH) alIm(k); };
 // k 그림의 f번째 칸을 (X,Y)에. ax·ay = 기준점(칸 안의 비율), w = 화면 너비
 function alDraw(c, k, f, X, Y, w, ax, ay, al = 1, an = 0) { const im = alIm(k); if (!im || al <= 0) return; const [W, H, C, N] = AL_SH[k], i = ((Math.floor(f) % N) + N) % N, s = w / W; c.save(); c.translate(X, Y); if (an) c.rotate(an); c.globalAlpha *= Math.min(1, al); c.drawImage(im, i % C * W, (i / C | 0) * H, W, H, -ax * w, -ay * H * s, w, H * s); c.restore(); }
