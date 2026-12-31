@@ -1,5 +1,5 @@
-/* ===================== 연금술사 · 모래 네 기술 (2026-12-31 규디) =====================
-   가시 장벽 · 모래 공 · 모래 소용돌이 · 모래 늪. 그림은 alch/sand.py로 직접 계산해 그린 3D 모래 */
+/* ===================== 연금술사 · 모래 기술 (2026-12-31 규디) =====================
+   가시 장벽 · 모래 공 · 모래 늪. (소용돌이는 기존 스킬과 겹쳐 뺌, 그 그림은 모래 공 바닥에만 씀) 그림은 alch/sand.py로 직접 계산해 그린 3D 모래 */
 const AL_SH = { spike: [300, 440, 5, 5], ball: [280, 280, 5, 20], vortex: [440, 334, 4, 24], swamp: [440, 334, 4, 20], burst: [560, 520, 6, 22] }, AL_IM = {};
 const alIm = k => { let i = AL_IM[k]; if (!i) { i = AL_IM[k] = new Image(); i.src = 'art/al_' + k + '.webp'; } return i.complete && i.naturalWidth ? i : null; };
 const alLoad = () => { for (const k in AL_SH) alIm(k); };
@@ -58,18 +58,6 @@ function alBall(a, lv) {
     for (const m of up.keys()) { m.alUpT = 0; m.alUp = 0; if (m.alive) { alDmg(m, 1.4); alGrit(m.x, m.y, 5, 1); } }
     alAoe(x, y, 2.6, 3.6, { stun: 1.1, knock: 5 });
     for (let i = 0; i < 9; i++) { const an = i / 9 * TAU + rnd() * .5, r = 1.3 + rnd() * 1.6, X1 = x + Math.cos(an) * r, Y1 = y + Math.sin(an) * r, D = .5 + rnd() * .2, w = 22 + rnd() * 26, f0 = rnd() * 20, h = 50 + rnd() * 60; pfx({ x, y, dur: D + 1.5, upd: e => { const u = Math.min(1, e.t / D); e.x = x + (X1 - x) * u; e.y = y + (Y1 - y) * u; return e.t >= e.dur; }, draw: (c, e) => { const u = Math.min(1, e.t / D), z = Math.sin(u * Math.PI) * h; alSh(c, isoX(e.x, e.y), isoY(e.x, e.y), w * .42, .3 * (e.dur - e.t > .5 ? 1 : (e.dur - e.t) * 2)); alDraw(c, 'ball', f0 + u * 10, isoX(e.x, e.y), isoY(e.x, e.y) - z - w * .3, w, .5, .5, (e.dur - e.t) * 2); } }); } });
-}
-/* ----- 모래 소용돌이: 땅이 깔때기로 꺼지며 돌고, 적이 빨려 들어가면서 계속 갈린다 ----- */
-function alVortex(a, lv) {
-  const [x, y] = [a.x, a.y], R = 3.5, T = 4.2 + .1 * (lv - 1); setFace(x - P.x, y - P.y); let nt = 0; alSnd(T, .45);
-  pfx({ x, y, dur: T, ground: 1, upd: e => { const g = Math.min(1, e.t / .4), dt = Math.min(.05, Math.max(0, time - (e.pt ?? time))); e.pt = time;
-      for (const m of alNear(x, y, R * g)) { if (m.def.boss) continue; const vx = x - m.x, vy = y - m.y, d = Math.hypot(vx, vy) || 1, k = (1.5 + 1.8 * (1 - d / R)) * dt, w = (2.6 - 1.4 * d / R) * dt; if (d > .35) { const nx = m.x + vx / d * k - vy / d * w, ny = m.y + vy / d * k + vx / d * w; if (canStand(nx, ny, true)) { m.x = nx; m.y = ny; } } m.kx = m.ky = 0; }
-      if (e.t >= nt) { nt += .3; for (const m of alNear(x, y, R * g)) { alDmg(m, .42 * (dxy(m.x, m.y, x, y) < 1.2 ? 1.5 : 1)); alGrit(m.x, m.y, 2, .5); } }
-      if (rnd() < .8) { const an = rnd() * TAU, r = R * (.55 + rnd() * .4), s = 3.4; mgPuff({ x: x + Math.cos(an) * r, y: y + Math.sin(an) * r, z: 3, vx: -Math.sin(an) * s - Math.cos(an) * 1.6, vy: Math.cos(an) * s - Math.sin(an) * 1.6, vz: 3 + rnd() * 9, life: .6 + rnd() * .4, size: 8 + rnd() * 9, grow: 1.5, col: '206,170,120', a: .26 }); }
-      if (rnd() < .7) { const an = rnd() * TAU, r = R * (.5 + rnd() * .4), s = 4.5; particle({ x: x + Math.cos(an) * r, y: y + Math.sin(an) * r, z: 4, vx: -Math.sin(an) * s - Math.cos(an) * 2, vy: Math.cos(an) * s - Math.sin(an) * 2, vz: 12 + rnd() * 26, grav: 70, life: .5, size: 1.4 + rnd() * 1.6, color: '#dcb67c' }); }
-      return e.t >= T; },
-    draw: (c, e) => { const g = Math.min(1, e.t / .4), q = clamp((T - e.t) / .45, 0, 1), k = (1 - (1 - g) ** 2) * (.55 + .45 * q); alDraw(c, 'vortex', e.t * 17, isoX(x, y), isoY(x, y), alPx(R * 1.12) * k, .5, 224 / 334, Math.min(1, e.t / .15) * q); } });
-  later(T - .3, () => { alBurst(x, y, 260, { T: .8 }); alAoe(x, y, 1.8, 1.5, { stun: .6 }); alThud(.7); shake(5); });
 }
 /* ----- 모래 늪: 땅이 끓는 모래가 되어 발을 삼키고, 끝에 바닥째 터져 오른다 ----- */
 // 발목까지 잠긴 모래: 적 바로 앞에 덮어 그린다
