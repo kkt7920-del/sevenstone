@@ -119,7 +119,9 @@ void main(){ vec3 n = normalize(vN), a = texture2D(uT, vT).rgb; float gm = 1.;
  vec3 c = a * (mix(vec3(.24, .2, .22), vec3(.5, .48, .52), n.y * .5 + .5) + vec3(1.75, 1.6, 1.56) * d) + vec3(1., .9, .86) * (s * uG * gm + r * .1 * (.35 + a));
  if (uE > 0.) { float H = max(a0.r, max(a0.g, a0.b)), Q = H - min(a0.r, min(a0.g, a0.b)), M = (1. - smoothstep(.08, .16, Q)) + smoothstep(.22, .32, Q) * (1. - smoothstep(.55, .66, Q)) * smoothstep(.5, .66, H) * step(a0.b, a0.g) * step(a0.g, a0.r), E = smoothstep(.52, .72, Q) * smoothstep(.55, .8, H);   // 쇠는 주변 빛을 비추고, 용암·핏빛은 스스로 빛난다
   vec3 rf = reflect(-v, n); float sk = mix(.10, 1.5, smoothstep(-.25, .55, rf.y)) * (1. - .55 * smoothstep(.6, .98, rf.y)) + 1.6 * pow(max(dot(rf, l), 0.), 22.); vec3 mc = a * (vec3(.30, .27, .26) + vec3(1.42, 1.44, 1.5) * sk); c = mix(c, mc, clamp(M, 0., 1.) * uE * .8); c += a * E * 1.5 * uE; }
- if (uZ > .5) { // 유광 은: 매끈한 금속이 하늘·지평선·땅을 비춘다. 원래 그림의 밝고 어두움은 새김처럼만 남긴다
+ if (uZ > 1.5) { // 비약: 가장자리부터 번지는 빛 (2 거인 · 3 신속 · 4 재생 · 5 현자의 돌)
+  float fr = pow(1. - max(dot(normalize(vN), v), 0.), 2.); vec3 k = uZ < 2.5 ? vec3(1.5, .16, .07) : uZ < 3.5 ? vec3(1.5, 1.05, .22) : uZ < 4.5 ? vec3(.22, 1.25, .42) : vec3(1.6, .34, .40), k2 = uZ > 4.5 ? vec3(1.4, .95, .35) : k; float q = ns(vP * 24.), vn = sq(sq(1. - min(1., abs(q - .5) * 7.))) * (uZ < 2.5 ? .85 : uZ > 4.5 ? .55 : 0.); c = c * .94 + mix(k, k2, smoothstep(-.3, .6, normalize(vN).y)) * fr * .62 + k * (vn * .8 + .012); }
+ else if (uZ > .5) { // 유광 은: 매끈한 금속이 하늘·지평선·땅을 비춘다. 원래 그림의 밝고 어두움은 새김처럼만 남긴다
   float L0 = dot(a0, vec3(.3, .59, .11)); vec3 m = normalize(vN);
 #ifdef GL_OES_standard_derivatives
   m = normalize(m + vec3(-dFdx(L0), -dFdy(L0), 0.) * 1.1);
@@ -378,11 +380,11 @@ function grLvBox(L, clip, f, yaw) { const { p, D } = L, C = (L.haft && D.clip[cl
 function grLvNew(G, draw, p) { const D = p.D, L = { G, draw, p, D, haft: /^(ax|mc)/.test(p.w || '') && !!p.W, bodies: [D, D.hdm, ...(p.Z || []), ...(p.X || []), ...(p.SK || [])].filter(Boolean).filter((m, i, a) => a.indexOf(m) === i), pages: [], map: new Map(), n: 0, use: performance.now(), dead: 0 }; G.cv.width = G.cv.height = 1; G.cv.addEventListener('webglcontextlost', () => { L.dead = 1; }); return L; }
 function grLvEnd(L) { if (!L) return; L.dead = 1; const x = L.G.g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); for (const q of L.pages) q.cv.width = q.cv.height = 1; L.pages.length = 0; L.map.clear(); }
 let GR_MET = null, GR_MZ = 0;   // 몸을 강철빛으로 (연금술사 강철 피부): 켜져 있으면 다시 그려 따로 보관한다
-function grLvGet(L, clip, f, yi, yn, N) { const met = GR_MET && GR_MET() ? 'm' : ''; N = N || L.wN || GR_DEN; const n = L.D.clip[clip].n; { const q = L.ms > 14 ? 3 : L.ms > 7 ? 2 : 1; f = Math.max(0, Math.min(n - 1, Math.round(f / q) * q)); }   // 느린 기기는 두세 장에 한 장만 새로 그린다
+function grLvGet(L, clip, f, yi, yn, N) { const mz = GR_MET && +GR_MET() || 0, met = mz ? 'm' + mz : ''; N = N || L.wN || GR_DEN; const n = L.D.clip[clip].n; { const q = L.ms > 14 ? 3 : L.ms > 7 ? 2 : 1; f = Math.max(0, Math.min(n - 1, Math.round(f / q) * q)); }   // 느린 기기는 두세 장에 한 장만 새로 그린다
   const tm0 = performance.now(), key = clip + f + '_' + yi + '_' + yn + '_' + N + met, hit = L.map.get(key); if (hit) { hit.pg.use = ++L.n; return hit; }
   const yaw = yi * 2 * Math.PI / yn, B = grLvBox(L, clip, f, yaw), S = GR_LVS(), w = Math.min(GR_WPG, Math.ceil((B[2] - B[0]) * N)), h = Math.min(GR_WPG, Math.ceil((B[3] - B[1]) * N)), W = Math.ceil(w * S), H = Math.ceil(h * S), { cv, g } = L.G;
   if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, 512, Math.ceil(W / 128) * 128); cv.height = Math.max(cv.height, 512, Math.ceil(H / 128) * 128); }   // 조금씩 여러 번 늘리지 않는다
-  g.enable(g.SCISSOR_TEST); g.scissor(0, 0, W, H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); GR_MZ = met ? 1 : 0; try { L.draw(clip, [{ f, yaw, x: 0, y: 0, w: W, h: H, px: GR_PX * N * S, ax: -B[0] * N * S, ay: -B[1] * N * S }]); } finally { GR_MZ = 0; } g.disable(g.SCISSOR_TEST); if (g.isContextLost()) { L.dead = 1; return null; }
+  g.enable(g.SCISSOR_TEST); g.scissor(0, 0, W, H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); GR_MZ = mz; try { L.draw(clip, [{ f, yaw, x: 0, y: 0, w: W, h: H, px: GR_PX * N * S, ax: -B[0] * N * S, ay: -B[1] * N * S }]); } finally { GR_MZ = 0; } g.disable(g.SCISSOR_TEST); if (g.isContextLost()) { L.dead = 1; return null; }
   // 빈자리를 찾고, 없으면 새 쪽을 열거나 가장 오래 안 쓴 쪽을 비운다
   let pg = L.pages[L.pages.length - 1] && L.cur; const fit = q => { if (q.x + w > GR_WPG) { q.x = 0; q.y += q.h; q.h = 0; } return q.y + h <= GR_WPG; };
   if (!pg || !fit(pg)) { if (L.pages.length < GR_LVP()) { const k = document.createElement('canvas'); k.width = k.height = GR_WPG; pg = { cv: k, c: k.getContext('2d') }; pg.c.imageSmoothingQuality = 'high'; L.pages.push(pg); } else { pg = L.pages.reduce((a, b) => b.use < a.use ? b : a); for (const [k, v] of L.map) if (v.pg === pg) L.map.delete(k); pg.c.clearRect(0, 0, GR_WPG, GR_WPG); } pg.x = pg.y = pg.h = 0; L.cur = pg; }
