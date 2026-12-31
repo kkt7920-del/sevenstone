@@ -4,6 +4,8 @@ man=json.load(open('sg_man.json'))
 for fn in ['index.html','mobile.html']:
   s=open(fn.replace('.html','_pre_sg.html')).read()
   for a0,b0 in [   # 12-31: 몸을 맴돌던 장신구 불빛 삭제 · 메카닉 열량 마무리 = 손목 슈터
+    ("floater(m.x, m.y, (crit ? '치명 ' : '') + a, o.color || (crit ? '#ffd27a' : '#f4f0e6'), crit ? 19 : 14, m.def.h + 6)", "floater(m.x, m.y, '' + a, crit ? '#ff3a2e' : o.color || '#f4f0e6', crit ? 19 : 14, m.def.h + 6)"),   # 치명타 = 글자 없이 빨간 숫자 (규디 12-31)
+    ("color: cr ? '#ffd27a' : '#c8e88a' }, o.o || {}));\n  if (cr) floater(t.x, t.y, '치명!', '#ffd27a', 13, t.def.h + 16);", "color: cr ? '#ff3a2e' : '#c8e88a' }, o.o || {}));"),
       ("const t = P && P.gear && (P.gear.neck || P.gear.ring || P.gear.ear); if (!t) return;","return;   // 규디 요청: 몸을 맴도는 불빛 없음\n  const t = null;"),
       ("  for (let k = 0; k < 8; k++) { const p = (time * .45 + k / 8) % 1, an = k * 2.4 + time * .8,","  for (let k = 0; k < 0; k++) { const p = (time * .45 + k / 8) % 1, an = k * 2.4 + time * .8,"),
       ("  if (GEM_SLOTS.includes(it.slot) && it.gem != null) { const G = GEMS[it.gem]; return `<div class=\"lookrow\"><i style=\"background:rgb(${G.col})\"></i>몸 주위를 도는 ${G.n} 빛 ${1 + it.rar}개</div>`; }\n",""),
