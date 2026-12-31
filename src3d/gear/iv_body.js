@@ -15,7 +15,7 @@ const IV_SRC = { intro: { url: INTRO_URL, av: 1, parts: IV_PARTS },   // 장 영
   ch4: { url: 'intro/ch4_open.mp4', av: 1, grain: 1, parts: ['ec046da7e0e977c1cf9fc09e14d11c4b'], name: '4장 영상' },
   topaz: { url: 'intro/ch4_truth.mp4', av: 1, grain: 1, parts: ['77b0091295aea6f94194a4082edf6448'], name: '황옥이 담은 진실' },
   ch5: { url: 'intro/ch5_open.mp4', av: 1, grain: 1, parts: ['da5002fb04dfe834ed0807e42df25409'], name: '5장 영상' },
-  ch6: { url: 'intro/ch6_open.mp4', av: 1, grain: 1, parts: ['2b6ec4b38601e920c7adfe067a73e67b'], name: '6장 영상' },
+  ch6: { url: 'intro/ch6_open.mp4', av: 1, grain: 1, parts: ['26a5cc168d88d422126bce686670e4ad'], name: '6장 영상' },
   sapphire: { url: 'intro/ch5_truth.mp4', av: 1, grain: 1, parts: ['678d70c7bf2fad27e615b9e7545c64e7', '17f57daa3dc55304e3080f494fe49923', 'bd6f6034f6269204b6b6864c19ab25ea'], name: '청옥이 담은 진실' } };
 const IV_MIME = 'video/mp4; codecs="avc1.640028, mp4a.40.2"', IV_AV = 'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"';   // av: AV1로 줄인 영상 (용량 약 1/4, 2026-12-26)
 const ivMime = key => IV_SRC[key].av ? IV_AV : IV_MIME;
