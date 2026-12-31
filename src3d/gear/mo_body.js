@@ -84,7 +84,7 @@ function mapoLabel(g, t, x, y, col, size) {
 }
 // what the overlay marks in this zone: services, people, gates, story places, the boss
 function mapoMarks() {
-  const out = [], npcs = ZONE.npcs || [], svcNpc = { gem: ['gem', '세공소'], hana: ['anvil', '대장간'], miro: ['bag', '상점'], serin: ['mortar', '약초꾼'], pona: ['paw', '조련사 우리'], toby: ['bag', '상점'], ...(typeof TW !== 'undefined' && TW.mini ? TW.mini() : {}) };
+  const out = [], npcs = ZONE.npcs || [], svcNpc = { gem: ['gem', '세공소'], hana: ['anvil', '대장간'], miro: ['bag', '상점'], serin: ['mortar', '약초꾼'], pona: ['paw', '짐승 우리'], toby: ['bag', '상점'], ...(typeof TW !== 'undefined' && TW.mini ? TW.mini() : {}) };
   if (zoneId === 'c1town') out.push({ x: 64, y: 64, icon: 'altar', name: '엘의 제단' });
   for (const n of npcs) { const sv = svcNpc[n.id]; out.push(sv ? { x: n.x, y: n.y, icon: sv[0], name: sv[1], sub: n.name } : { x: n.x, y: n.y, icon: n.id === 'orna' || n.lines ? 'quest' : 'npc', name: n.name }); }
   for (const o of statics) if (o.k === 'portal') out.push({ x: o.x, y: o.y, icon: 'gate', name: o.name, gate: 1 });

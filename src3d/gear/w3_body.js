@@ -82,7 +82,7 @@ const w3Of = n => { const e = W3M[n]; return e ? [W3N[e[0]], W3P[e[1]]] : null; 
       if (ON && p.O && /^(sh|ps|pd)/.test(p.on || '') && W3W[ON]) p.O = await w3Wep(gkWk(p.on), ON);
       if (p.nf && p.Z) { p.Z = p.Z.slice(); p.Z[2] = null; } return p; } catch (e) { console.warn('w3', e); return P0.call(this, cls, helm, weap, off, t.slice(0, 2).join('|')); } }; setTimeout(() => setTimeout(() => { const P1 = grParts; grParts = function (cls, helm, weap, off, wear) { return String(wear || '').split('|')[2] ? W3G.apply(this, arguments) : P1.apply(this, arguments); }; W3.P0 = P1; }, 0), 0); }
 // 장착한 물건의 가방 그림 칸 번호를 모습에 싣는다: '옷|계열|h칸,c칸,g칸,f칸'
-const W3_NO = new Set(['druid', 'ibot']);
+const W3_NO = new Set(['druid', 'ibot', 'alu']);
 { const W0 = grWorn; grWorn = function (cls) { const r = W0.apply(this, arguments); try { if (P && P.gear && grKn(cls) && !W3_NO.has(cls)) { const L = []; for (const s in W3_SL) { const it = P.gear[W3_SL[s]], n = it ? gdCell(it) : null; if (n != null && W3M[n]) L.push(s + n); } for (const [s, k] of [['weapon', 'w'], ['offhand', 'o']]) { const it = P.gear[s], n = it && (it.tn || bwOf(it) || s === 'offhand' && bwOf(P.gear.weapon)) ? gdCell(it) : null; if (n != null && W3W[n]) L.push(k + n); } if (L.length) { while (r.length < 5) r.push(''); const t = String(r[4] || '').split('|'); r[4] = (t[0] || '') + '|' + (t[1] || '') + '|' + L.join(','); } } } catch (e) { console.warn('w3', e); } return r; }; }
 // 무기: 실사풍 기본 무기의 모양을 쓰고, 날 · 손잡이 · 테두리 · 보석 색을 가방 그림에 맞춘다
 const W3B = { gs: 'great', ax: 'ax3', mc: 'mc1', sp: 'spN', bw: 'bwN', dg: 'dgN', pd: 'pdN', kg: 'kgN', pf: 'pfN', hm: 'hmN', cs: 'bscep', mg: 'mgN', sh: 'shN', ps: 'psN', cl: 'clN', sn: 'snN', gn: 'gnN', sg: 'sgN', wh: 'whN', bk: 'bkN' };

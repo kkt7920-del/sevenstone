@@ -49,6 +49,6 @@ def write(out,g,P,N,i4,w4,F=None,UV=None):
     for q in('extensionsUsed','extensionsRequired'): J.pop(q,None)
     while len(nb)%4: nb.append(0)
     J['buffers'][0]['byteLength']=len(nb); j=json.dumps(J,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(out,'wb').write(b'glTF'+struct.pack('<II',2,28+len(j)+len(nb))+struct.pack('<I',len(j))+b'JSON'+j+struct.pack('<I',len(nb))+b'BIN\0'+bytes(nb))
-OPT={'mag':('magef',dict(nk=.02)),'tam':('tamerf',dict(nk=.02)),'elm':('elemf',dict(nk=.02)),'dru':('druid0',dict(nk=.0)),'mec':('mechf',dict(nk=.02)),'ibo':('ibot0',dict(nk=.02)),'war':('rwar0',dict(nk=.02)),'lan':('rlan0',dict(nk=.02)),'arc':('rarc0',dict(nk=.02)),'inq':('rinq0',dict(nk=.02)),'rng':('rrng0',dict(nk=.02))}
+OPT={'alu':('alu0',dict(nk=.02)),'alc':('alc0',dict(nk=.02)),'mag':('magef',dict(nk=.02)),'tam':('tamerf',dict(nk=.02)),'elm':('elemf',dict(nk=.02)),'dru':('druid0',dict(nk=.0)),'mec':('mechf',dict(nk=.02)),'ibo':('ibot0',dict(nk=.02)),'war':('rwar0',dict(nk=.02)),'lan':('rlan0',dict(nk=.02)),'arc':('rarc0',dict(nk=.02)),'inq':('rinq0',dict(nk=.02)),'rng':('rrng0',dict(nk=.02))}
 if __name__=='__main__':
     for k in sys.argv[1:] or OPT: P,_=xfer(OPT[k][0],C+f'x_{k}.glb',OPT[k][1]); print(k,P.min(0).round(3),P.max(0).round(3))

@@ -1,6 +1,6 @@
 /* ===== 새 하울 (2026-12-21) · 언덕 위 제단 마을 =====
    둥근 언덕을 네 단(바닥 0 · 2 · 4 · 6)으로 깎았다. 꼭대기에 엘의 제단, 둘째 단에 예배당 · 오르나의 집 · 세공사 공방,
-   셋째 단의 둥근 길가에 대장간 · 잡화 상점 · 조련사 우리, 아래 단에 집 무리와 밭. 남문 바로 위 입구 광장(우물 · 세린).
+   셋째 단의 둥근 길가에 대장간 · 잡화 상점 · 짐승 우리, 아래 단에 집 무리와 밭. 남문 바로 위 입구 광장(우물 · 세린).
    단마다 돌 옹벽이 서고, 길이 단을 넘는 곳마다 돌계단(경사 칸 둘)이 있다. 건물은 3D 모델을 게임 각도로 그린 그림(h3_*). */
 const H3_ART = __H3ART__;
 setTimeout(function () { for (const k in H3_ART) { const [w, h] = H3_ART[k]; ART_MAN[k] = [w, h]; const img = new Image(); img.onload = () => { SPR[k] = { img, w: w / 2, h: h / 2 }; }; img.src = 'art/' + k + '.webp'; } }, 0);
@@ -41,10 +41,10 @@ function genHaul3() {
   H3.bld.chapel = put('h3_chapel_b', 54, 54, 4, 4, { label: '종탑 예배당' });
   H3.bld.orna = put('h3_orna_b', 70, 55, 3, 3, { label: '오르나의 집', flip: true });
   H3.bld.gem = put('h3_gemcutter_b', 55, 70, 3, 3, { label: '세공사 공방' });
-  // 셋째 단: 둥근 길가의 대장간 · 잡화 상점 · 조련사 우리, 집 세 채
+  // 셋째 단: 둥근 길가의 대장간 · 잡화 상점 · 짐승 우리, 집 세 채
   H3.bld.smithy = put('h3_smithy_b', 42, 69, 4, 4, { label: '대장간' });
   H3.bld.store = put('h3_store_b', 55, 42, 4, 4, { label: '잡화 상점', flip: true });
-  H3.bld.pen = put('h3_pen_b', 82, 55, 4, 4, { label: '조련사 우리', flip: true });
+  H3.bld.pen = put('h3_pen_b', 82, 55, 4, 4, { label: '짐승 우리', flip: true });
   for (const [x, y, k, f] of [[43, 54, 'a', 0], [69, 42, 'b', 1], [54, 82, 'a', 1]]) put('h3_house_' + k + '_b', x, y, 3, 3, { flip: !!f, h3house: 1 });
   // 아래 단: 집 무리 (왼쪽 아래 · 뒤 왼쪽 · 뒤 오른쪽) 와 앞쪽 밭
   const ring = (a, r) => [Math.round(C + Math.cos(a * Math.PI / 180) * r - 1.5), Math.round(C + Math.sin(a * Math.PI / 180) * r - 1.5)];

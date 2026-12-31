@@ -557,8 +557,8 @@ function terraceDraw(c) {
 /* ---------- 근접 기본 공격 임팩트를 모션에 맞추기 (2026-12-16) ----------
    맞는 순간에 휘두른 동작의 모양 그대로 베인 자국이 남는다: 견습기사는 어깨 위에서 내려 긋는 사선, 대검은 내려찍기, 창은 찌르기, 쌍검은 X자, 주먹·망치는 충격파.
    흔한 반원 부채꼴(fx_slash)을 대신하고, 아주 짧은 역경직(0.045초)과 짧은 흰 번쩍임으로 '그 동작에 맞았다'가 읽히게 한다. */
-const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'fist', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'whip', mage_1: 'claw' };   // 2026-12-18 권법가는 주먹 충격(검 X자 대신), 드루이드 곰은 발톱(검 내려베기 대신)   // 2026-12-18 조련사는 채찍: 할퀴기 자국(드루이드) 대신 채찍 자국
-const IMPX_COL = { sword_0: '232,238,246', sword_1: '255,226,176', lance_0: '232,240,176', rogue_1: '255,233,192', mech_0: '191,232,255', mech_1: '255,224,138', tamer_0: '255,220,170', mage_1: '200,180,255' };
+const IMPX_CUT = { sword_0: 'diag', sword_1: 'chop', lance_0: 'thrust', rogue_1: 'fist', mech_0: 'blunt', mech_1: 'blunt', tamer_0: 'none', mage_1: 'claw' };   // 2026-12-18 권법가는 주먹 충격(검 X자 대신), 드루이드 곰은 발톱(검 내려베기 대신)   // 2026-12-18 조련사는 채찍: 할퀴기 자국(드루이드) 대신 채찍 자국
+const IMPX_COL = { sword_0: '232,238,246', sword_1: '255,226,176', lance_0: '232,240,176', rogue_1: '255,233,192', mech_0: '191,232,255', mech_1: '255,224,138', tamer_0: '236,206,160', mage_1: '200,180,255' };
 let IMPX = null;
 function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 → 실제 효과 그림 (동작 모양은 그대로)
   const fdx = P.fdx || 1, fdy = P.fdy || 0, z = (t.def && t.def.h || 40) * .5, r = Math.atan2((fdx + fdy) * .5, fdx - fdy), s = (fdx - fdy) >= -.05 ? 1 : -1;
@@ -568,6 +568,7 @@ function cutFx(t, cut, rgb) {   // 2026-12-16 선으로 그리던 베인 자국 
   else if (cut === 'thrust') F('ln_pierce', { size: 120, rot: r, alpha: .9 });
   else if (cut === 'x') { F('sw_slash', { size: 86, rot: .75, alpha: .9 }); later(.045, () => F('sw_slash', { size: 86, rot: -.75, flip: true, alpha: .9 })); }
   else if (cut === 'fist') { F('gn_impact', { size: 62, alpha: .85 }); F('fx63_4', { size: 70, alpha: .55 }); }   // a fist: the blow and a short ring of ki
+  else if (cut === 'none') { }   // 연금술사: 기술마다 제 타격 그림이 따로 있다
   else if (cut === 'whip') { F('sw_slash', { size: 80, rot: r + .5 * s, flip: s < 0, alpha: .7 }); F('gn_impact', { size: 40, alpha: .55 }); }   // a thin lash and the crack where it bites
   else if (cut === 'claw') F('tm_claw', { size: 78, rot: r + .4 * s, flip: s < 0, alpha: .9 });
   else F('gn_impact', { size: 70, alpha: .85 });
