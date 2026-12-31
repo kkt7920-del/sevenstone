@@ -15,6 +15,7 @@ function stvWarm(k) { if (stvOff() || Q.vCh2 || !ivUseParts()) return; fetch(ivP
 function stvCh3() { if (stvOff() || Q.vCh3) return; Q.vCh3 = 1; persist(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다 · 설정 › 게임에서 다시 볼 수 있습니다'); }, 'ch3'); }   // 2장을 마치며 오르나에게 보상을 받은 직후 (2026-12-26)
 function stvCh4() { if (stvOff() || Q.vCh4 || !IV_SRC.ch4) return; Q.vCh4 = 1; persist(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다 · 설정 › 게임에서 다시 볼 수 있습니다'); }, 'ch4'); }   // 3장을 마치며 오르나에게 보상을 받은 직후 (2026-12-27)
 function stvCh5() { if (stvOff() || Q.vCh5 || !IV_SRC.ch5) return; Q.vCh5 = 1; persist(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다 · 설정 › 게임에서 다시 볼 수 있습니다'); }, 'ch5'); }   // 4장을 마치며 오르나에게 보상을 받은 직후 (2026-12-30)
+function stvCh6() { if (stvOff() || Q.vCh6 || !IV_SRC.ch6) return; Q.vCh6 = 1; persist(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다 · 설정 › 게임에서 다시 볼 수 있습니다'); }, 'ch6'); }   // 5장을 마치며 오르나에게 보상을 받은 직후 (2026-12-31)
 function stvCh2() { if (stvOff() || Q.vCh2) return; Q.vCh2 = 1; persist(); playIntro(null, 'ch2'); }
 { const an = flAskName; flAskName = function (cls, done) {
     return an.call(this, cls, n => { if (stvOff()) return done(n);
@@ -33,7 +34,8 @@ function stvCh2() { if (stvOff() || Q.vCh2) return; Q.vCh2 = 1; persist(); playI
         if (typeof Q === 'object' && Q && IV_SRC.ch4 && Q.stage >= 13) { row('4장 · 신이 된 사람', '아벨이 신이 되어 있다는 소문이 들려온다', 'stCh4'); document.getElementById('stCh4').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ch4'); }; }
         if (typeof Q === 'object' && Q && IV_SRC.topaz && ((Q.vGem && Q.vGem.topaz) || Q.stage >= 17 || (Q.stones || []).includes('topaz'))) { row('황옥이 담은 진실', '보석 속에서 본, 도우러 온 사람이 신이 되기까지', 'stTopaz'); document.getElementById('stTopaz').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'topaz'); }; }
         if (typeof Q === 'object' && Q && IV_SRC.ch5 && Q.stage >= 17) { row('5장 · 하늘의 절망', '엘을 잃은 사람들이 저마다 믿을 것을 만든다', 'stCh5'); document.getElementById('stCh5').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ch5'); }; }
-        if (typeof Q === 'object' && Q && IV_SRC.sapphire && ((Q.vGem && Q.vGem.sapphire) || Q.stage >= 21 || (Q.stones || []).includes('sapphire'))) { row('청옥이 담은 진실', '보석 속에서 본 니므와 아들, 그리고 벽돌 하나', 'stSapphire'); document.getElementById('stSapphire').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'sapphire'); }; } } } catch (e) { console.warn('stv', e); }
+        if (typeof Q === 'object' && Q && IV_SRC.sapphire && ((Q.vGem && Q.vGem.sapphire) || Q.stage >= 21 || (Q.stones || []).includes('sapphire'))) { row('청옥이 담은 진실', '보석 속에서 본 니므와 아들, 그리고 벽돌 하나', 'stSapphire'); document.getElementById('stSapphire').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'sapphire'); }; }
+        if (typeof Q === 'object' && Q && IV_SRC.ch6 && Q.stage >= 21) { row('6장 · 별 없는 바닷가', '빛이 닿지 않는 땅에서, 불은 곧 두려움이 된다', 'stCh6'); document.getElementById('stCh6').onclick = () => { closeDialog(); playIntro(ok => { if (!ok) toast('영상을 불러오지 못했습니다'); }, 'ch6'); }; } } } catch (e) { console.warn('stv', e); }
     return r; }; }
 // 영상이 도는 동안에는 뒤의 게임을 멈춘다: 휴대폰에서 영상이 끊기지 않고, 그 사이 다치지도 않는다
 { const fs0 = frameStep; frameStep = function (now) { if (started && document.getElementById('ivWrap')) { last = now; return; } return fs0.apply(this, arguments); }; }

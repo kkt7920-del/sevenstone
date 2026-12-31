@@ -275,7 +275,7 @@ setTimeout(() => {
     if (storyOrna()) return;
     DLG_MODE = 'npc'; const sub = '하울 마을 · 엘의 길잡이';
     if (Q.stage === 20) showDialog('길잡이 오르나', sub, `<p>하늘의 청옥이 맑아졌구먼. 살려고 쌓은 탑이 어느새 엘의 자리에 앉아 있었네. 두려움이 그런 게야. 한 층만 더, 한 층만 더… 그러느라 위를 볼 틈이 없어지지.</p><p>해는 그들이 무얼 해서 받은 것이 아니었네. 쌓기 전에도, 쌓는 동안에도, 구름 위에 늘 떠 있었지. 엘은 우리가 올라가 닿는 분이 아니라, 먼저 와 계신 분일세.</p><p>그러니 받은 사람이 할 일은 하나뿐이지. 고맙다고 노래하는 것. …이것도 받아 두게.</p>`,
-      [{ label: '받기', fn: () => { P.gold += 3800; P.pots.hp += 6; P.pots.mp += 6; Q.stage = 21; persist(); toast('제5장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); } }]);
+      [{ label: '받기', fn: () => { P.gold += 3800; P.pots.hp += 6; P.pots.mp += 6; Q.stage = 21; persist(); toast('제5장 완료 · 보상을 받았습니다.', 'gold'); closeDialog(); try { stvCh6(); } catch (e) { console.warn('stv', e); } } }]);
     else ot();
   };
 }, 80);
