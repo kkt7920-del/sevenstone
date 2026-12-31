@@ -118,7 +118,8 @@ function bossNear(x, y, r) { for (const m of monsters) if (m.alive && m.def && m
 /* ===== 2026-12-20 가디언이 쓰러지고 2.4초 안에 다른 곳으로 옮겨 가면(자동 진행·이동) 보석을 받는 예약이 지워져,
    '보석 정화하기·인장에 끼우기'에서 영영 막히던 것: 그 단계인데 보석이 없으면 그 자리에서 받는다 ===== */
 { const st = storyTick; storyTick = function () {
-    try { const s = storyCur(); if (s && (s.t === 'purify' || s.t === 'equip') && s.stone && !ownStone(s.stone) && !hasStone(s.stone)) stoneGain(s.stone); } catch (e) { }
+    try { const s = storyCur(); if (s && (s.t === 'purify' || s.t === 'equip') && s.stone && !ownStone(s.stone) && !hasStone(s.stone) && !(s.stone !== 'jade' && TG_KIND[s.stone] && TG_KIND[s.stone].zone === zoneId)) stoneGain(s.stone);   // 보스 방 안에서는 마지막 말 → 보석이 떨어짐 → 줍기 차례를 지킨다 (2026-12-31: 안내창이 마지막 말을 덮던 것)
+    } catch (e) { }
     return st.apply(this, arguments); }; }
 
 /* ===== 2026-12-20 밀려나거나 튕겨서 바위·목책 같은 막힌 칸 안에 들어가 버리면 어느 쪽으로도 못 움직이던 것:

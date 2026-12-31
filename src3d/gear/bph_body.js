@@ -29,7 +29,7 @@ const BKIT = {   // [속성, 1단계 [이름, 기술…], 2단계, 3단계, {own
   c5mbK: ['bolt', ['기사의 창', 'stab1', 'cut2'], ['폭풍의 날개', 'charge2', 'rain1', 'stab3'], ['꺾인 하늘', 'pounce3', 'cross2', 'charge3']],
   c5mbD: ['bolt', ['철퇴와 방패', 'crash1', 'charge1'], ['구름 계단', 'wall1', 'donut', 'crash1'], ['문은 열리지 않는다', 'wall2', 'cross2', 'crash2']],
   c5mbM: ['earth', ['나무 메', 'crash1', 'quake1'], ['쌓아 올리는 벽', 'wall1', 'quake2', 'pounce1'], ['무너지는 첫 탑', 'rain2', 'wall2', 'quake2']],
-  nimr: ['bolt', 0, ['바벨의 설계', 'wall1', 'cross1'], ['하늘에 닿으려는 자', 'cross2', 'donut'], 1],
+  nimr: ['bolt', 0, ['바벨의 설계', 'wall1', 'cross1'], ['한 층만 더', 'cross2', 'donut'], 1],
   c6esh: ['fire', 0, ['번지는 불씨', 'fieldsF', 'stab3'], ['꺼지지 않는 불', 'sweep', 'rain2'], 1], c6capt: ['water', 0, ['밀려드는 파도', 'quake2', 'sweep'], ['가라앉는 배', 'suck', 'wall2'], 1],
   c6hunt: ['dark', 0, ['어둠 속의 덫', 'grasp', 'stab3'], ['사냥감', 'pack5', 'grasp'], 1], c6legion: ['dark', 0, ['군단의 진격', 'wall1', 'pack3'], ['끝없는 군단', 'pack6', 'cross2'], 1],
   c6warden: ['dark', 0, ['등대의 그림자', 'sweep', 'cross1'], ['꺼진 등대', 'cross2', 'donut'], 1], torchm: ['fire', 0, ['횃불 행진', 'fieldsF', 'charge2'], ['모두 태워라', 'rain2', 'sweep'], 1],
