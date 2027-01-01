@@ -1,7 +1,8 @@
 /* ===== 경매장 · 1:1 거래 (2027-01-02) =====
    다른 플레이어와 사고판다. 물건과 돈은 올리는 순간 서버(mk/market.sql)가 맡고, 모두 우편함으로 돌려받는다.
    주소(AHC)가 비어 있으면 아무것도 나타나지 않는다. 남이 올린 물건 정보는 믿지 않고 글자를 걸러서 쓴다. */
-const AHC = window.__AHC || { url: '', key: '' };
+// 열쇠는 누구나 봐도 되는 공개용이다 (표는 잠겨 있고 lg_* 함수만 부를 수 있다)
+const AHC = window.__AHC || (/(^|\.)github\.io$/.test(location.hostname) ? { url: 'https://xgeviutxuypnvxnnsyre.supabase.co', key: 'sb_publishable_kRUVRAskkQhxT7P3Oj3r0g_JGP4Ox9f' } : { url: '', key: '' });
 const AH = { on: !!AHC.url, tab: 'buy', f: { slot: '', cls: '', rar: '', word: '', sort: 'end', page: 0 }, list: null, mine: null, mail: 0, mails: null, people: null, pw: '', tr: null, sel: null, sell: null, busy: 0, err: '', gold: '', bidv: '', lastRev: 0, revT: 0, pend: [], got: [], tok: '' };
 const ahLs = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('lg-mk-' + k) || 'null'); localStorage.setItem('lg-mk-' + k, JSON.stringify(v)); } catch (_) { } return null; };
 const ahEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

@@ -120,3 +120,5 @@ declare p uuid := lg__me(tok); r jsonb; t lg_trade; j jsonb; begin r := lg__op(l
 -- 안쪽 함수(lg__*)는 밖에서 못 부르게 막고, 게임이 쓰는 함수만 연다
 do $$ declare f record; begin for f in select p.oid::regprocedure::text s, p.proname n from pg_proc p join pg_namespace x on x.oid = p.pronamespace where x.nspname = 'public' and p.proname like 'lg\_%' loop
   execute 'revoke all on function ' || f.s || ' from public'; if exists (select 1 from pg_roles where rolname = 'anon') then execute 'revoke all on function ' || f.s || ' from anon, authenticated'; if f.n not like 'lg\_\_%' then execute 'grant execute on function ' || f.s || ' to anon'; end if; end if; end loop; end $$;
+
+alter function lg__item(jsonb) set search_path = public, pg_temp; alter function lg__no(text) set search_path = public, pg_temp; alter function lg__sale(lg_sale, uuid) set search_path = public, pg_temp;
