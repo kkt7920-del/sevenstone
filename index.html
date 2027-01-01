@@ -2954,7 +2954,7 @@ function storyDialog(s, who) {
   const d = typeof s.d === 'function' ? s.d() : s.d, key = Q.sq.s + ':' + Q.sq.i, sub = s.t === 'read' ? '살펴보기' : (ZONES[zoneId] && ZONES[zoneId].name) || '';
   const next = { label: '계속', fn: () => { closeDialog(); storyAdvance(); } };
   DLG_MODE = 'npc';
-  showDialog(who, sub, d, s.ch ? s.ch.map((o, k) => ({ label: o.label, fn: () => { Q.choice = Q.choice || {}; Q.choice[key] = k; showDialog(who, sub, o.reply, [next]); } })) : [next]);
+  DLG_AUTO = 1; showDialog(who, sub, d, s.ch ? s.ch.map((o, k) => ({ label: o.label, fn: () => { Q.choice = Q.choice || {}; Q.choice[key] = k; DLG_AUTO = 1; showDialog(who, sub, o.reply, [next]); } })) : [next]);
 }
 function storyTalk(id) { const s = storyCur(); if (!s || s.t !== 'talk' || s.npc !== id) return false; storyDialog(s, NPC_NAME[id] || id); return true; }
 // 오르나 holds the chapter until its story is walked
@@ -2999,7 +2999,7 @@ function stoneGain(id) {
   flash(.35, '70,30,90'); sfx('boom'); ring(P.x, P.y, 3, '#8a5ab0', .8, 6);
   logMsg(`오염된 보석 획득 · ${st.n0}`, 'gold');
   DLG_MODE = 'npc';
-  showDialog('오염된 보석', `${st.ch} · ${st.el}의 보석`, `<div class="stoneGot"><span class="gem corrupt" style="${stoneCss(id)}"></span><div><h3 style="color:#c8a0e8">${st.n0}</h3><p class="lore">가디언을 사로잡았던 ${st.sin}이 아직 보석에 엉겨 붙어 있습니다. 이대로는 엘의 인장에 끼울 수 없습니다.</p><p class="res">하울 마을의 <b>엘의 제단</b>에서 정화하세요.</p></div></div>`,
+  DLG_AUTO = 1; showDialog('오염된 보석', `${st.ch} · ${st.el}의 보석`, `<div class="stoneGot"><span class="gem corrupt" style="${stoneCss(id)}"></span><div><h3 style="color:#c8a0e8">${st.n0}</h3><p class="lore">가디언을 사로잡았던 ${st.sin}이 아직 보석에 엉겨 붙어 있습니다. 이대로는 엘의 인장에 끼울 수 없습니다.</p><p class="res">하울 마을의 <b>엘의 제단</b>에서 정화하세요.</p></div></div>`,
     [{ label: '알겠습니다', fn: closeDialog }]);
 }
 function storyBell() { const s = storyCur(); if (!s || s.t !== 'purify') return false; purifyDialog(s.stone); return true; }
@@ -17314,7 +17314,7 @@ let C2_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'azar' && zoneId === 'c2altar' && Q.stage === 7) C2_LAST = 1; return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'amber' && C2_LAST)) return sg.apply(this, arguments); C2_LAST = 0;
-    DLG_MODE = 'npc'; showDialog('족장 아자르', '제단 언덕 · 큰 제단', `<p>(호박빛 보석이 그의 가슴에서 굴러떨어진다. 핏발 선 눈에 천천히 빛이 돌아온다.)</p><p>…야엘? 너, 거기 왜 묶여 있느냐. 누가 이런… 아. 아아. 내가. 내가 했구나.</p><p>엘께 비를 구하다 지쳐서… 땅과 값을 흥정했다. 아이들 입에 물 한 모금 넣어 주려고. 한 사람이면 된다고 했는데… 비는 오지 않았고, 나는 멈출 수가 없었다. 목마른 건 땅이 아니라 나였어.</p><p>가디언이여. 그 나그네를 찾거든 전해 주게. 나는 속았지만, 칼을 든 건 내 손이었다고.</p>`,
+    DLG_MODE = 'npc'; (DLG_AUTO = 1, showDialog)('족장 아자르', '제단 언덕 · 큰 제단', `<p>(호박빛 보석이 그의 가슴에서 굴러떨어진다. 핏발 선 눈에 천천히 빛이 돌아온다.)</p><p>…야엘? 너, 거기 왜 묶여 있느냐. 누가 이런… 아. 아아. 내가. 내가 했구나.</p><p>엘께 비를 구하다 지쳐서… 땅과 값을 흥정했다. 아이들 입에 물 한 모금 넣어 주려고. 한 사람이면 된다고 했는데… 비는 오지 않았고, 나는 멈출 수가 없었다. 목마른 건 땅이 아니라 나였어.</p><p>가디언이여. 그 나그네를 찾거든 전해 주게. 나는 속았지만, 칼을 든 건 내 손이었다고.</p>`,
       [{ label: '…', fn: () => { closeDialog(); if (typeof tgAmber === 'function') tgAmber(sg); else { toast('마른 하늘에서 빗방울이 떨어지기 시작합니다.', 'gold'); later(1.6, () => sg(id)); } } }]); }; }
 // the quest arrow and the map know the way between the chapters: from 1장 to the desert through the stone gate
 if (typeof qaZoneRoute === 'function') { const qz = qaZoneRoute; qaZoneRoute = function (to) {
@@ -19718,7 +19718,7 @@ let C3_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'rakan' && zoneId === 'c3fort' && Q.stage === 11) C3_LAST = 1; return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'ruby' && C3_LAST)) return sg.apply(this, arguments); C3_LAST = 0;
-    DLG_MODE = 'npc'; showDialog('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼. 품속에서 딱딱하게 굳은 빵 하나가 보인다.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>동생이 하나 있었다. 우리는 늘 배가 고팠고, 아무도 우리를 돌아보지 않았지. 그때 회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 너희를 지켜 주지 않은 자들이 죄인이다." 이걸 쥐자 몸이 사라졌어. 그날 밤, 처음으로 빵을 훔쳤다. 그 아이에게 주려고.</p><p>그런데 그 아이도… 나를 보지 못하더군. 바로 곁에 있었는데. 나를 찾겠다고 나가서… 길 위에서 혼자 죽었다더군. 더 부자가 되면 그 아이를 다시 만날 줄 알고… 다 빼앗았지.</p><p>호박은… 저 상자에 있다. 가져가라. 이 빵은… 두고 가라. 줄 사람이… 있다.</p>`,
+    DLG_MODE = 'npc'; (DLG_AUTO = 1, showDialog)('도적 두목 라칸', '도적 요새 · 두목의 자리', `<p>(붉은 보석이 그의 가슴에서 굴러떨어진다. 허공에서 사람의 몸이 천천히 드러난다. 뼈만 남은 손, 움푹 꺼진 볼. 품속에서 딱딱하게 굳은 빵 하나가 보인다.)</p><p>…아, 보이는군. 내 몸이. 얼마 만이지.</p><p>동생이 하나 있었다. 우리는 늘 배가 고팠고, 아무도 우리를 돌아보지 않았지. 그때 회색 망토가 이걸 줬다. "배고픈 것은 죄가 아니다. 너희를 지켜 주지 않은 자들이 죄인이다." 이걸 쥐자 몸이 사라졌어. 그날 밤, 처음으로 빵을 훔쳤다. 그 아이에게 주려고.</p><p>그런데 그 아이도… 나를 보지 못하더군. 바로 곁에 있었는데. 나를 찾겠다고 나가서… 길 위에서 혼자 죽었다더군. 더 부자가 되면 그 아이를 다시 만날 줄 알고… 다 빼앗았지.</p><p>호박은… 저 상자에 있다. 가져가라. 이 빵은… 두고 가라. 줄 사람이… 있다.</p>`,
       [{ label: '…', fn: () => { closeDialog(); toast('라칸이 숨을 거두었습니다 · 상자에서 땅의 호박을 되찾았습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 // after 라칸 the next step is 하이람 in 카르세드, not 오르나
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c3fort') msg = '카르세드의 세공사 하이람에게 돌아가세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
@@ -20285,7 +20285,7 @@ let C4_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'helel' && zoneId === 'c4d6' && Q.stage === 15) C4_LAST = 1; return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'topaz' && C4_LAST)) return sg.apply(this, arguments); C4_LAST = 0;
-    DLG_MODE = 'npc'; showDialog('아벨', '대신전 지하 성소', `<p>(노란 보석이 그의 이마에서 떨어진다. 그를 감싸던 금빛이 갈라지며 부서진다. 금 껍데기 속에서 여윈 사람이 무너지듯 주저앉는다. 아벨이다.)</p><p>…그대구려. …보지 마시오. 이런 꼴.</p><p>나… 정말, 돕고 싶었소. 그 아이가 눈을 떴을 때… 어찌나 기쁘던지. 나도 울고, 요압도 울고.</p><p>그런데… 그 손들이 좋았소. 고맙다고, 나를 붙잡던 손들이. 그게 사라질까 봐… 무서웠소. 너무, 무서웠소.</p><p>미갈이… 나를, 아저씨라고 불렀는데. 요압은, 끝까지… 아벨이라고, 불러 줬는데. 미안하다고… 미안하다고, 전해 주시오.</p><p>나는, 엘이 아니오. …난, 그저 사람이오.</p><p>…엘이여. 저를… 용서하소서.</p><p>(아벨이 눈을 감는다. 성소에 오랜만에, 어둠이 내린다. 그 어둠이 이상하게 편안하다.)</p>`,
+    DLG_MODE = 'npc'; (DLG_AUTO = 1, showDialog)('아벨', '대신전 지하 성소', `<p>(노란 보석이 그의 이마에서 떨어진다. 그를 감싸던 금빛이 갈라지며 부서진다. 금 껍데기 속에서 여윈 사람이 무너지듯 주저앉는다. 아벨이다.)</p><p>…그대구려. …보지 마시오. 이런 꼴.</p><p>나… 정말, 돕고 싶었소. 그 아이가 눈을 떴을 때… 어찌나 기쁘던지. 나도 울고, 요압도 울고.</p><p>그런데… 그 손들이 좋았소. 고맙다고, 나를 붙잡던 손들이. 그게 사라질까 봐… 무서웠소. 너무, 무서웠소.</p><p>미갈이… 나를, 아저씨라고 불렀는데. 요압은, 끝까지… 아벨이라고, 불러 줬는데. 미안하다고… 미안하다고, 전해 주시오.</p><p>나는, 엘이 아니오. …난, 그저 사람이오.</p><p>…엘이여. 저를… 용서하소서.</p><p>(아벨이 눈을 감는다. 성소에 오랜만에, 어둠이 내린다. 그 어둠이 이상하게 편안하다.)</p>`,
       [{ label: '…', fn: () => { closeDialog(); toast('아벨이 숨을 거두었습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 // after 헬렐 the next step is 오르나 (purify)
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c4d6') msg = '하울 마을 제단으로 돌아가 빛의 황옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
@@ -21105,7 +21105,7 @@ let C5_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'nimr' && zoneId === 'c5d5' && Q.stage === 19) C5_LAST = 1; return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'sapphire' && C5_LAST)) return sg.apply(this, arguments); C5_LAST = 0;
-    DLG_MODE = 'npc'; showDialog('니므', '탑 꼭대기', `<p>(비석에 박혀 있던 푸른 돌이 떨어져 구른다. 탑을 쌓던 소리가 한꺼번에 멎는다. 돌가루를 뒤집어쓴 늙은 석공이 무릎을 꿇는다. 품에 낡은 벽돌 하나를 안고 있다.)</p><p>…조용하구먼. 이 탑이 조용한 건, 사십 년 만이오.</p><p>살려고 쌓았소. 그해 여름에는 정말 모두 잠길 것 같았으니까. 그런데 비가 그친 뒤에도 손을 멈출 수가 없었소. 멈추면… 이 벽돌이… (말을 잇지 못하고 벽돌을 쓰다듬는다. 서툰 글씨로 이름 하나가 새겨져 있다.)</p><p>가디언. 저 푸른 돌 속에 무엇이 들었는지, 나는 차마 보지 못했소. 당신이… 보아 주시오.</p>`,
+    DLG_MODE = 'npc'; (DLG_AUTO = 1, showDialog)('니므', '탑 꼭대기', `<p>(비석에 박혀 있던 푸른 돌이 떨어져 구른다. 탑을 쌓던 소리가 한꺼번에 멎는다. 돌가루를 뒤집어쓴 늙은 석공이 무릎을 꿇는다. 품에 낡은 벽돌 하나를 안고 있다.)</p><p>…조용하구먼. 이 탑이 조용한 건, 사십 년 만이오.</p><p>살려고 쌓았소. 그해 여름에는 정말 모두 잠길 것 같았으니까. 그런데 비가 그친 뒤에도 손을 멈출 수가 없었소. 멈추면… 이 벽돌이… (말을 잇지 못하고 벽돌을 쓰다듬는다. 서툰 글씨로 이름 하나가 새겨져 있다.)</p><p>가디언. 저 푸른 돌 속에 무엇이 들었는지, 나는 차마 보지 못했소. 당신이… 보아 주시오.</p>`,
       [{ label: '…', fn: () => { closeDialog(); toast('니므가 사십 년 만에 손을 멈추었습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c5d5') msg = '하울 마을 제단으로 돌아가 하늘의 청옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
 
@@ -21140,7 +21140,7 @@ function pathBel(id) {
   const st = STONES.find(x => x.id === id), p = PURIFY[id]; Q.path = Q.path || {}; Q.path[id] = 'bel';
   purifyOk(id); try { recalc(); } catch (_) { }
   flash(.4, '90,90,110'); sfx('boom');
-  showDialog('회색 망토의 길', `${st.ch} · ${st.el}의 보석`, `<div class="stoneGot"><span class="gem" style="${stoneCss(id)};filter:grayscale(.7) brightness(.75)"></span><div><p class="lore">보석의 속삭임이 잦아들지 않은 채 당신 손안으로 스며듭니다. 빛 대신 회색 안개가 보석을 감쌉니다. 어디선가 낮은 웃음소리가 들린 것 같습니다.</p><h3 style="color:#a8a8b8">${st.n}</h3>
+  (DLG_AUTO = 1, showDialog)('회색 망토의 길', `${st.ch} · ${st.el}의 보석`, `<div class="stoneGot"><span class="gem" style="${stoneCss(id)};filter:grayscale(.7) brightness(.75)"></span><div><p class="lore">보석의 속삭임이 잦아들지 않은 채 당신 손안으로 스며듭니다. 빛 대신 회색 안개가 보석을 감쌉니다. 어디선가 낮은 웃음소리가 들린 것 같습니다.</p><h3 style="color:#a8a8b8">${st.n}</h3>
     <p><b>보석의 힘</b> · ${st.bt}</p><p><b>그림자 +1</b> · 공격력 +8% · 최대 생명력 -3% (지금까지 그림자 ${pathCount('bel')} · 은혜 ${pathCount('el')})</p><p class="res">엘의 인장에 끼워야 힘이 깨어납니다.</p></div></div>`,
     [{ label: '확인', fn: closeDialog }]);
 }
@@ -21997,7 +21997,7 @@ setTimeout(() => {
 }, 0);
 
 /* ===== 6장 이야기 (제21~24단계) ===== */
-function c6Scene(title, html, fn) { DLG_MODE = 'npc'; showDialog(title, '네르', html, [{ label: '계속', fn: () => { closeDialog(); if (fn) fn(); } }]); }
+function c6Scene(title, html, fn) { DLG_MODE = 'npc'; DLG_AUTO = 1; showDialog(title, '네르', html, [{ label: '계속', fn: () => { closeDialog(); if (fn) fn(); } }]); }
 setTimeout(() => {
   const T = C6_TOWN, H = C1_TOWN, W = (n) => ({ t: 'read', resc: n, zone: C6P[n - 1].zone, x: C6P[n - 1].x, y: C6P[n - 1].y, r: 2.4, name: C6P[n - 1].who,
     title: `${ZONES[C6P[n - 1].zone].name}에서 사라진 사람 구하기 (${n} / 7)`, hint: `${ZONES[C6P[n - 1].zone].name} · 그림자 사슬에 묶인 사람`,
@@ -22082,7 +22082,7 @@ let C6_LAST = 0;
 { const k0 = kill; kill = function (m) { if (m && m.type === 'meshar' && zoneId === 'c6d5' && Q.stage === 23) C6_LAST = 1; if (m && m.type === 'c6legion') { Q.c6legDown = 1; persist(); } return k0.apply(this, arguments); }; }
 { const sg = stoneGain; stoneGain = function (id) {
     if (!(id === 'indigo' && C6_LAST)) return sg.apply(this, arguments); C6_LAST = 0; C6.total = 0; C6.pillar = null;
-    DLG_MODE = 'npc'; showDialog('메샤르', '남보라 등대 꼭대기', `<p>(돌이 그녀의 손을 떠나 구르고, 남보라 빛이 꺼진다. 등대가 캄캄해진다.)</p><p>나한테는… 빛이, 없었어.</p><p>(말이 끝나기도 전에, 하늘에서 내려온 빛이 그녀의 얼굴에 닿는다.)</p><p>…왜, 나를 비추세요?</p><p>(빛이 번지자 그림자들이 하나둘 사람의 모습으로 돌아온다. 그 사이에서 한 아이가 눈을 뜬다. 메샤르가 아이의 손을 잡는다.)</p><p><b>아이</b>: "누나가… 빛나요."</p><p>내 빛이 아니야. 엘께서, 비춰 주신 거야.</p>`,
+    DLG_MODE = 'npc'; (DLG_AUTO = 1, showDialog)('메샤르', '남보라 등대 꼭대기', `<p>(돌이 그녀의 손을 떠나 구르고, 남보라 빛이 꺼진다. 등대가 캄캄해진다.)</p><p>나한테는… 빛이, 없었어.</p><p>(말이 끝나기도 전에, 하늘에서 내려온 빛이 그녀의 얼굴에 닿는다.)</p><p>…왜, 나를 비추세요?</p><p>(빛이 번지자 그림자들이 하나둘 사람의 모습으로 돌아온다. 그 사이에서 한 아이가 눈을 뜬다. 메샤르가 아이의 손을 잡는다.)</p><p><b>아이</b>: "누나가… 빛나요."</p><p>내 빛이 아니야. 엘께서, 비춰 주신 거야.</p>`,
       [{ label: '…', fn: () => { closeDialog(); toast('사라졌던 사람들이 돌아왔습니다', 'gold'); tgStoneDrop(id, sg); } }]); }; }
 { const t0 = toast; toast = function (msg) { if (msg === '하울 마을의 오르나에게 돌아가세요.' && zoneId === 'c6d5') msg = '하울 마을 제단으로 돌아가 별과 달의 남옥을 정화하세요.'; return t0.apply(this, [msg, ...[].slice.call(arguments, 1)]); }; }
 
@@ -24474,7 +24474,7 @@ function bgChoice() {
   const b = Q.btBody || { x: P.x + 1, y: P.y }; BG_CHOICE.on = 1; BG_CHOICE.lie = BG_CHOICE.lie || { x: b.x + .35, y: b.y + .35, t0: time };
   btBars(1); window.BT_CAM = csCamPt(b.x + .3, b.y + .3);
   DLG_MODE = 'npc';
-  showDialog('초록 보석', '바르톨의 가슴에서 빠져나온 보석', (Q.vJade ? '<p>눈을 뜨자 다시 왕좌의 방이다. 손안의 초록 보석이 희미하게 맥동한다.</p><p>바르톨이 저버린 맹세가 아직 이 안에 남아 있다. <i>…더. 더.</i></p>' : '<p>바르톨의 가슴에서 빠져나온 초록 보석이 희미하게 맥동한다.</p><p>아직도 무언가를 속삭이는 것 같다. <i>…더. 더.</i></p>'), [
+  DLG_AUTO = 2; showDialog('초록 보석', '바르톨의 가슴에서 빠져나온 보석', (Q.vJade ? '<p>눈을 뜨자 다시 왕좌의 방이다. 손안의 초록 보석이 희미하게 맥동한다.</p><p>바르톨이 저버린 맹세가 아직 이 안에 남아 있다. <i>…더. 더.</i></p>' : '<p>바르톨의 가슴에서 빠져나온 초록 보석이 희미하게 맥동한다.</p><p>아직도 무언가를 속삭이는 것 같다. <i>…더. 더.</i></p>'), [
     { label: '보석을 정화한다', fn: () => bgPick('pure') },
     { label: '정화하지 않는다', ghost: true, fn: () => bgPick('keep') }]);
 }
@@ -29915,7 +29915,7 @@ function ctFail() { const M = CT.M; for (const m of CT.mobs) m.alive = false; to
 function ctDone() { const s = ctStep(), M = CT.M; CT.st = 3; CT.roll = 0; Q.c3cart = CT.mode === 'send' ? 2 : 1; CT.ck = null; P.gold += M.gold; gainXp(M.xp); P.pots.hp += 2; P.pots.mp += 2; try { sfx('chime'); fx('fx_holy', CT.a.x, CT.a.y, { z: 30, size: 200 }); } catch (_) { }
   try { c1xChest(P.x + .8, P.y + .6, { lv: M.lv + 1, name: '마부 요람의 감사 상자' }); } catch (_) { }
   logMsg(`[마차] ${M.msg} · 금화 ${M.gold} · 경험치 ${M.xp}`, 'gold'); toast(M.msg, 'gold');
-  DLG_MODE = 'npc'; showDialog(CT_WHO, ZONE.name || '무역로 협곡', M.end[0], [{ label: M.end[1], fn: () => { closeDialog(); if (s && storyCur() === s) storyAdvance(); } }]); }
+  DLG_MODE = 'npc'; (DLG_AUTO = 1, showDialog)(CT_WHO, ZONE.name || '무역로 협곡', M.end[0], [{ label: M.end[1], fn: () => { closeDialog(); if (s && storyCur() === s) storyAdvance(); } }]); }
 function ctTick(dt) {
   if (!P || !Q || !started) return;
   if (!Q.ctv) { Q.ctv = 1; if (Q.sq && ((Q.stage === 9 && Q.sq.i >= 4) || (Q.stage === 12 && Q.sq.i >= 2))) { Q.sq.i++; $('quest').dataset.sig = ''; } }   // 이미 그 뒤까지 간 저장은 자리를 하나 민다
@@ -29928,7 +29928,7 @@ function ctTick(dt) {
   if (!allies.includes(a)) { allies.push(a); allies.push(CT.ox); }
   CT.mv = 0; if (!P.alive || paused()) return; const dm = dxy(P.x, P.y, a.x, a.y);
   if (!CT.st) { if (dm < 3.6 && time > (CT.cool || 0) && $('dialog').hidden) { CT.cool = time + 5; P.moveTo = null; P.path = null; DLG_MODE = 'npc';
-      showDialog(CT_WHO, ZONE.name || '무역로 협곡', CT.again ? '<p>바퀴는 고쳤소. 짐도 무사하오. 한 번 더 부탁하오, 가디언.</p>' : CT.M.ask[0], [{ label: CT.M.ask[1], fn: () => { closeDialog(); CT.st = 1; CT.t = 1.6; CT.again = 0; toast(CT.mode === 'hold' ? '습격을 네 번 막아 마차를 지키세요' : '마차 곁에서 함께 서쪽 끝까지 가세요', 'gold'); } }]); } return; }
+      showDialog(CT_WHO, ZONE.name || '무역로 협곡', CT.again ? '<p>바퀴는 고쳤소. 짐도 무사하오. 한 번 더 부탁하오, 가디언.</p>' : CT.M.ask[0], [{ label: CT.M.ask[1], fn: () => { closeDialog(); CT.st = 1; CT.t = 1.6; CT.again = 0; toast(CT.mode === 'hold' ? '습격을 네 번 막아 마차를 지키세요' : '마차 곁에서 함께 서쪽 끝까지 가세요', 'gold'); } }, { label: '나중에', ghost: true, fn: () => { closeDialog(); CT.cool = time + 20; } }]); } return; }
   if (!(CT.clr > time)) { CT.clr = time + .8; for (const m of monsters) if (m.alive && !m._ctw && !m.tamed && !m.def.boss && !m.aggro) { const d = dxy(m.x, m.y, a.x, a.y), e = dxy(m.x, m.y, P.x, P.y); if (d < 19 && d > 11.5 && e > 11.5) m.alive = false; } }   // 길 앞의 떠돌이 무리는 화면 밖에서 비켜 둔다
   const n0 = CT.mobs.length; CT.mobs = CT.mobs.filter(m => m.alive); for (const m of CT.mobs) { m.hx = a.x; m.hy = a.y; if (dxy(m.x, m.y, P.x, P.y) < 12.5) m.aggro = true; }
   if (n0 && !CT.mobs.length) { a.hp = Math.min(a.maxhp, a.hp + a.maxhp * .22); CT.t = 2.6; floater(a.x, a.y, '습격을 막았다!', '#c8f0a0', 17, 160); if (CT.mode === 'send') CT.ck = { wave: CT.wave, d: CT.d }; }
@@ -31168,6 +31168,107 @@ function nfTick() { if (NF.run || document.hidden || !navigator.serviceWorker.co
   NF.run = 1; NF.done.add(u); fetch(u, { priority: 'low' }).then(r => r.ok && r.blob()).catch(() => { NF.done.delete(u); }).finally(() => { NF.run = 0; setTimeout(nfTick, 150); }); }
 if (NF.on) { try { navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e)); navigator.serviceWorker.ready.then(() => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); }); } catch (_) { } setInterval(nfTick, 2500); }
 
+/* ===== 대화창 · 퀘스트창 닫기 X (2027-01-01) =====
+   오른쪽 위 X: '닫기·나중에'가 있으면 그 단추와 같고, '계속'만 있는 이야기는 끝까지 넘기고 닫는다(진행이 막히지 않게).
+   꼭 골라야 하는 창(DLG_AUTO = 2)에는 X가 없다. Esc도 X와 같다. */
+var DLG_CUR = 0;
+const DLG_EXIT = /^(닫기|나중에|취소|그만|괜찮|다음에|다시 생각|조금 더 머무르기|돌아가기)/;
+const dlgBtns = () => [...$('dlgActions').querySelectorAll('button:not(:disabled)')], dlgLbl = b => b.textContent.replace(/^\d+\./, '').trim();
+function dlgX() {
+  if ($('dialog').hidden) return; if (DLG_CUR === 2) return; sfx('ui');
+  for (let n = 0; n < 24 && !$('dialog').hidden; n++) { const B = dlgBtns(), ex = B.find(b => DLG_EXIT.test(dlgLbl(b)));
+    if (ex) { ex.click(); return; } if (DLG_CUR === 2) return; if (DLG_CUR === 1 && B.length === 1) { B[0].click(); continue; }
+    try { const s = typeof storyCur === 'function' && storyCur(); if (DLG_CUR === 1 && s && s._cool) s._cool = time + 12; } catch (_) { } try { if (QAUTO.on) qaAutoSet(false, "대화를 닫아 자동 진행을 멈췄습니다"); } catch (_) { } closeDialog(); return; } }
+{ const sh = document.querySelector('#dialog .sheet'), x = document.createElement('button'); x.id = 'dlgX'; x.type = 'button'; x.setAttribute('aria-label', '닫기'); x.title = '닫기 (Esc)'; x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'; sh.insertBefore(x, sh.firstChild); x.onclick = e => { e.stopPropagation(); dlgX(); };
+  const st = document.createElement('style'); st.textContent = `#dlgX{position:sticky;top:-8px;float:right;z-index:6;width:44px;height:44px;margin:-10px -12px 0 8px;padding:0;display:flex;align-items:center;justify-content:center;color:#ecd08f;background:radial-gradient(circle,rgba(40,28,14,.96) 0 15px,transparent 16px);border:0;cursor:pointer}#dlgX svg{width:18px;height:18px;padding:0}#dlgX::before{content:'';position:absolute;inset:6px;border:1px solid #8a6a3a;border-radius:50%}#dlgX:hover{color:#fff}#dlgX:hover::before{border-color:#ecd08f}#dlgX[hidden]{display:none!important}`; document.head.appendChild(st);
+  const S0 = showDialog; showDialog = function () { const a = DLG_AUTO; DLG_AUTO = 0; const r = S0.apply(this, arguments); DLG_CUR = a; x.hidden = a === 2; return r; }; }
+/* ===== 첫 화면 게임 설명 (2027-01-01) =====
+   첫 화면의 짧은 소개 글 + '게임 설명' 창: 게임 소개 · 화면 설명(실제 게임 화면에 번호) · 조작법 · 직업. 설정에서도 다시 볼 수 있다. */
+const AB_UI = {
+  m: { n: '휴대폰', w: 844, h: 390, img: 'art/ui_m.webp', L: [
+    [6, 6, 170, 17, '지역 이름과 지도', '지금 있는 곳입니다. 지도는 이 지역 지도, 전체는 대륙 지도, ≡는 게임 메뉴, 임은 임무 창 켜기·끄기'],
+    [737, 6, 101, 19, '임무 창', '누르면 할 일이 펼쳐지고, 그곳으로 저절로 걸어가 이야기를 이어 갑니다. 화면을 누르면 멈춥니다'],
+    [86, 354, 63, 30, '기본 공격 · 부 기본', '적을 누르면 쓰는 공격입니다. 스킬을 끌어다 놓아 바꿀 수 있고, 부 기본은 정신력이 모자랄 때 대신 나갑니다'],
+    [155, 320, 156, 66, '스킬 칸 10개', '누르면 가까운 적에게, 누른 채 끌면 원하는 방향으로 씁니다. 길게 누르면 스킬 설명이 나옵니다'],
+    [315, 353, 182, 33, '레벨 · 생명력 · 정신력 · 경험치', '빨강은 생명력, 파랑은 정신력(스킬을 쓰는 힘), 맨 아래 줄은 경험치입니다'],
+    [500, 355, 28, 28, '변신', '같은 직업의 두 번째 모습으로 바꿉니다. 모습마다 스킬이 다릅니다'],
+    [533, 352, 156, 34, '물약 칸', '벨트를 차면 열립니다. 눌러서 마시고, 빈 칸을 누르면 물약을 고릅니다'],
+    [692, 353, 34, 32, '메뉴', '능력치, 스킬, 가방, 캐릭터, 이동, 소리, 대화창, 설정을 엽니다. 빨간 점은 아직 안 쓴 포인트가 있다는 표시입니다'],
+    [731, 354, 63, 30, '특수 공격 · 부 특수', '기본 공격 대신 이어서 쓸 스킬을 끌어다 놓는 칸입니다']] },
+  d: { n: '컴퓨터', w: 1600, h: 900, img: 'art/ui_d.webp', L: [
+    [6, 6, 228, 22, '지역 이름과 지도', '지금 있는 위치와 지역입니다. 지도(Tab)는 이 지역 지도, 전체(M)는 대륙 지도, ≡는 게임 메뉴, 임은 임무 창'],
+    [1394, 6, 200, 182, '임무 창', '할 일과 가까운 사건이 나옵니다. 글을 누르면 그곳으로 저절로 걸어가고, 안내(L)에서 지역과 추천 사냥터를 봅니다. 맨 아래는 모은 세븐스톤입니다'],
+    [11, 815, 322, 75, '대화창', '얻은 물건, 전투 기록, 안내 글이 쌓입니다'],
+    [349, 811, 42, 82, '기본 공격 · 부 기본', '적을 누르면 쓰는 공격입니다. 스킬을 끌어다 놓아 바꿀 수 있고, 부 기본은 정신력이 모자랄 때 대신 나갑니다'],
+    [405, 805, 226, 94, '스킬 칸 10개', '1 2 3 Q E · R T G Z X 키로, 마우스가 가리키는 방향에 씁니다. 스킬 창(K)에서 끌어다 놓습니다'],
+    [642, 784, 300, 20, '이름 · 레벨 · 돈', '닉네임, 지금 레벨, 가진 돈(냥)입니다', 1],
+    [694, 806, 194, 26, '능력치 · 변신 · 스킬', 'STAT(C)은 능력치, 가운데(F)는 두 번째 모습으로 변신, SKILL(K)은 스킬 배우기. 빛나면 쓸 포인트가 있습니다', 1],
+    [640, 832, 300, 67, '생명력 · 정신력 · 경험치', '빨강은 생명력, 파랑은 정신력(스킬을 쓰는 힘), 보라는 경험치입니다', 1],
+    [951, 806, 226, 50, '물약 칸', '벨트를 차면 열립니다. 눌러서 마시고, 빈 칸을 누르면 물약을 고릅니다'],
+    [951, 859, 222, 40, '메뉴', '가방(I), 캐릭터, 이동, 소리, 대화창, 설정을 엽니다', 1],
+    [1193, 811, 42, 82, '특수 공격 · 부 특수', '기본 공격 대신 이어서 쓸 스킬을 끌어다 놓는 칸입니다'],
+    [1249, 815, 340, 75, '사냥 정보', '사냥한 시간과 처치 수, 얻은 경험치와 돈입니다']] } };
+const AB_CLS = [['sword', '견습기사', '한손검과 방패로 빠르게 베고 막기', '전사', '대검으로 느리지만 넓게 쓸어 버리기'], ['lance', '창술사', '긴 창으로 여럿을 한 줄로 꿰뚫기', '궁수', '멀리서 화살 퍼붓기'],
+  ['rogue', '도적', '쌍단검과 덫으로 급소 노리기', '격투가', '맨주먹 연타와 기공'], ['priest', '사제', '빛의 망치로 싸우며 치유', '이단심판관', '사슬과 불로 심판'],
+  ['mage', '매지션', '불·얼음·번개 마법', '드루이드', '거대한 곰으로 변해 싸우기'], ['mech', '메카닉', '전투 기체를 설치하고 합체', '아이언봇', '날개 달린 로봇 슈트를 입고 전투'],
+  ['gun', '레인저', '쌍권총으로 쉴 새 없이 사격', '스피릿', '산탄총과 폭탄, 포격 지원'], ['tamer', '연금술사', '강철·모래·독약·어둠을 다루기', '정령사', '불·물·바람·번개의 정령 부르기']];
+{ const st = document.createElement('style'); st.textContent = `
+@media (min-height:521px){body.hud1:not(.mob) #dock.dwide .core{position:relative;gap:0!important;justify-content:flex-start!important;align-self:center}
+ body.hud1:not(.mob) #dock.dwide .core .modes{position:absolute;left:0;right:0;bottom:calc(100% + 2px);margin:0!important}
+ body.hud1:not(.mob) #dock.dwide .core .cmdbar{margin-top:0!important;margin-bottom:-1px!important}body.hud1:not(.mob) #dock.dwide .core .gem{margin-bottom:-4px}}
+#flMain .hd .ds{margin-top:14px;max-width:min(560px,86vw);font:500 clamp(13px,1.25vw,16px)/1.6 var(--ui);color:#e9dfc8;text-shadow:0 1px 3px #000,0 0 12px #000;word-break:keep-all;text-wrap:balance}
+@media (max-height:620px){#flMain .hd .ds{margin-top:8px;font-size:13px;line-height:1.45;max-width:78vw}#flMain .hd{margin-top:28vh!important}#flMain .mn{display:grid!important;grid-template-columns:1fr 1fr;width:min(460px,60vw)!important}}
+#flInfo{position:fixed;inset:0;z-index:9001;display:flex;align-items:center;justify-content:center;background:rgba(4,4,6,.78);color:#e8dcc0;font:400 15px/1.6 var(--ui)}
+#flInfo .bx{display:flex;flex-direction:column;width:min(980px,100vw - 20px);height:min(760px,100dvh - 20px);border:1px solid #6b5330;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#221a11,#120e09)}
+#flInfo .tb{display:flex;align-items:stretch;border-bottom:1px solid #4d3c22;flex:none}#flInfo .tb button{flex:1;min-height:48px;padding:0 4px;font:600 15px/1.2 var(--ui);color:#b8a780;background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;word-break:keep-all}
+#flInfo .tb button.on{color:#f3dfae;border-bottom-color:#c9a25a}#flInfo .tb #flInfoX{flex:0 0 52px;font-size:20px;color:#d9c8a0}
+#flInfo .bd{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px clamp(14px,3vw,28px) 22px;word-break:keep-all;user-select:text;-webkit-user-select:text}
+#flInfo h3{margin:22px 0 8px;font:700 18px/1.35 var(--display);color:#ecd08f}#flInfo .bd>h3:first-child{margin-top:0}#flInfo p{margin:0 0 10px;max-width:50em}
+#flInfo ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}#flInfo li b{color:#f3e2b8}
+#flInfo .sw2{display:flex;gap:8px;margin-bottom:12px}#flInfo .sw2 button{min-height:40px;padding:0 18px;font:600 14px/1 var(--ui);color:#c9b48a;background:#1a140c;border:1px solid #5a4728;border-radius:8px;cursor:pointer}#flInfo .sw2 button.on{color:#1a1208;background:#d3ad63;border-color:#d3ad63}
+#flInfo .sc{position:relative;width:100%;border:1px solid #6b5330;border-radius:6px;overflow:hidden;background:#0b0906}#flInfo .sc img{display:block;width:100%;height:100%}
+#flInfo .sc i{position:absolute;border:2px solid #ffd766;border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.7)}#flInfo .no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#ffd766;color:#1a1208;font:700 13px/1 var(--ui);font-style:normal;flex:none;box-shadow:0 1px 3px #000}
+#flInfo .sc .no{position:absolute;transform:translate(-50%,-50%);width:clamp(17px,2.6vw,24px);height:clamp(17px,2.6vw,24px);font-size:clamp(11px,1.5vw,13px)}
+#flInfo .ls{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px 26px}#flInfo .ls li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;align-content:start}#flInfo .ls b{align-self:center}#flInfo .ls div{grid-column:2}#flInfo .ls span.cr{grid-column:2;display:block;border:1px solid #4d3c22;border-radius:5px;background-repeat:no-repeat;margin:2px 0}
+#flInfo .ks{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:9px 14px;margin:0}#flInfo .ks dt{font-weight:600;color:#f3e2b8}#flInfo .ks dd{margin:0}
+#flInfo .cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}#flInfo .cl figure{margin:0;border:1px solid #4d3c22;border-radius:8px;overflow:hidden;background:#17110a}#flInfo .cl img{display:block;width:100%;aspect-ratio:2.1;object-fit:cover;object-position:50% 12%}#flInfo .cl figcaption{padding:10px 12px 12px;font-size:14px;display:grid;gap:4px}#flInfo .cl b{color:#f3e2b8}
+#flInfo .gm{display:flex;gap:10px;margin:4px 0 12px;flex-wrap:wrap}#flInfo .gm i{width:30px;height:30px}
+#flInfo .ft2{flex:none;display:flex;gap:10px;padding:10px 14px;border-top:1px solid #4d3c22}#flInfo .ft2 button{flex:1;min-height:46px}#flInfo .ft2 .nmBack{font:600 15px/1 var(--ui);color:#d9c8a0;background:rgba(20,14,8,.6);border:1px solid #6b5330;border-radius:8px;cursor:pointer}#flInfo .ft2 .flBtn{padding:10px}
+@media (max-height:520px){#flInfo .bx{height:calc(100dvh - 8px)}#flInfo .tb button{min-height:42px;font-size:14px}#flInfo .bd{padding-top:12px}#flInfo .ft2{padding:6px 12px}#flInfo .ft2 button{min-height:40px}}
+@media (max-width:520px){#flInfo .tb button{font-size:14px}#flInfo .tb #flInfoX{flex-basis:44px}}`; document.head.appendChild(st); }
+function abPage(t, dev) {
+  if (t === 0) return `<h3>일곱 보석과 마지막 가디언</h3><p>창조의 신 엘이 이레 동안 지은 세상. 가디언들이 금지된 열매를 먹던 날, 일곱 보석은 금이 간 채 흩어지고 세상은 죽음과 악함에 물들었습니다.</p><p>당신은 엘의 자녀, 마지막 가디언입니다. 일곱 지역의 이야기를 따라가며 악함의 가디언을 넘어서고, 세븐스톤을 되찾아 세상을 회복하세요.</p>
+<h3>이렇게 즐깁니다</h3><ul><li><b>이야기를 따라가기</b><br>마을 사람의 부탁을 듣고 사냥터와 던전을 지나 장마다 보스를 만납니다. 첫 길잡이는 하울 마을 광장의 오르나입니다.</li><li><b>키우기</b><br>레벨이 오르면 스킬과 능력치 포인트를 받습니다. 사냥으로 얻은 장비를 입으면 모습도 바뀝니다.</li><li><b>보스와 싸우기</b><br>바닥에 붉은 자리가 보이면 곧 공격이 떨어집니다. 그 자리에서 벗어나세요.</li><li><b>저장</b><br>지금 쓰는 기기에 저절로 저장됩니다. 다른 기기나 다른 브라우저에서는 이어지지 않습니다.</li></ul>
+<p style="margin-top:16px">휴대폰은 가로로 눕히면 화면이 넓어 편합니다.</p>`;
+  if (t === 1) { const U = AB_UI[dev], pc = (a, b) => (a / b * 100).toFixed(2) + '%';
+    const mk = U.L.map(([x, y, w, h, , , s], i) => `<i style="left:${pc(x, U.w)};top:${pc(y, U.h)};width:${pc(w, U.w)};height:${pc(h, U.h)}"></i><span class="no" style="left:${pc(s ? x - (dev === 'm' ? 0 : 4) : Math.max(dev === 'm' ? 14 : 16, Math.min(U.w - 16, x + w / 2)), U.w)};top:${pc(s ? y + h / 2 : y > U.h / 2 ? y - (dev === 'm' ? 12 : 18) : y + h + (dev === 'm' ? 10 : 16), U.h)}">${i + 1}</span>`).join('');
+    const cr = ([x, y, w, h]) => { const m = dev === 'm' ? 3 : 4, X = Math.max(0, x - m), Y = Math.max(0, y - m), W = Math.min(U.w - X, w + m * 2), H = Math.min(U.h - Y, h + m * 2), k = Math.min(300 / W, 92 / H, dev === 'm' ? 1.9 : 1.5); return `<span class="cr" style="width:${(W * k).toFixed(0)}px;height:${(H * k).toFixed(0)}px;max-width:100%;background-image:url(${U.img});background-size:${(U.w * k).toFixed(1)}px ${(U.h * k).toFixed(1)}px;background-position:${(-X * k).toFixed(1)}px ${(-Y * k).toFixed(1)}px"></span>`; };
+    return `<div class="sw2">${['m', 'd'].map(k => `<button data-dev="${k}" class="${k === dev ? 'on' : ''}">${AB_UI[k].n} 화면</button>`).join('')}</div><div class="sc" style="aspect-ratio:${U.w}/${U.h}"><img src="${U.img}" alt="${U.n} 게임 화면">${mk}</div><ul class="ls">${U.L.map((q, i) => `<li><span class="no">${i + 1}</span><b>${q[4]}</b>${cr(q)}<div>${q[5]}</div></li>`).join('')}</ul>`; }
+  const dl = L => `<dl class="ks">${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+  if (t === 2) { const M = '<h3>휴대폰</h3>' + dl([['바닥 누르기', '그 자리로 걸어갑니다'], ['누른 채 끌기', '손가락을 따라 계속 걷습니다'], ['적 누르기', '쫓아가서 공격합니다'], ['사람 누르기', '다가가서 말을 겁니다'], ['스킬 누르기', '가장 가까운 적에게 씁니다'], ['스킬 끌기', '끈 방향으로 조준하고, 손을 떼면 나갑니다. 단추로 되돌아와 놓으면 취소'], ['스킬 길게 누르기', '스킬 설명을 봅니다'], ['임무 창 누르기', '할 일이 있는 곳으로 저절로 갑니다']]),
+      D = '<h3>컴퓨터</h3>' + dl([['왼쪽 클릭', '걷기, 적 공격, 말 걸기. 누르고 있으면 계속 걷습니다'], ['W A S D · 방향키', '직접 걷기'], ['1 2 3 Q E R T G Z X', '스킬 쓰기 (마우스가 가리키는 방향)'], ['F', '변신'], ['K · C · I', '스킬 · 능력치 · 가방'], ['Tab · M', '지역 지도 · 대륙 지도'], ['J · L', '세븐스톤 · 안내서'], ['Esc', '창 닫기, 게임 메뉴']]) + '<p style="margin-top:12px">키는 게임 안 설정에서 바꿀 수 있습니다.</p>';
+    return (dev === 'm' ? M + D : D + M) + '<h3>알아 두면 좋아요</h3><ul><li>마을 광장에는 괴물이 들어오지 못하고 생명력이 빨리 찹니다.</li><li>장비는 가까이 지나가면 저절로 줍습니다.</li><li>임무 자동 진행 중에 사냥은 직접 하고 싶다면 설정에서 퀘스트 자동 사냥을 끄세요.</li></ul>'; }
+  return `<p>직업은 여덟 가지이고, 직업마다 두 가지 모습으로 변신합니다. 캐릭터는 직업마다 하나씩 따로 저장됩니다.</p><div class="cl">${AB_CLS.map(([k, a, b, c, d]) => `<figure><img loading="lazy" src="art/banner/${k}.jpg" alt=""><figcaption><div><b>${a}</b> · ${b}</div><div><b>${c}</b> · ${d}</div></figcaption></figure>`).join('')}</div>`; }
+function abOpen(tab) {
+  if ($('flInfo')) return; const w = document.createElement('div'), menu = !started; w.id = 'flInfo'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', '게임 설명');
+  let t = tab || 0, dev = matchMedia('(pointer: coarse)').matches ? 'm' : 'd';
+  w.innerHTML = `<div class="bx"><div class="tb">${['게임 소개', '화면 설명', '조작법', '직업'].map((n, i) => `<button data-t="${i}">${n}</button>`).join('')}<button id="flInfoX" aria-label="닫기">✕</button></div><div class="bd"></div><div class="ft2"><button class="nmBack" id="flInfoBack">◀ 뒤로 가기</button>${menu ? '<button class="flBtn" id="flInfoGo">플레이하기</button>' : ''}</div></div>`;
+  document.body.appendChild(w); const bd = w.querySelector('.bd'), paint = top => { bd.innerHTML = abPage(t, dev); if (top) bd.scrollTop = 0; w.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', +b.dataset.t === t)); }; paint(1);
+  let pushed = false; try { if (/github\.io$|^127\.|^localhost$/.test(location.hostname)) { history.pushState({ lgInfo: 1 }, ''); pushed = true; } } catch (_) { }
+  const onPop = () => { pushed = false; shut(); }, onKey = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); shut(); } };
+  const shut = () => { if (!w.isConnected) return; removeEventListener('popstate', onPop); removeEventListener('keydown', onKey, true); w.remove(); if (pushed) { pushed = false; try { history.back(); } catch (_) { } } };
+  addEventListener('popstate', onPop); addEventListener('keydown', onKey, true);
+  for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'wheel']) w.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  w.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (e.target === w) return shut(); if (!b) return; if (b.dataset.t) { t = +b.dataset.t; paint(1); } else if (b.dataset.dev) { dev = b.dataset.dev; paint(); } else if (b.id === 'flInfoGo') { shut(); flPlay(); } else shut(); });
+}
+{ const p0 = paused; paused = function () { return !!$('flInfo') || p0.apply(this, arguments); }; }
+{ const os = openSettings; openSettings = function () { const r = os.apply(this, arguments);
+    try { const a = document.getElementById('stIntro'), c = a && a.closest('.card'); if (c && !document.getElementById('stAbout')) { const e = document.createElement('div'); e.className = 'r'; e.innerHTML = '<div><b>게임 설명</b><small>화면 설명, 조작법, 직업을 봅니다</small></div><button class="btn" id="stAbout">보기</button>'; c.insertBefore(e, c.firstChild); document.getElementById('stAbout').onclick = () => { closeDialog(); abOpen(1); }; } } catch (e) { console.warn('about', e); }
+    return r; }; }
+{ const fi = flMainInit; flMainInit = function () { const r = fi.apply(this, arguments); try { const m = $('flMain'); if (m && !m.querySelector('#flAbout')) {
+      const d = document.createElement('div'); d.className = 'ds'; d.textContent = '흩어진 일곱 보석을 찾아 세상을 회복하는 액션 RPG. 여덟 직업 중 하나를 골라 일곱 지역의 이야기를 따라가세요.'; m.querySelector('.hd').appendChild(d);
+      const b = document.createElement('button'); b.className = 'flBtn sub'; b.id = 'flAbout'; b.textContent = '게임 설명'; m.querySelector('#flmNew').after(b); b.onclick = () => abOpen(0); } } catch (e) { console.warn('about', e); } return r; }; }
+/*AB_END*/
 /* ---------- 이야기 음성 ---------- */
 const LD_VS = new Set('1678fda7 71c38ac6 90392fe3 5e7e2aa8 a9876ffd 26197653 1935d164 a4b14172 1a4b637f 187ef5dd 3bdd01ff f61110ea 6b61dff9 8b221030 7cc454d8 68e45fa7'.split(' ')), LD_VX = {};   // 따로 둔 1·2장 이야기 음성 (vo/qs_<번호>.mp3)
 { const V = voPart; voPart = function (k, o, n) { if (!LD_VX.ok) { LD_VX.ok = 1; for (const h of LD_VS) { if (NV_IDX[h]) LD_VX['n' + NV_IDX[h][0]] = h; if (QV_IDX[h]) LD_VX['q' + QV_IDX[h][0]] = h; } } const h = LD_VX[k + o]; if (!h) return V(k, o, n);
@@ -33457,7 +33558,7 @@ function openInteract(it) {
     else toast('엘의 제단에 맑은 빛이 머물러 있습니다.');
   }
 }
-let DLG_MODE = '';
+let DLG_MODE = ''; var DLG_AUTO = 0;
 function showDialog(title, sub, bodyHTML, actions) {
   const mode = DLG_MODE; DLG_MODE = '';
   $('dlgTitle').textContent = title; $('dlgSub').textContent = sub || ''; $('dlgBody').innerHTML = bodyHTML;
@@ -33567,7 +33668,7 @@ const PROLOGUE = [
   '빛은 우상이 되어 사람들을 유혹하고, 하늘은 덮여 절망을 내리며, 땅은 덤불과 가시로 기근을 부른다. 별과 달은 스스로 빛을 내지 못해 어둠이 되고, 자연은 죽음으로, 동물은 본능으로, 사람은 악함의 열매를 맺는다.',
   '이제 엘의 자녀인 가디언들이 일곱 보석을 되찾아 엘과 함께 세상을 정화해야 한다. 그러나 <b>일곱 악함의 가디언</b>이 길을 막아서며 세상을 되돌릴 수 없게 만들려 한다. 당신은 엘의 열매로 맞서 싸워 세상을 회복하는 여정에 오른다.'];
 function showPrologue() {
-  showDialog('LAST GUARDIAN', '프롤로그 · 엘의 이레', `<div class="stHead big"><span class="emb" style="${rectCss(GEM_RECTS.emblem)}"></span><div class="pro">${PROLOGUE.map(p => `<p>${p}</p>`).join('')}</div></div>
+  (DLG_AUTO = 1, showDialog)('LAST GUARDIAN', '프롤로그 · 엘의 이레', `<div class="stHead big"><span class="emb" style="${rectCss(GEM_RECTS.emblem)}"></span><div class="pro">${PROLOGUE.map(p => `<p>${p}</p>`).join('')}</div></div>
     <div class="proGems">${STONES.map(st => `<span class="gem" title="${st.day}일째 · ${st.el}" style="${stoneCss(st.id)}"></span>`).join('')}</div>`,
     [{ label: '여정을 시작한다', fn: () => { closeDialog(); toast('광장 동쪽의 길잡이 오르나를 눌러 말을 걸어 보세요.'); } }]);
   document.querySelector('#dialog .sheet').classList.add('xwide');
@@ -36216,7 +36317,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
 window.addEventListener('keydown', e => {
   if (!started) return;
-  if (e.code === 'Escape') { const open = !$('dialog').hidden || !$('rsx').hidden; closeDialog(); rsxClose(); if (!open && P && P.alive !== undefined) openSysMenu(); return; }
+  if (e.code === 'Escape') { const open = !$('dialog').hidden || !$('rsx').hidden; if (!$('dialog').hidden) dlgX(); rsxClose(); if (!open && P && P.alive !== undefined) openSysMenu(); return; }
   if (paused() && $('dlgActions').classList.contains('npc') && /^Digit[1-9]$/.test(e.code)) { const b = $('dlgActions').children[+e.code[5] - 1]; if (b && !b.disabled) b.click(); return; }
   if (paused()) { if (e.code === 'KeyC' || e.code === 'KeyI' || e.code === 'KeyK') { bagSel = null; closeDialog(); rsxClose(); } return; }
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = 1; e.preventDefault(); return; }
