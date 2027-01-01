@@ -1,2 +1,0 @@
-# 동작 다시 만들기: 자세(six3.js) → 뼈 움직임 → 팔 길이 → 손목·팔꿈치 → 비틀림
-cd /home/claude/evenstone/src3d/gear/cls && python3 six.py alc clip > /tmp/clip.log 2>&1; cd /home/claude/gear3d; python3 armlen.py out/g_wkalc.wasm out/g_wkalc_a.wasm 1.059 | tail -1; python3 handfix.py alc out/g_wkalc_a.wasm out/g_wkalc_f.wasm free,free | tail -1 | cut -c1-200; python3 twistfix.py out/g_wkalc_f.wasm out/g_wkalc_t.wasm | tail -1 | cut -c1-200; python3 /tmp/armchk.py wkalc_t
