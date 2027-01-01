@@ -48,3 +48,14 @@ a3s https://storage.googleapis.com/ludo-assets/api/02a74058491f1290ad1ca9ed6597f
 a9e https://storage.googleapis.com/ludo-assets/api/46f9610cf895ee1ae16ec6bce779e2bb.webp
 a3t https://storage.googleapis.com/ludo-assets/api/b60269ce83b9569fb443a1a3ded3a291.webp
 a9f https://storage.googleapis.com/ludo-assets/api/623b6fc831b42c26ddfd71bdc7a82550.webp
+gC https://storage.googleapis.com/ludo-assets/api/b5c0590c743de22c224b125e530e0ed7.webp
+gB https://storage.googleapis.com/ludo-assets/api/912e10c3441ebccf2bc8d0941c52f7a0.webp
+gA https://storage.googleapis.com/ludo-assets/api/0eb32c438058786f592efba620f0c532.webp
+h6b https://storage.googleapis.com/ludo-assets/api/deb2bd18004e58dec36f1ff1620bbec8.webp
+h6a https://storage.googleapis.com/ludo-assets/api/dc67633baf767f83cc191d0cab3ad31b.webp
+h5c https://storage.googleapis.com/ludo-assets/api/c67fb20b59589e7737a9501707b27b13.webp
+h5a https://storage.googleapis.com/ludo-assets/api/8b7fae226859409da94a78cd9be3e8d8.webp
+h3b https://storage.googleapis.com/ludo-assets/api/e1770b2be669593f5c21833e7ff454a2.webp
+h3 https://storage.googleapis.com/ludo-assets/api/acde08ea4f2a45e8d29dccf9b2f13e57.webp
+h2 https://storage.googleapis.com/ludo-assets/api/d47ac4907ea815c2f8d8d747fc110bd1.webp
+h3e https://storage.googleapis.com/ludo-assets/api/33ab7031a57f7d28f47ad8b6ae5435db.webp
