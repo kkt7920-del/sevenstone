@@ -59,3 +59,9 @@ h3b https://storage.googleapis.com/ludo-assets/api/e1770b2be669593f5c21833e7ff45
 h3 https://storage.googleapis.com/ludo-assets/api/acde08ea4f2a45e8d29dccf9b2f13e57.webp
 h2 https://storage.googleapis.com/ludo-assets/api/d47ac4907ea815c2f8d8d747fc110bd1.webp
 h3e https://storage.googleapis.com/ludo-assets/api/33ab7031a57f7d28f47ad8b6ae5435db.webp
+j6a https://storage.googleapis.com/ludo-assets/api/1bd6b73c0decace5da22a07c31884a76.webp
+j5c https://storage.googleapis.com/ludo-assets/api/68a93aa4d2e2df06282fa9ac7554685f.webp
+j5a https://storage.googleapis.com/ludo-assets/api/1231d23ae3bb211c9949bce2901a18e8.webp
+j2 https://storage.googleapis.com/ludo-assets/api/dbfb2aeb7c19e945e2da90feb5045b5f.webp
+j3b https://storage.googleapis.com/ludo-assets/api/673d0a9387b0aeddb5f50e4078ef5a6e.webp
+j6b https://storage.googleapis.com/ludo-assets/api/b0966930d04fd2c81cde17e61b0f1bbd.webp
