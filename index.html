@@ -23785,7 +23785,8 @@ const FL = { seen: false, naming: false };
   + '#flName h3{margin:0 0 6px;font:700 20px/1.2 var(--display);color:#ecd08f}#flName p{margin:0 0 16px;font-size:13px;color:#c9b48a}'
   + '#flName .row{display:flex;gap:8px}#flName input{flex:1;min-width:0;font:600 18px/1 sans-serif;padding:12px;border-radius:8px;border:1px solid #6b5330;background:#0d0a07;color:#f3e6c6;text-align:center}'
   + '#flName .dice{width:48px;font-size:20px;border-radius:8px;border:1px solid #6b5330;background:#1a140c;color:#ecd08f;cursor:pointer}'
-  + '#flName .err{min-height:18px;margin-top:8px;font-size:12px;color:#ff9a7a}#flName .go{margin-top:8px;width:100%}';
+  + '#flName .err{min-height:18px;margin-top:8px;font-size:12px;color:#ff9a7a}#flName .go{margin-top:8px;width:100%}'
+  + '#flName .nmBack{display:block;width:100%;min-height:44px;margin-top:10px;font:600 15px/1 var(--ui);color:#d9c8a0;background:rgba(20,14,8,.6);border:1px solid #6b5330;border-radius:8px;cursor:pointer}#flName .nmBack:hover{color:#f3dfae;border-color:#a9803f}';
   document.head.appendChild(st);
 }
 const FL_NAMES = ['아론', '에녹', '세라', '노아', '레아', '하엘', '이든', '루엘', '에단', '미카', '사라', '요엘', '다엘', '라헬', '엘리', '하람'];
@@ -23818,14 +23819,20 @@ function flAskName(cls, done) {
   const w = document.createElement('div'); w.id = 'flName';
   w.innerHTML = `<div class="nb"><h3>가디언의 이름</h3><p>${cn}(으)로 하울 땅에 내려옵니다. 이름을 정해 주세요.</p>`
     + '<div class="row"><input id="flNm" maxlength="10" autocomplete="off" spellcheck="false"><button class="dice" id="flDice" title="다른 이름">🎲</button></div>'
-    + '<div class="err" id="flErr"></div><button class="flBtn go" id="flGo">여정을 시작한다</button></div>';
+    + '<div class="err" id="flErr"></div><button class="flBtn go" id="flGo">여정을 시작한다</button><button class="nmBack" id="flNmBack">◀ 뒤로 가기</button></div>';
   document.body.appendChild(w);
+  // 뒤로 가기 (2027-01-01): 이름을 정하지 않고 캐릭터 고르는 화면으로 돌아간다. 휴대폰의 뒤로 가기와 Esc도 같다
+  const GHN = /github\.io$|^127\.|^localhost$/.test(location.hostname); let pushed = false; try { if (GHN) { history.pushState({ lgName: 1 }, ''); pushed = true; } } catch (_) { }
+  const onPop = () => { pushed = false; back(); }, onEsc = e => { if (e.key === 'Escape') back(); };
+  const shut = () => { removeEventListener('popstate', onPop); removeEventListener('keydown', onEsc, true); if (w.isConnected) w.remove(); if (pushed) { pushed = false; try { history.back(); } catch (_) { } } };
+  const back = () => { if (!w.isConnected) return; shut(); const it = $('intro'); if (it) it.hidden = false; flMainShow(false); flSetMode('new'); };
+  addEventListener('popstate', onPop); addEventListener('keydown', onEsc, true); w.querySelector('#flNmBack').onclick = back;
   const inp = w.querySelector('#flNm'); inp.value = FL_NAMES[Math.floor(Math.random() * FL_NAMES.length)];
   w.querySelector('#flDice').onclick = () => { let n; do n = FL_NAMES[Math.floor(Math.random() * FL_NAMES.length)]; while (n === inp.value); inp.value = n; inp.focus(); };
   const go = () => { const n = inp.value.trim().replace(/\s+/g, ' ');
     if (n.length < 1) { w.querySelector('#flErr').textContent = '이름을 한 글자 이상 적어 주세요.'; return; }
     if (n.length > 10) { w.querySelector('#flErr').textContent = '이름은 10글자까지예요.'; return; }
-    w.remove(); done(n); };
+    shut(); done(n); };
   w.querySelector('#flGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); e.stopPropagation(); };
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
