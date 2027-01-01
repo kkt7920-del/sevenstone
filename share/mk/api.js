@@ -1,0 +1,8 @@
+// 시험용: Supabase의 /rest/v1/rpc/* 를 흉내 낸다 (같은 SQL, 같은 권한으로)
+const http = require('http'), { Pool } = require('pg'); const P = new Pool({ host: '127.0.0.1', port: 5544, user: 'web', database: 'postgres', max: 20 }), T = {};
+http.createServer((q, s) => { const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json' }; if (q.method === 'OPTIONS') { s.writeHead(204, H); return s.end(); }
+  let b = ''; q.on('data', d => b += d); q.on('end', async () => { const f = q.url.split('/').pop(); if (global.DOWN || (process.env.LOSE && Math.random() < +process.env.LOSE)) { q.socket.destroy(); return; } const c = await P.connect();
+    try { if (!/^lg_\w+$/.test(f)) throw 0; const a = JSON.parse(b || '{}'), k = Object.keys(a); if (!T[f]) { const r = await c.query('select proargnames n, proargtypes::regtype[]::text[] t from pg_proc where proname=$1', [f]); T[f] = Object.fromEntries(r.rows[0].n.map((n, i) => [n, r.rows[0].t[i]])); }
+      await c.query('begin'); await c.query('set local role anon'); const r = await c.query(`select ${f}(${k.map((n, i) => `"${n}" => $${i + 1}::${T[f][n]}`).join(',')}) r`, k.map(n => T[f][n] === 'jsonb' && a[n] !== null ? JSON.stringify(a[n]) : a[n])); await c.query('commit');
+      if (process.env.LOSEA && Math.random() < +process.env.LOSEA) { q.socket.destroy(); return; } s.writeHead(200, H); s.end(JSON.stringify(r.rows[0].r)); }
+    catch (e) { await c.query('rollback').catch(() => { }); s.writeHead(e.code === '42501' ? 401 : 400, H); s.end(JSON.stringify({ code: e.code, message: e.message || '' + e })); } finally { c.release(); } }); }).listen(+process.argv[2] || 8820, '127.0.0.1');
