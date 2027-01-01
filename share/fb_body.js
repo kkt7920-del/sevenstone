@@ -12,7 +12,7 @@ function fbPack(max) { const S = 512, P = { m: new Map(), pg: [], n: 0, max };
     if (!q) { if (P.pg.length < P.max) { const cv = document.createElement('canvas'); cv.width = cv.height = S; q = { cv, g: cv.getContext('2d', { willReadFrequently: true }) }; P.pg.push(q); } else { q = P.pg.reduce((a, b) => (b.use || 0) < (a.use || 0) ? b : a); for (const [k, v] of P.m) if (v.pg === q) P.m.delete(k); q.g.clearRect(0, 0, S, S); P.n++; } q.x = q.y = q.h = 0; }
     o.x = q.x + 2; o.y = q.y + 2; q.g.drawImage(o.cv, o.x, o.y); o.cv = q.cv; o.pg = q; q.use = time; q.x += w + 4; q.h = Math.max(q.h, h + 4); };
   P.clear = () => { P.m.clear(); P.pg.length = 0; }; return P; }
-{ const R0 = render; render = function () { if (FBW.length) { for (const o of FBW) if (o.P.m.get(o.k) === o) o.P.put(o); FBW.length = 0; } return R0.apply(this, arguments); }; }
+{ const R0 = render; render = function () { if (FBW.length) { for (const o of FBW) if (o.P.m.get(o.k) === o) o.P.put(o); FBW.length = 0; } LD.draw = 1; try { return R0.apply(this, arguments); } finally { LD.draw = 0; } }; }
 const FB_MOB = matchMedia('(pointer: coarse)').matches, FBS = fbPack(FB_MOB ? 6 : 10), FBT = fbPack(FB_MOB ? 4 : 8), FBN = fbPack(FB_MOB ? 4 : 6), FBP = fbPack(3);
 const fbRad = (g, w, L) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); for (const [p, s] of L) q.addColorStop(p, s); g.fillStyle = q; g.fillRect(0, 0, w, w); };
 const fbGlow = rgb => FBS.get('g' + rgb, 64, 64, (g, w) => fbRad(g, w, [[0, `rgba(${rgb},1)`], [1, `rgba(${rgb},0)`]]));

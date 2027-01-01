@@ -20,7 +20,7 @@ with sync_playwright() as p:
             g.wait_for_timeout(post); 
             if shot: g.screenshot(path=shot)
             T('u'); g.wait_for_timeout(250)
-        S=lambda:g.evaluate("[JSON.stringify(atkSlots()),JSON.stringify(curBar().slice(0,5)),Math.round(P.mp),!!SKD,AIM.pid]")
-        print(nm,'처음',S()); drag('#b1','#slotA',700,60,f'ba_{nm}.png'); print(' 길게→기본',S()); drag('#b2','#slotB',30,350); print(' 머물기→특수',S()); drag('#b3','#slotA',30,0); print(' 빨리 지나침(조준)',S()); drag('#slotB','#slotA2',30,0); print(' 특수→부 기본',S()); drag('#b3','canvas',700,60); print(' 길게→빈 곳',S())
+        S=lambda:g.evaluate("[JSON.stringify(atkSlots()),JSON.stringify(curBar().slice(0,6)),Math.round(P.mp),!!SKD,AIM.pid]")
+        print(nm,'처음',S()); drag('#b1','#slotA',700,60,f'ba_{nm}.png'); print(' 길게→기본',S()); drag('#b2','#slotB',30,350); print(' 머물기→특수',S()); drag('#b3','#slotA',30,0); print(' 빨리 지나침(조준)',S()); drag('#slotB','#slotA2',30,0); print(' 특수→부 기본',S()); drag('#b3','canvas',700,60); print(' 길게→빈 곳',S()); drag('#b4','#slotA2',700,60); print(' 넷째 칸→부 기본(바꿔치기)',S()); drag('#slotA','#b5',60,30); print(' 기본→다섯째 칸(되돌리기)',S())
         g.evaluate("openSkills()"); g.wait_for_timeout(500); drag('#b4','#slotB2',30,30); print(' 스킬 창 열고→부 특수',S(),E); c.close()
     b.close()
