@@ -8,7 +8,7 @@ with sync_playwright() as p:
     g.evaluate(f"()=>{{FL.seen=true;FL.naming=true;FL.askedNick=true;startGame('{CLS}');Q.pname='규디';flMainShow(false)}}")
     T0=time.time(); last=None; n=0; stuck=0; shot={}
     st="()=>({on:TU.on,id:TU.s&&(TU.s.id||TU.s.t),done:!!TU.done,a:TU.ra,b:TU.rb,hide:!TU.el||TU.el.hidden,card:TU.el&&(r=>[r.x,r.y,r.width,r.height].map(Math.round))(TU.el.getBoundingClientRect()),txt:TU.el&&TU.el.innerText.replace(/\\n+/g,' | ').slice(0,170)})"
-    while time.time()-T0<140:
+    while time.time()-T0<230:
         s=g.evaluate(st)
         if s['hide'] or not s['on']:
             if last=='end': break
@@ -18,7 +18,7 @@ with sync_playwright() as p:
         if s['done'] or s['id']!=last: g.wait_for_timeout(150); continue
         stuck+=1
         if stuck>(45 if last in('quest','talk') else 14): print('막힘',last,s, g.evaluate("[$('dialog').hidden,$('rsx').hidden,P.x,P.y,QAUTO.on,$('dlgTitle').textContent]")); g.screenshot(path=f'tu_{nm}_stuck.png'); break
-        if last in('hi','end'): g.click('#tuCard .go'); g.wait_for_timeout(300); continue
+        if last in('hi','end','aslS'): g.click('#tuCard .go'); g.wait_for_timeout(300); continue
         if last=='run':
             if mob: g.mouse.move(vp['width']*.5,vp['height']*.35); g.mouse.down(); [ (g.mouse.move(vp['width']*(.4+.02*i),vp['height']*.62),g.wait_for_timeout(200)) for i in range(9)]; g.mouse.up()
             else: g.keyboard.down('KeyS'); g.wait_for_timeout(1300); g.keyboard.up('KeyS'); g.keyboard.down('KeyA'); g.wait_for_timeout(700); g.keyboard.up('KeyA')
@@ -26,7 +26,7 @@ with sync_playwright() as p:
         a=s['a']
         if not a: g.wait_for_timeout(700); continue
         x,y=a['x']+a['w']/2,a['y']+a['h']/2
-        if last=='skput' and s['b']:
+        if last in('skput','aslA','aslB') and s['b']:
             q=s['b']; g.mouse.move(x,y); g.mouse.down(); g.mouse.move((x+q['x'])/2,(y+q['y'])/2); g.mouse.move(q['x']+q['w']/2,q['y']+q['h']/2); g.wait_for_timeout(80); g.screenshot(path=f'tu_{nm}_drag.png'); g.mouse.up()
         elif last=='aim': g.mouse.move(x,y); g.mouse.down(); g.mouse.move(x+20,y-50); g.mouse.move(x+30,y-90); g.wait_for_timeout(120); g.mouse.up()
         elif last=='roll' and a.get('world'): g.mouse.click(x,y); g.wait_for_timeout(90); g.mouse.click(x,y)
