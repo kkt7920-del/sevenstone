@@ -34,12 +34,13 @@ for i in G:
     while b[q]&128: q+=1
     q+=1; nl=b[q]; name=b[q+1:q+1+nl]; sec=leb(nl)+name+p; out=b'\0asm\1\0\0\0\0'+leb(len(sec))+sec
     os.makedirs(O+'/c',exist_ok=True); open(O+'/'+rel,'wb').write(out); h2,b2=parse(out); assert h2==nh and out[b2:]==body; sv+=len(b)-len(out)
+put('tstch.json','tstch.json')   # 시험용 캐릭터
 # 2) 나머지 파일
 for p,q in FP.items():
     if p=='index.html' or not q.get('sha256') or p.startswith('c/'): continue
     put(H[q['sha256']],p)
 # 3) 장비·음성·효과 그림
-for k,i in gl.GR.items(): put(H[A[i]['sha256']],f'anim/gear/gear_{k}.webp' if A[i]['content_type']=='image/webp' else f'anim/gear/g_{k}.wasm')
+for k,i in gl.GR.items(): put(H[A[i]['sha256']],f'anim/gear/gear_{k}.webp' if A[i]['content_type']=='image/webp' else (f'anim/gear/w3_{k[2:]}.wasm' if k.startswith('w3') else f'anim/gear/g_{k}.wasm'))
 for k,i in gl.VO.items(): put(H[A[i]['sha256']],f'vo/{k}.mp3')
 for k,i in gl.PRC.items(): put(H[A[i]['sha256']],f'anim/{k}.webp')
 put(H[A['1f3bbf4508711c69f2a8e6c407a96d8e']['sha256']],'art/main_bg.mp4')
