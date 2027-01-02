@@ -53,6 +53,7 @@ meta=f'''<link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="
 a='<meta charset=utf8>'; assert hd.count(a)==1; open(O+'/index.html','w',encoding='utf8').write(hd.replace(a,a+meta))
 for x in os.listdir('artnew'): shutil.copyfile('artnew/'+x,O+'/art/'+x)
 for x in os.listdir('a8new'): os.makedirs(O+'/a8',exist_ok=True); shutil.copyfile('a8new/'+x,O+'/a8/'+x)
+for x in os.listdir('a8sp'): os.makedirs(O+'/a8',exist_ok=True); shutil.copyfile('a8sp/'+x,O+'/a8/'+x)
 for x in ('og.jpg','icon192.png','icon512.png'): shutil.copyfile(x,O+'/'+x)
 json.dump({'name':'LAST GUARDIAN','short_name':'LAST GUARDIAN','description':D,'start_url':'./','scope':'./','display':'fullscreen','background_color':'#0e131a','theme_color':'#0e131a','lang':'ko','icons':[{'src':f'icon{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':'any'} for n in (192,512)]},open(O+'/app.webmanifest','w'),ensure_ascii=False)
 shutil.copyfile('sw.js',O+'/sw.js'); open(O+'/.nojekyll','w').close()
