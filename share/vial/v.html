@@ -31,11 +31,40 @@ const B={};
  const tip=new T.Mesh(new T.IcosahedronGeometry(.19,2),burn);tip.scale.set(1.35,.55,1);tip.position.set(.25,1.60,0);g.add(tip);g.add(new T.Mesh(new T.CylinderGeometry(.155,.15,.5,20),rag).translateY(.78));
  const band=new T.Mesh(new T.TorusGeometry(.53,.028,10,48),new T.MeshStandardMaterial({color:0x5a3a1c,roughness:1}));for(const y of[-.52,-.44,-.6]){const b=band.clone();b.rotation.x=Math.PI/2+.06*(y+.5)*9;b.position.y=y;g.add(b)}
  g.scale.setScalar(.92);const G=new T.Group();G.add(g);B.f=G}
-{// 서리병: 여섯 모로 깎은 수정병 + 은 마개 + 겉에 돋은 얼음
- const g=new T.Group(),pr=[[0,-1],[.40,-1],[.62,-.72],[.68,-.1],[.50,.28],[.22,.48],[.21,.74]],fl=m=>{m.flatShading=true;return m};
- g.add(latheL([[0,-.9],[.34,-.9],[.53,-.68],[.585,-.1],[.5,.08],[0,.08]],fl(liq(0x1f86e0,0x0f5fd0,.6)),6));g.add(latheL(pr.concat([[.29,.76],[.29,.86],[.2,.88]]),fl(glass(0x6fb8ea,{opacity:.38})),6));
- const sil=fl(new T.MeshStandardMaterial({color:0xf2f6ff,metalness:.85,roughness:.25}));g.add(latheL([[0,1.3],[.12,1.18],[.23,1.02],[.25,.90],[.17,.84],[.17,.7],[0,.7]],sil,6));
- const ice=fl(new T.MeshPhysicalMaterial({color:0xbfe4fb,emissive:0x3f8fd0,emissiveIntensity:.25,roughness:.12,clearcoat:1}));let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<46;i++){const a=r()*6.283,y=-.97+.95*r()**2.2,h=.10+.15*r(),m=new T.Mesh(new T.ConeGeometry(.05+.06*r(),h,5),ice),q=.56+.1*(y+.9);m.position.set(Math.cos(a)*q,y,Math.sin(a)*q);m.lookAt(Math.cos(a)*3,y-1+r()*2.2,Math.sin(a)*3);m.rotateX(Math.PI/2);g.add(m)}
- const G=new T.Group();G.add(g);B.i=G}
+{// 서리병: 둥근 유리병 안의 차가운 푸른 물약, 겉에는 성에가 깃털처럼 번지고 바닥엔 얼음이 두껍게 얼어붙었다
+ const g=new T.Group();let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const nz=(()=>{const P=[...Array(512)].map(()=>r());const h=(x,y,z)=>P[(P[(P[x&255]*256+y&255)|0]*256+z&255)|0];const f=t=>t*t*(3-2*t);return(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=f(x-X),v=f(y-Y),w=f(z-Z);let o=0;for(let a=0;a<2;a++)for(let b=0;b<2;b++)for(let c=0;c<2;c++)o+=h(X+a+64,Y+b+64,Z+c+64)*(a?u:1-u)*(b?v:1-v)*(c?w:1-w);return o}})(),fb=(x,y,z)=>nz(x,y,z)*.55+nz(x*2.1,y*2.1,z*2.1)*.28+nz(x*4.3,y*4.3,z*4.3)*.17;
+ const prof=new T.SplineCurve(V([[.60,-.97],[.74,-.80],[.76,-.35],[.66,.02],[.42,.26],[.245,.42],[.225,.72]])).getPoints(70).map(p=>[p.x,p.y]);
+ // 가장자리로 갈수록 짙어지는 유리
+ const fres=(c,a0,a1,pw,side)=>new T.ShaderMaterial({transparent:true,depthWrite:false,side,uniforms:{c:{value:new T.Color(c)}},vertexShader:'varying vec3 n,p;void main(){n=normalize(normalMatrix*normal);p=(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(p,1.);}',fragmentShader:`uniform vec3 c;varying vec3 n,p;void main(){vec3 N=normalize(n);float f=pow(1.-abs(N.z),${pw.toFixed(1)});gl_FragColor=vec4(c*(.55+.75*f),mix(${a0.toFixed(2)},${a1.toFixed(2)},f));}`});
+ const body=[[0,-1],[.50,-1]].concat(prof,[[.30,.75],[.315,.82],[.24,.86]]);
+ // 물약: 아래는 짙고 위는 맑다
+ const lp=[[0,-.90],[.52,-.90]].concat(prof.filter(p=>p[1]>-.86&&p[1]<.06).map(p=>[p[0]-.075,p[1]]),[[0,.055]]);
+ const lg=new T.LatheGeometry(V(lp),64),lc=[],lpv=lg.attributes.position;for(let q=0;q<lpv.count;q++){const y=(lpv.getY(q)+.9)/.96,c=new T.Color(0x072f66).lerp(new T.Color(0x3fa4da),Math.pow(Math.max(0,y),1.3));lc.push(c.r,c.g,c.b)}lg.setAttribute('color',new T.Float32BufferAttribute(lc,3));
+ g.add(new T.Mesh(lg,new T.MeshPhysicalMaterial({vertexColors:true,emissive:0x0c4f88,emissiveIntensity:.30,roughness:.18,clearcoat:.8,transparent:true,opacity:.93})));
+ // 물약에 떠 있는 얼음 조각
+ const im=new T.MeshPhysicalMaterial({color:0xd6ecf7,emissive:0x5d9cc4,emissiveIntensity:.18,roughness:.12,clearcoat:1,clearcoatRoughness:.05,transparent:true,opacity:.62,flatShading:true});
+ for(let q=0;q<9;q++){const e=new T.DodecahedronGeometry(.13+.09*r(),0),ep=e.attributes.position;const m=new T.Mesh(e,im);m.scale.set(1,.6+.5*r(),.75+.4*r());const a=r()*6.283,d=.42*Math.sqrt(r());m.position.set(Math.cos(a)*d,.05-.10*r(),Math.sin(a)*d);m.rotation.set(r()*3,r()*3,r()*3);g.add(m)}
+ g.add(latheL(body,fres(0xa9d2e6,.05,.62,2.2,T.BackSide)));
+ // 성에: 아래와 어깨에서 깃털 모양으로 자라난 얼음 결정
+ const ft=tex(2048,1024,(q,w,h)=>{const d=q.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=x/w*6.28318,v=1-y/h,X=Math.cos(a)*2.4,Z=Math.sin(a)*2.4,n=fb(X+5,v*4.5,Z+5),m=fb(X*3+9,v*13,Z*3+9),low=Math.max(0,1-v/.55),top=Math.max(0,1-Math.abs(v-.80)/.26);let t=(low*1.0+top*.55)+(n-.5)*1.5-.22;t=Math.pow(Math.min(1,Math.max(0,t)),1.25)*(.30+.85*m);const k=(y*w+x)*4,c=226+29*m;d.data[k]=c-14;d.data[k+1]=c-3;d.data[k+2]=255;d.data[k+3]=Math.min(235,t*255)}q.putImageData(d,0,0);
+  q.lineCap='round';const fern=(x,y,a,l,wd,dp)=>{if(l<5||dp>3)return;const n=Math.max(4,l/7|0);let X=x,Y=y;for(let i=0;i<n;i++){const nx=X+Math.cos(a)*l/n,ny=Y+Math.sin(a)*l/n,u=1-i/n;q.strokeStyle=`rgba(240,249,255,${.12+.40*u})`;q.lineWidth=Math.max(.7,wd*u);q.beginPath();q.moveTo(X,Y);q.lineTo(nx,ny);q.stroke();if(i>0){fern(nx,ny,a+1.02,l*.36*u+3,wd*.55,dp+1);fern(nx,ny,a-1.02,l*.36*u+3,wd*.55,dp+1)}X=nx;Y=ny;a+=(r()-.5)*.14}};
+  for(let i=0;i<90;i++)fern(r()*w,h*(.66+.30*r()),-1.57+(r()-.5)*2.3,70+150*r(),3.4,0);for(let i=0;i<46;i++)fern(r()*w,h*(.10+.18*r()),(r()<.5?1.57:-1.57)+(r()-.5)*1.9,60+110*r(),3.2,0)});
+ ft.wrapS=T.RepeatWrapping;const fp=prof.map(p=>[p[0]+.008,p[1]]);fp.unshift([.52,-.995]);const fg=new T.LatheGeometry(V(fp),96);{const P=fg.attributes.position,U=fg.attributes.uv;for(let q=0;q<P.count;q++)U.setY(q,(P.getY(q)+1)/1.73)}
+ const fm=s=>new T.MeshStandardMaterial({map:ft,transparent:true,roughness:.75,bumpMap:ft,bumpScale:2.5,side:s,depthWrite:false});g.add(new T.Mesh(fg,fm(T.BackSide)));
+ // 바닥에 얼어붙은 얼음 덩이
+ const at=y=>{for(let q=1;q<prof.length;q++)if(prof[q][1]>=y){const A=prof[q-1],B=prof[q],t=(y-A[1])/(B[1]-A[1]);return A[0]+(B[0]-A[0])*Math.max(0,t)}return .2},ig=new T.CylinderGeometry(1,1,1,160,60,true),ip=ig.attributes.position;for(let q=0;q<ip.count;q++){const u=ip.getY(q)+.5,a=Math.atan2(ip.getZ(q),ip.getX(q)),c=Math.cos(a),z=Math.sin(a),edge=fb(c*2.1+3,1,z*2.1+3),fine=fb(c*6+3,2,z*6+3),top=-.97+.10+.85*Math.max(0,edge-.28)+.16*(fine-.5),y=-1.035+(top+1.035)*u,rd=Math.abs(fb(c*3.4+7,y*2.6,z*3.4+7)-.5)*2,th=(.035+.085*edge+.075*rd)*Math.pow(Math.max(0,1-u),.45)*(u<.10?Math.sqrt(u/.10)*.5+.5:1),R=Math.max(.56,at(Math.max(-.97,y)))+th+.004;ip.setXYZ(q,c*R,y,z*R)}ig.computeVertexNormals();
+ const ib=new T.Mesh(new T.CircleGeometry(.66,64),new T.MeshPhysicalMaterial({color:0x9cc8de,roughness:.2,clearcoat:1,transparent:true,opacity:.7,side:T.DoubleSide}));ib.rotation.x=Math.PI/2;ib.position.y=-1.03;g.add(ib);
+ g.add(new T.Mesh(ig,new T.MeshPhysicalMaterial({color:0xb9dcee,emissive:0x2f6f9c,emissiveIntensity:.16,roughness:.16,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.58,envMapIntensity:2,side:T.DoubleSide})));
+ g.add(new T.Mesh(ig,fres(0xf2fbff,.0,.75,2.4,T.FrontSide)));
+ const fr=new T.Mesh(fg,fm(T.FrontSide));g.add(fr);
+ // 유리 앞면: 가장자리 + 창문 비친 듯한 반사
+ g.add(latheL(body,fres(0xdcf1fb,.02,.66,2.6,T.FrontSide)));g.add(latheL(body,glass(0xffffff,{opacity:.10,envMapIntensity:3.2,roughness:.03})));
+ // 입구에 매달린 고드름과 마개, 목에 감은 끈
+ const icm=new T.MeshPhysicalMaterial({color:0xd3ebf7,emissive:0x4a8db8,emissiveIntensity:.15,roughness:.08,clearcoat:1,transparent:true,opacity:.72});for(let q=0;q<11;q++){const a=q/11*6.283+.3*r(),h=.10+.24*r()*r()+.05,m=new T.Mesh(new T.ConeGeometry(.026+.02*r(),h,9),icm);m.rotation.x=Math.PI;m.position.set(Math.cos(a)*.30,.765-h/2,Math.sin(a)*.30);g.add(m)}
+ const ct=tex(512,512,(q,w,h)=>{const d=q.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=x/w*6.28318,n=fb(Math.cos(a)*7+9,y/h*13,Math.sin(a)*7+9),m=fb(Math.cos(a)*26+9,y/h*40,Math.sin(a)*26+9),pit=m>.66?.55:1,wht=Math.max(0,(1-y/h)*1.2-.45+(n-.5)*1.1),k=(y*w+x)*4,c=(.62+.55*n)*pit;d.data[k]=Math.min(255,176*c*(1-wht)+232*wht);d.data[k+1]=Math.min(255,130*c*(1-wht)+243*wht);d.data[k+2]=Math.min(255,84*c*(1-wht)+250*wht);d.data[k+3]=255}q.putImageData(d,0,0)});
+ const ck=latheL([[0,1.08],[.17,1.08],[.215,1.05],[.228,1.0],[.212,.62],[0,.62]],new T.MeshStandardMaterial({map:ct,bumpMap:ct,bumpScale:1.5,roughness:.95}));g.add(ck);const cg=new T.SphereGeometry(.245,40,20,0,6.283,0,1.25),cp=cg.attributes.position;for(let q=0;q<cp.count;q++){const x=cp.getX(q),y=cp.getY(q),z=cp.getZ(q),n=fb(x*9+4,y*9,z*9+4);cp.setXYZ(q,x*(.95+.16*n),1.035+y*.22+.05*n*(y>.05?1:-.4),z*(.95+.16*n))}cg.computeVertexNormals();g.add(new T.Mesh(cg,new T.MeshStandardMaterial({color:0xd9eaf4,roughness:.7,transparent:true,opacity:.9,side:T.DoubleSide})));
+ const tw=new T.MeshStandardMaterial({color:0x6e553a,roughness:1});for(const y of[.47,.515,.56]){const b=new T.Mesh(new T.TorusGeometry(.245+(.56-y)*.12,.025,10,48),tw);b.rotation.x=Math.PI/2+.05;b.position.y=y;g.add(b)}
+ const G=new T.Group();G.add(g);B.i=G;let o=0;g.children.forEach(m=>m.renderOrder=o++)}
 window.shot=(k,a,tilt,sz=1)=>{for(const q in B)sc.remove(B[q]);const g=B[k],p=new T.Group();sc.add(p);p.add(g);g.rotation.set(0,tilt?.5+a*.5:0,0);p.rotation.set(tilt?.42*Math.sin(a):0.10,0,-a,'ZXY');p.scale.setScalar(sz);R.setClearColor(0,0);R.render(sc,cam);const u=R.domElement.toDataURL('image/png');sc.remove(p);return u};window.ok=1;
 </script>
