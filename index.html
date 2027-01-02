@@ -32027,7 +32027,7 @@ function alSandGo(a, lv) { let [bx, by] = landingPoint(a); if (Math.hypot(bx - P
 let AL_POOL = []; const AL_LQ = { p: ['#a9bd3a', '#46601a', '122,142,52'], f: ['#ff9a3c', '#c23c0c', '255,140,50'], i: ['#9fe4ff', '#2f7fd0', '150,215,255'] };
 /*VL*/ function alVial(c, X, Y, an, k, s = 1) {   // 독약병(해골 딱지) · 화염병(불붙은 헝겊) · 서리병(얼음 돋은 수정병): 3D로 만든 병이 빙글 돌며 날아간다
   if (!alIm('vial')) return alVial0(c, X, Y, an, k, s); const n = ((Math.round(an / TAU * 24) % 24) + 24) % 24, a = n / 24 * TAU, w = 46 * s;
-  if (k !== 'f') { c.save(); c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y, 20 * s, AL_LQ[k][2], k === 'i' ? .30 : .18); c.restore(); }
+  if (k !== 'f') { c.save(); c.globalCompositeOperation = 'lighter'; rgGlow(c, X, Y, 20 * s, AL_LQ[k][2], k === 'i' ? .10 : .18); c.restore(); }
   alDraw(c, 'vial', 'pfi'.indexOf(k) * 24 + n, X, Y, w, .5, .5);
   if (k === 'f') { const tx = X + (.15 * Math.cos(a) + .45 * Math.sin(a)) * w, ty = Y + (.15 * Math.sin(a) - .45 * Math.cos(a)) * w, v = c.alV || [0, 0]; c.save(); c.globalCompositeOperation = 'lighter'; rgGlow(c, tx, ty, 24 * s, '255,120,30', .55);
     for (let i = 0; i < 7; i++) { const u = i / 6, q = time * 21 + i * 2.1, fx0 = tx - v[0] * u * 1.5 + Math.sin(q) * 2.6 * u * s, fy0 = ty - v[1] * u * 1.5 - 13 * u * s, r = (8.5 - 6 * u) * (.8 + .2 * Math.sin(q * 1.7)) * s; rgGlow(c, fx0, fy0, r, u < .3 ? '255,226,140' : u < .65 ? '255,140,40' : '226,60,16', .85 - .5 * u); } c.restore(); } }
