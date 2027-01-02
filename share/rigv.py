@@ -3,7 +3,7 @@ import json,sys
 from PIL import Image,ImageDraw
 M=json.load(open('sp1/all.json'))
 def crop(K,t):
-    m=M[K]; f='a8new/'+m['src']+'.webp' if m.get('src') else f'sp1/{K}.webp'; S=Image.open(f).convert('RGBA'); c=m.get('cols') or m['n']; return S.crop((t%c*m['fw'],t//c*m['fh'],t%c*m['fw']+m['fw'],t//c*m['fh']+m['fh'])),m
+    m=M[K]; f=next(q for q in ('a8new/'+m['src']+'.webp','old_a8/'+m['src']+'.webp') if __import__('os').path.exists(q)) if m.get('src') else f'sp1/{K}.webp'; S=Image.open(f).convert('RGBA'); c=m.get('cols') or m['n']; return S.crop((t%c*m['fw'],t//c*m['fh'],t%c*m['fw']+m['fw'],t//c*m['fh']+m['fh'])),m
 if __name__=='__main__':
     act,d,t,out=sys.argv[1],sys.argv[2],int(sys.argv[3]),sys.argv[4]; CW,CH=400,400; im=Image.new('RGB',(CW*4,CH*4),(72,84,62)); D=ImageDraw.Draw(im)
     for r in range(4):
