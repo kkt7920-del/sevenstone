@@ -1,0 +1,41 @@
+<meta charset=utf8><body style="margin:0;background:transparent"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from 'three'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'; import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+const S=384,R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(S,S);R.setPixelRatio(1);R.toneMapping=T.NoToneMapping;document.body.append(R.domElement);
+const sc=new T.Scene(),pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(),.03).texture;sc.environmentIntensity=.42;
+const cam=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.1,20);cam.position.set(0,0,8);
+const k=new T.DirectionalLight(0xfff0d8,1.7);k.position.set(-3,4,5);sc.add(k);const rim=new T.DirectionalLight(0xbfd8ff,1.3);rim.position.set(4,2,-3);sc.add(rim);
+const V=a=>a.map(p=>new T.Vector2(...p)),lathe=(a,m,n=64)=>new T.Mesh(new T.LatheGeometry(new T.SplineCurve(V(a)).getPoints(90),n),m),latheL=(a,m,n=64)=>new T.Mesh(new T.LatheGeometry(V(a),n),m);
+const glass=(c,o={})=>new T.MeshPhysicalMaterial(Object.assign({color:c,roughness:.06,metalness:0,transparent:true,opacity:.42,clearcoat:1,clearcoatRoughness:.04,side:T.DoubleSide,depthWrite:false,envMapIntensity:1.8},o));
+const liq=(c,e,i)=>new T.MeshPhysicalMaterial({color:c,emissive:e,emissiveIntensity:i,roughness:.25,clearcoat:.6});
+function tex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+const cork=()=>new T.MeshStandardMaterial({roughness:.95,map:tex(128,128,(g,w,h)=>{g.fillStyle='#a5794a';g.fillRect(0,0,w,h);for(let i=0;i<420;i++){g.fillStyle=['#7d5630','#c49a66','#5f3f22'][i%3];g.globalAlpha=.55;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*5,1+Math.random()*2.5)}})});
+function skull(g,x,y,s,col){g.save();g.translate(x,y);g.scale(s,s);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=7;g.lineCap='round';for(const d of[-1,1]){g.beginPath();g.moveTo(-34*d,14);g.lineTo(34*d,46);g.stroke();for(const e of[-1,1]){g.beginPath();g.arc(34*d*e,30+16*e,6,0,7);g.arc(34*d*e+4*e*d,30+16*e-7*e,6,0,7);g.fill()}}
+ g.beginPath();g.ellipse(0,-12,27,25,0,0,7);g.fill();g.fillRect(-15,4,30,17);g.globalCompositeOperation='destination-out';for(const d of[-1,1]){g.beginPath();g.ellipse(11*d,-9,7.5,8.5,0,0,7);g.fill()}g.beginPath();g.moveTo(0,0);g.lineTo(-4,8);g.lineTo(4,8);g.fill();for(const q of[-7,0,7]){g.fillRect(q-1.1,12,2.2,10)}g.restore()}
+const B={};
+{// 독약병: 배가 불룩한 짙은 초록 병 + 해골 딱지 + 밀랍 바른 마개
+ const g=new T.Group();g.add(latheL([[0,-.93],[.60,-.93]].concat(new T.SplineCurve(V([[.66,-.88],[.80,-.62],[.82,-.30],[.66,.06],[.36,.28],[.235,.42]])).getPoints(40).map(p=>[p.x*.91,p.y-.0])).concat([[.0,.42]]),liq(0x5f9a10,0x3f8a00,.62)).translateY(-.03));
+ g.add(latheL([[0,-1],[.62,-1]].concat(new T.SplineCurve(V([[.68,-.97],[.86,-.64],[.88,-.30],[.72,.10],[.42,.34],[.27,.52],[.25,.80]])).getPoints(50).map(p=>[p.x,p.y])).concat([[.34,.82],[.35,.90],[.25,.93]]),glass(0x1c4a12,{opacity:.5})));
+ const ck=latheL([[0,1.20],[.20,1.20],[.235,1.16],[.225,.74],[0,.74]],cork());g.add(ck);
+ const wax=new T.MeshPhysicalMaterial({color:0x6a1f86,roughness:.35,clearcoat:.7,side:T.DoubleSide});g.add(lathe([[0,1.25],[.19,1.24],[.27,1.16],[.285,1.02],[.30,.90],[.29,.86]],wax));for(let i=0;i<6;i++){const a=i*1.05,d=new T.Mesh(new T.SphereGeometry(.055,12,10),wax);d.scale.y=1.7+(i%3)*.8;d.position.set(Math.cos(a)*.285,.82-(i%3)*.05,Math.sin(a)*.285);g.add(d)}
+ const lt=tex(512,256,(q,w,h)=>{q.fillStyle='#e6d6ab';q.beginPath();q.moveTo(10,16);for(let i=0;i<=20;i++)q.lineTo(10+i*24.6,10+Math.random()*9);for(let i=0;i<=20;i++)q.lineTo(502-i*24.6,246-Math.random()*9);q.fill();q.globalCompositeOperation='source-atop';for(let i=0;i<60;i++){q.fillStyle=`rgba(110,80,30,${Math.random()*.16})`;q.beginPath();q.arc(Math.random()*w,Math.random()*h,8+Math.random()*34,0,7);q.fill()}q.strokeStyle='#5b4420';q.lineWidth=5;q.strokeRect(24,26,w-48,h-52);q.globalCompositeOperation='source-over';
+  const o=document.createElement('canvas');o.width=w;o.height=h;const oq=o.getContext('2d');skull(oq,w/2,h/2-16,2.15,'#1d140a');q.drawImage(o,0,0)});
+ const lm=new T.MeshStandardMaterial({map:lt,roughness:.9,transparent:true,alphaTest:.3,side:T.DoubleSide});for(const r of[0,Math.PI]){const a=1.75,m=new T.Mesh(new T.CylinderGeometry(.885,.905,.78,48,1,true,-a/2+r,a),lm);m.position.y=-.45;g.add(m)}
+ B.p=g}
+{// 화염병: 목이 긴 갈색 술병 + 입구에 쑤셔 넣은 기름 헝겊
+ const g=new T.Group();g.position.y=-.12;const o=(d)=>[[0,-1],[.44-d,-1]].concat(new T.SplineCurve(V([[.50-d,-.95],[.52-d,-.5],[.52-d,0],[.46-d,.24],[.27-d,.46],[.20-d,.66],[.185-d,.9]])).getPoints(60).map(p=>[p.x,p.y]));
+ const L=o(.055).filter(p=>p[1]<.34);L[0]=[0,-.95];L[1]=[.38,-.95];L.push([0,.34]);g.add(latheL(L,liq(0xd85a06,0xc23a00,.55)));
+ g.add(latheL(o(0).concat([[.245,.91],[.25,1.0],[.19,1.02]]),glass(0x4a2208,{opacity:.5})));
+ const rt=tex(128,128,(q,w,h)=>{q.fillStyle='#cdbb98';q.fillRect(0,0,w,h);for(let y=0;y<h;y+=4){q.fillStyle=`rgba(90,64,34,${.12+Math.random()*.2})`;q.fillRect(0,y,w,1.6)}for(let x=0;x<w;x+=4){q.fillStyle=`rgba(90,64,34,${.1+Math.random()*.2})`;q.fillRect(x,0,1.6,h)}for(let i=0;i<14;i++){q.fillStyle=`rgba(70,36,10,${Math.random()*.4})`;q.beginPath();q.arc(Math.random()*w,Math.random()*h,6+Math.random()*16,0,7);q.fill()}});
+ const rag=new T.MeshStandardMaterial({map:rt,roughness:1,side:T.DoubleSide}),burn=new T.MeshStandardMaterial({color:0x1c0f08,emissive:0xff6a10,emissiveIntensity:1,roughness:1});
+ const rg=new T.PlaneGeometry(.62,.95,16,22),ps=rg.attributes.position;for(let i=0;i<ps.count;i++){const u=ps.getX(i)/.31,v=(ps.getY(i)+.475)/.95,w=.17+.24*v**1.4,an=u*2.3+v*.9;ps.setXYZ(i,Math.sin(an)*w*(.75+.25*Math.cos(u*9))+.26*v*v,v*.82,Math.cos(an)*w*.55+.05*Math.sin(u*14))}rg.computeVertexNormals();const rm=new T.Mesh(rg,rag);rm.position.y=.84;g.add(rm);
+ const tip=new T.Mesh(new T.IcosahedronGeometry(.19,2),burn);tip.scale.set(1.35,.55,1);tip.position.set(.25,1.60,0);g.add(tip);g.add(new T.Mesh(new T.CylinderGeometry(.155,.15,.5,20),rag).translateY(.78));
+ const band=new T.Mesh(new T.TorusGeometry(.53,.028,10,48),new T.MeshStandardMaterial({color:0x5a3a1c,roughness:1}));for(const y of[-.52,-.44,-.6]){const b=band.clone();b.rotation.x=Math.PI/2+.06*(y+.5)*9;b.position.y=y;g.add(b)}
+ g.scale.setScalar(.92);const G=new T.Group();G.add(g);B.f=G}
+{// 서리병: 여섯 모로 깎은 수정병 + 은 마개 + 겉에 돋은 얼음
+ const g=new T.Group(),pr=[[0,-1],[.40,-1],[.62,-.72],[.68,-.1],[.50,.28],[.22,.48],[.21,.74]],fl=m=>{m.flatShading=true;return m};
+ g.add(latheL([[0,-.9],[.34,-.9],[.53,-.68],[.585,-.1],[.5,.08],[0,.08]],fl(liq(0x1f86e0,0x0f5fd0,.6)),6));g.add(latheL(pr.concat([[.29,.76],[.29,.86],[.2,.88]]),fl(glass(0x6fb8ea,{opacity:.38})),6));
+ const sil=fl(new T.MeshStandardMaterial({color:0xf2f6ff,metalness:.85,roughness:.25}));g.add(latheL([[0,1.3],[.12,1.18],[.23,1.02],[.25,.90],[.17,.84],[.17,.7],[0,.7]],sil,6));
+ const ice=fl(new T.MeshPhysicalMaterial({color:0xbfe4fb,emissive:0x3f8fd0,emissiveIntensity:.25,roughness:.12,clearcoat:1}));let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<46;i++){const a=r()*6.283,y=-.97+.95*r()**2.2,h=.10+.15*r(),m=new T.Mesh(new T.ConeGeometry(.05+.06*r(),h,5),ice),q=.56+.1*(y+.9);m.position.set(Math.cos(a)*q,y,Math.sin(a)*q);m.lookAt(Math.cos(a)*3,y-1+r()*2.2,Math.sin(a)*3);m.rotateX(Math.PI/2);g.add(m)}
+ const G=new T.Group();G.add(g);B.i=G}
+window.shot=(k,a,tilt,sz=1)=>{for(const q in B)sc.remove(B[q]);const g=B[k],p=new T.Group();sc.add(p);p.add(g);g.rotation.set(0,tilt?.5+a*.5:0,0);p.rotation.set(tilt?.42*Math.sin(a):0.10,0,-a,'ZXY');p.scale.setScalar(sz);R.setClearColor(0,0);R.render(sc,cam);const u=R.domElement.toDataURL('image/png');sc.remove(p);return u};window.ok=1;
+</script>
